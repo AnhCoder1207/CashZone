@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>CashZone.vn - Canvas Generator 9:16 Story Ads</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    canvas {
+      width: 360px;
+      height: 640px;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      background: #000;
+    }
+    .btn {
+      padding: 12px 24px;
+      background: #10b981;
+      color: #fff;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 15px;
+    }
+    .btn:hover { background: #059669; }
+  </style>
+</head>
+<body>
+  <h2>📱 MÁY TẠO BANNER 9:16 STORY & REELS ADS (CASHZONE.VN 4K)</h2>
+  <p>Công cụ hỗ trợ tạo và xuất file ảnh Dọc 9:16 (1080x1920px) chất lượng cao không bóp méo hình.</p>
+  
+  <div class="container">
+    <div style="text-align:center;">
+      <h3>Concept 1: Emerald Studio 9:16</h3>
+      <canvas id="canvas1" width="1080" height="1920"></canvas>
+      <br>
+      <button className="btn" onclick="downloadCanvas('canvas1', 'cashzone_c1_story_9x16_4k.png')">⬇️ Tải Ảnh 9:16 4K (Concept 1)</button>
+    </div>
+
+    <div style="text-align:center;">
+      <h3>Concept 2: Luxury Stage 9:16</h3>
+      <canvas id="canvas2" width="1080" height="1920"></canvas>
+      <br>
+      <button className="btn" onclick="downloadCanvas('canvas2', 'cashzone_c2_story_9x16_4k.png')">⬇️ Tải Ảnh 9:16 4K (Concept 2)</button>
+    </div>
+  </div>
+
+  <script>
+    function drawConcept1() {
+      const cv = document.getElementById('canvas1');
+      const ctx = cv.getContext('2d');
+
+      // Gradient background
+      const grad = ctx.createLinearGradient(0, 0, 0, 1920);
+      grad.addColorStop(0, '#064e3b');
+      grad.addColorStop(0.5, '#10b981');
+      grad.addColorStop(1, '#022c22');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // Top title
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '900 64px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('CASHZONE.VN', 540, 200);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 76px system-ui';
+      ctx.fillText('HOÀN TIỀN MUA SẮM', 540, 300);
+
+      // Subheader badge
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.roundRect(140, 360, 800, 90, 45);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 36px system-ui';
+      ctx.fillText('Hoàn tiền Shopee, TikTok Shop, Lazada... về ví VNĐ', 540, 418);
+
+      // Center phone placeholder image
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = '/assets/images/cashzone_fb_feed_1x1_standard_1787041547100.jpg';
+      img.onload = () => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(140, 520, 800, 800, 40);
+        ctx.clip();
+        ctx.drawImage(img, 140, 520, 800, 800);
+        ctx.restore();
+
+        // CTA Button
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.roundRect(240, 1420, 600, 110, 55);
+        ctx.fill();
+        ctx.fillStyle = '#000000';
+        ctx.font = '900 44px system-ui';
+        ctx.fillText('🌐 cashzone.vn >', 540, 1490);
+
+        // Bottom Trust Badges
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 32px system-ui';
+        ctx.fillText('🛡️ An toàn bảo mật  |  🚀 Nhanh chóng  |  ⭐ Uy tín', 540, 1680);
+      };
+    }
+
+    function downloadCanvas(canvasId, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = document.getElementById(canvasId).toDataURL('image/png');
+      link.click();
+    }
+
+    window.onload = drawConcept1;
+  </script>
+</body>
+</html>

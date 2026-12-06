@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="sp-bg" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A3D" />
+      <stop offset="52%" stop-color="#FF5428" />
+      <stop offset="100%" stop-color="#E6361C" />
+    </linearGradient>
+    <radialGradient id="sp-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 110) rotate(42) scale(340)">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30" />
+      <stop offset="65%" stop-color="#FFFFFF" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sp-swoosh" x1="122" y1="368" x2="394" y2="352" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A" />
+      <stop offset="55%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FDE047" />
+    </linearGradient>
+    <filter id="sp-shadow" x="64" y="106" width="388" height="296" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#9A1F0C" flood-opacity="0.32" />
+    </filter>
+  </defs>
+
+  <!-- Squircle Background -->
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#sp-bg)" />
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#sp-glow)" />
+  <rect x="24" y="24" width="464" height="464" rx="108" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="6" />
+
+  <!-- Subtle Decorative Cashback Sparkle (Top Right) -->
+  <path d="M398 90L407 113L430 122L407 131L398 154L389 131L366 122L389 113L398 90Z" fill="#FEF08A" />
+  <circle cx="354" cy="96" r="8" fill="#FFFFFF" fill-opacity="0.72" />
+
+  <!-- Bold Geometric "SP" Monogram (100% Font-Independent Vector Paths) -->
+  <g filter="url(#sp-shadow)">
+    <!-- Letter S -->
+    <path
+      d="M235 174C231 146 206 128 168 128C125 128 96 153 96 188C96 221 119 238 159 247L181 252C202 257 211 264 211 277C211 292 195 302 171 302C146 302 129 291 124 272H88C93 311 124 334 171 334C218 334 249 309 249 272C249 239 227 221 185 212L163 207C142 202 134 195 134 184C134 169 148 159 169 159C189 159 201 168 205 182L235 174Z"
+      fill="#FFFFFF"
+    />
+    <!-- Letter P -->
+    <path
+      fill-rule="evenodd"
+      clip-rule="evenodd"
+      d="M276 132H348C392 132 422 158 422 199C422 240 392 267 348 267H315V330H276V132ZM315 166V233H344C368 233 383 220 383 199C383 179 368 166 344 166H315Z"
+      fill="#FFFFFF"
+    />
+  </g>
+
+  <!-- Playful Dynamic Shopping Swoosh -->
+  <path
+    d="M126 368C194 404 312 406 388 360"
+    stroke="url(#sp-swoosh)"
+    stroke-width="20"
+    stroke-linecap="round"
+  />
+  <path
+    d="M366 350L396 356L383 384"
+    stroke="#FDE047"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

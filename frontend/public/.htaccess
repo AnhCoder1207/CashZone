@@ -1,0 +1,12 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Giữ nguyên các file/thư mục thật như assets, favicon và robots.txt.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Các route của React Router phải được phục vụ bằng entry HTML của SPA.
+  RewriteRule ^ index.html [L]
+</IfModule>

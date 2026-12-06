@@ -1,0 +1,51 @@
+# dependencies
+node_modules/
+**/node_modules/
+
+# build
+dist/
+**/dist/
+.vercel/
+.next/
+
+# env & secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+backend/.env
+autoblog/.env
+**/.env.local
+
+# binary database files are pushed to orphan branch `db-snapshot` (Zero-History Bloat),
+# while `master` tracks deterministic text dump `database_dump/cashzone_dump.sql`!
+backend/data/
+*.db
+*.db-*
+*.sqlite
+!database_dump/
+!database_dump/*.sql
+
+# heavy scraped media & large mobile installers (keep repo ultra-fast)
+backend/public/blog_covers/
+frontend/public/blog_covers/
+autoblog/uploads/
+autoblog/server/video_reup/videos/
+frontend/public/download/*.ipa
+frontend/public/download/*.apk
+
+# logs / os
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.pem
+
+# debug & binaries
+npm-debug.log*
+.turbo/
+.tools/
+*.exe
+backups/
+**/backups/
+*.zip

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Nền trơn màu trắng hoặc xám nhạt để làm nổi bật logo -->
+    <rect id="bg" width="512" height="512" rx="108" fill="#FFFFFF"/>
+    <!-- Gradient cho huy hiệu .VN -->
+    <linearGradient id="badge-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+
+  <use href="#bg"/>
+
+  <!-- Chữ Cash (Xanh ngọc) -->
+  <text x="256" y="210" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="160" font-weight="900" fill="#10B981" text-anchor="middle" letter-spacing="-4">Cash</text>
+  
+  <!-- Chữ Zone (Xanh Navy đậm) -->
+  <text x="256" y="340" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="140" font-weight="900" fill="#0F172A" text-anchor="middle" letter-spacing="-3">Zone</text>
+  
+  <!-- Huy hiệu .VN -->
+  <rect x="186" y="380" width="140" height="70" rx="20" fill="url(#badge-bg)"/>
+  <text x="256" y="428" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="42" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="2">.VN</text>
+
+</svg>

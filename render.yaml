@@ -1,0 +1,60 @@
+# Blueprint: https://dashboard.render.com/blueprints
+# Backend free + keep-alive ngoài (GitHub Actions) — xem RENDER.md
+
+services:
+  - type: web
+    name: hoantiensp-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/ping
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: PGSSL_CA_B64
+        sync: false
+      - key: SHOPEE_AFFILIATE_ID
+        value: "17368400041"
+      - key: AT_API_KEY
+        sync: false
+      - key: ADDLIVETAG_API_KEY
+        sync: false
+      - key: ADDLIVETAG_SYNC_ENABLED
+        value: "1"
+      - key: ADDLIVETAG_SYNC_MIN_INTERVAL_SECONDS
+        value: "540"
+      - key: ADDLIVETAG_SYNC_LOOKBACK_DAYS
+        value: "30"
+      - key: ADDLIVETAG_SYNC_MAX_LOOKBACK_DAYS
+        value: "120"
+      - key: ADDLIVETAG_TIMEZONE
+        value: Asia/Ho_Chi_Minh
+      - key: AFFILIATE_SYNC_FRESHNESS_SECONDS
+        value: "3600"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "HoanTienZ <hotro@hoantienz.com>"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_MODE
+        value: polling
+      - key: TELEGRAM_BOT_ENABLED
+        value: "1"
+      - key: REDIRECT_MODE
+        value: shopee_an_redir
+      - key: CASHBACK_SHARE_RATIO
+        value: "0.70"
+      - key: HOLD_DAYS
+        value: "7"
+      - key: SITE_URL
+        value: "https://pxviet.com"

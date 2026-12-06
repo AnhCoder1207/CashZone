@@ -1,0 +1,33 @@
+{
+  "appId": "vn.cashzone.app",
+  "appName": "CashZone - Mua Sắm Hoàn Tiền",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://cashzone.vn",
+    "cleartext": true,
+    "allowNavigation": [
+      "cashzone.vn",
+      "*.cashzone.vn"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "appendUserAgent": "CashZoneAndroid/2.5.4"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": true,
+    "appendUserAgent": "CashZoneIOS/2.5.4"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0F172A",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "CashZone - Shopee Cookie & Order Auto-Sync",
+  "version": "2.0.0",
+  "description": "Tự động trích xuất Cookie Shopee Affiliate và tự động đồng bộ đơn hàng về CashZone.vn 100% không lỗi.",
+  "permissions": [
+    "cookies",
+    "storage",
+    "alarms",
+    "tabs",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "*://*.shopee.vn/*",
+    "*://affiliate.shopee.vn/*",
+    "*://localhost/*",
+    "*://127.0.0.1/*",
+    "*://*.cashzone.vn/*",
+    "*://*.recashvn.com/*",
+    "*://recashvn.test/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://affiliate.shopee.vn/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CashZone Shopee Sync V2"
+  }
+}

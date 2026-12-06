@@ -1,0 +1,38 @@
+{
+  "name": "CashZone",
+  "short_name": "CashZone",
+  "description": "Nhận hoàn tiền Sộp Pe, Tóp Tóp Sốp tự động và rút tiền nhanh chóng 24/7.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#10B981",
+  "lang": "vi",
+  "orientation": "portrait",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://cashzone.vn/manifest.webmanifest"
+    },
+    {
+      "platform": "play",
+      "id": "vn.cashzone.app",
+      "url": "https://play.google.com/store/apps/details?id=vn.cashzone.app"
+    }
+  ],
+  "icons": [
+    {
+      "src": "/icon-192-v2026.png?v=20261114",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512-v2026.png?v=20261114",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
