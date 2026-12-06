@@ -36,7 +36,7 @@ import { syncCamlinkConversions } from './services/camlinkSync.js';
 import { syncShopeeDirectConversions } from './services/shopeeDirectSync.js';
 import { isShopeeDirectCookieEnabled, isShopeeDirectCookieConfigured } from './services/shopeeDirectCookie.js';
 import { syncShopeeConversions, describeAddLiveTagSync } from './services/addLiveTagSync.js';
-import { syncAccessTradeConversions } from './services/accesstradeSync.js';
+import { syncAccessTradeConversions } from './services/accessTradeSync.js';
 import { getShopeeVoucherFeed, describeShopeeVoucherFeed } from './services/shopeeVoucherFeed.js';
 import { syncDeals } from './services/dealSync.js';
 import { syncHighlandsVouchersFromGoogleSheet } from './services/highlandsSync.js';
@@ -285,7 +285,7 @@ async function runMaintenanceJobs(triggerSource) {
       console.error('[shopee-voucher-feed]', voucherFeedError);
       captureException(e);
     }
-    
+
     let atSync = null;
     let atSyncError = null;
     try {
@@ -362,33 +362,33 @@ app.all('/api/cron/tick', async (req, res) => {
     t: Date.now(),
     shopeeSync: maintenance?.shopeeSync
       ? {
-          skipped: Boolean(maintenance.shopeeSync.skipped),
-          reason: maintenance.shopeeSync.reason || null,
-          fetchedItems: maintenance.shopeeSync.fetchedItems || 0,
-          fetchedOrders: maintenance.shopeeSync.fetchedOrders || 0,
-          createdOrders: maintenance.shopeeSync.createdOrders || 0,
-          updatedOrders: maintenance.shopeeSync.updatedOrders || 0,
-          heldOrders: maintenance.shopeeSync.heldOrders || 0,
-          cancelledOrders: maintenance.shopeeSync.cancelledOrders || 0,
-          unmatchedOrders: maintenance.shopeeSync.unmatchedOrders || 0,
-          conflicts: maintenance.shopeeSync.conflicts || 0,
-        }
+        skipped: Boolean(maintenance.shopeeSync.skipped),
+        reason: maintenance.shopeeSync.reason || null,
+        fetchedItems: maintenance.shopeeSync.fetchedItems || 0,
+        fetchedOrders: maintenance.shopeeSync.fetchedOrders || 0,
+        createdOrders: maintenance.shopeeSync.createdOrders || 0,
+        updatedOrders: maintenance.shopeeSync.updatedOrders || 0,
+        heldOrders: maintenance.shopeeSync.heldOrders || 0,
+        cancelledOrders: maintenance.shopeeSync.cancelledOrders || 0,
+        unmatchedOrders: maintenance.shopeeSync.unmatchedOrders || 0,
+        conflicts: maintenance.shopeeSync.conflicts || 0,
+      }
       : null,
     shopeeSyncError: maintenance?.shopeeSyncError || null,
     hold: maintenance?.hold
       ? {
-          released: maintenance.hold.released,
-          totalAmount: maintenance.hold.totalAmount,
-        }
+        released: maintenance.hold.released,
+        totalAmount: maintenance.hold.totalAmount,
+      }
       : null,
     holdError: maintenance?.holdError || null,
     voucherFeed: maintenance?.voucherFeed
       ? {
-          count: maintenance.voucherFeed.vouchers?.length || 0,
-          fetchedAt: maintenance.voucherFeed.fetchedAt || null,
-          stale: Boolean(maintenance.voucherFeed.stale),
-          warning: maintenance.voucherFeed.warning || null,
-        }
+        count: maintenance.voucherFeed.vouchers?.length || 0,
+        fetchedAt: maintenance.voucherFeed.fetchedAt || null,
+        stale: Boolean(maintenance.voucherFeed.stale),
+        warning: maintenance.voucherFeed.warning || null,
+      }
       : null,
     voucherFeedError: maintenance?.voucherFeedError || null,
   });
@@ -722,7 +722,7 @@ app.get(['/r/:code', '/api/r/:code'], async (req, res) => {
       'Content-Security-Policy',
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:;"
     );
-    
+
     // Trang Trung Gian (Interstitial) tuân thủ luật Affiliate của từng sàn đối tác
     const plat = (link.platform || 'shopee').toLowerCase();
     const brand = getBrandMetadata(plat);
@@ -732,7 +732,7 @@ app.get(['/r/:code', '/api/r/:code'], async (req, res) => {
     const brandLogoHtml = logoPath
       ? `<img src="${logoPath}" alt="${brand.name}" style="width: 100%; height: 100%; object-fit: ${isHighlands ? 'cover' : 'contain'}; border-radius: 18px; ${isHighlands ? 'transform: scale(1.35);' : ''}" />`
       : `<span style="font-size: 38px;">${brand.iconEmoji}</span>`;
-    
+
     const htmlString = `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -1020,9 +1020,9 @@ if (backgroundJobsEnabled) {
   });
 
   setTimeout(() => {
-    runMaintenanceJobs('startup').catch(() => {});
-    syncDeals().catch(() => {});
-    syncHighlandsVouchersFromGoogleSheet().catch(() => {});
+    runMaintenanceJobs('startup').catch(() => { });
+    syncDeals().catch(() => { });
+    syncHighlandsVouchersFromGoogleSheet().catch(() => { });
   }, 3000);
 
   // Nhắc điểm danh Telegram mỗi 8h sáng (Asia/Ho_Chi_Minh)
@@ -1057,7 +1057,7 @@ if (backgroundJobsEnabled) {
           sent++;
           // Tránh spam Telegram API - delay 100ms/message
           await new Promise(r => setTimeout(r, 100));
-        } catch {}
+        } catch { }
       }
       if (sent > 0) console.log(`[checkin-cron] Đã gửi nhắc điểm danh cho ${sent} user`);
     } catch (e) {
@@ -1170,7 +1170,7 @@ if (backgroundJobsEnabled) {
           url: 'cashzone-backend (Node.js)',
         })
       )
-      .catch(() => {});
+      .catch(() => { });
   });
 
   process.on('unhandledRejection', (reason) => {
@@ -1187,7 +1187,7 @@ if (backgroundJobsEnabled) {
           url: 'cashzone-backend (Promise)',
         })
       )
-      .catch(() => {});
+      .catch(() => { });
   });
 }
 
@@ -1198,25 +1198,21 @@ export const server = app.listen(PORT, () => {
     `ðŸ”— Affiliate ID: ${setup.affiliateId || 'CHÆ¯A SET'} | redirect: ${setup.mode}`
   );
   console.log(
-    `ðŸŽµ TikTok AccessTrade: ${
-      describeTikTokSetup().configured ? 'ÄÃƒ Cáº¤U HÃŒNH' : 'CHÆ¯A Cáº¤U HÃŒNH'
+    `ðŸŽµ TikTok AccessTrade: ${describeTikTokSetup().configured ? 'ÄÃƒ Cáº¤U HÃŒNH' : 'CHÆ¯A Cáº¤U HÃŒNH'
     }`
   );
   const shopeeSync = describeAddLiveTagSync();
   console.log(
-    `ðŸ”„ Sộp Pe AddLiveTag sync: ${
-      shopeeSync.enabled
-        ? 'Báº¬T (10 phÃºt)'
-        : shopeeSync.configured
-          ? 'Táº®T'
-          : 'CHÆ¯A Cáº¤U HÃŒNH'
+    `ðŸ”„ Sộp Pe AddLiveTag sync: ${shopeeSync.enabled
+      ? 'Báº¬T (10 phÃºt)'
+      : shopeeSync.configured
+        ? 'Táº®T'
+        : 'CHÆ¯A Cáº¤U HÃŒNH'
     }`
   );
   console.log(
-    `ðŸ’¬ Telegram: ${isTelegramBotEnabled() ? 'Báº¬T' : 'Táº®T'} | Zalo OA: ${
-      isZaloEnabled() ? 'Báº¬T' : 'Táº®T'
-    } | Zalo personal(zca): ${isZcaEnabled() ? 'Báº¬T' : 'Táº®T'}${
-      isZcaOnline() ? ' ONLINE' : ''
+    `ðŸ’¬ Telegram: ${isTelegramBotEnabled() ? 'Báº¬T' : 'Táº®T'} | Zalo OA: ${isZaloEnabled() ? 'Báº¬T' : 'Táº®T'
+    } | Zalo personal(zca): ${isZcaEnabled() ? 'Báº¬T' : 'Táº®T'}${isZcaOnline() ? ' ONLINE' : ''
     }`
   );
   console.log(`â° Cron báº£o trÃ¬: má»—i 10 phÃºt\n`);
