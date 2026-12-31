@@ -286,7 +286,7 @@ export default function LinkConverter({ autoFocus = false }) {
   }
 
   return (
-    <div className="w-full min-w-0">
+    <div className="link-box w-full min-w-0">
       <form
         ref={formRef}
         noValidate
@@ -294,7 +294,7 @@ export default function LinkConverter({ autoFocus = false }) {
           event.preventDefault();
           convert();
         }}
-        className="flex flex-col gap-2 rounded-2xl border border-slate-300 bg-[var(--ground)] p-2 shadow-float transition-colors focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-500/25 dark:border-slate-600 sm:flex-row sm:items-center"
+        className="link-form"
       >
         <div className="flex min-w-0 flex-1 items-center">
           <Icon name="link" size={22} className="ml-2 shrink-0 leaf" />
@@ -306,9 +306,9 @@ export default function LinkConverter({ autoFocus = false }) {
             id={inputId}
             type="text"
             inputMode="url"
-            className="min-w-0 flex-1 !border-0 !bg-transparent !px-3 !shadow-none !outline-none"
+            className="min-w-0 flex-1 !border-0 !bg-transparent !px-3 !shadow-none"
             style={{ minHeight: '3rem' }}
-            placeholder="Dán link sản phẩm vào đây"
+            placeholder="Dán link sản phẩm..."
             value={url}
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={error ? `${inputId}-error` : undefined}
@@ -328,7 +328,7 @@ export default function LinkConverter({ autoFocus = false }) {
           {url ? (
             <button
               type="button"
-              className="icon-button"
+              className="icon-button !h-12"
               aria-label="Xóa link"
               onClick={() => {
                 setUrl('');
@@ -341,19 +341,19 @@ export default function LinkConverter({ autoFocus = false }) {
               <Icon name="x" size={18} />
             </button>
           ) : (
-            <button type="button" className="btn-quiet" onClick={paste}>
-              Dán
+            <button type="button" className="btn-quiet h-12 !gap-1.5 !px-2 leaf" onClick={paste}>
+              <Icon name="clipboard" size={17} /> Dán
             </button>
           )}
         </div>
-        <button type="submit" className="btn-primary btn-tall sm:min-w-[11.5rem]" disabled={loading}>
+        <button type="submit" className="btn-primary btn-tall !px-4" disabled={loading}>
           {loading ? (
             <>
               <Spinner />
               Đang đọc link
             </>
           ) : (
-            'Xem tiền hoàn'
+            <>Xem tiền hoàn <Icon name="arrow-right" size={19} /></>
           )}
         </button>
       </form>

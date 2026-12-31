@@ -159,7 +159,6 @@ export function organizationJsonLd() {
     url: SITE_URL,
     logo: DEFAULT_OG_IMAGE,
     email: SUPPORT_EMAIL,
-    sameAs: ['https://t.me/YourCashback_bot'],
     description: DEFAULT_SEO.description,
   };
 }

@@ -1,0 +1,130 @@
+.admin-workspace {
+  --admin-top: calc(3.5rem + var(--safe-top) + 1px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--page-ground);
+  min-height: calc(100dvh - var(--admin-top));
+}
+.admin-rail, .admin-drawer {
+  position: sticky;
+  top: var(--admin-top);
+  align-self: start;
+  background: var(--ground);
+  border-right: 1px solid var(--line);
+}
+.admin-drawer {
+  z-index: 30;
+  border-bottom: 1px solid var(--line);
+}
+.admin-menu {
+  padding: 1rem .75rem 3rem;
+  max-height: calc(100dvh - var(--admin-top) - 7rem - var(--safe-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.admin-menu p {
+  padding: 1.2rem .75rem .5rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 700;
+  font-size: .72rem;
+  color: rgb(var(--neutral-500));
+}
+.admin-menu > div:first-child p { padding-top: .25rem; }
+.admin-menu button {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .55rem .75rem;
+  border-radius: .8rem;
+  font-size: .9rem;
+  font-weight: 600;
+  text-align: left;
+}
+.admin-menu button:hover { background: var(--soft); }
+.admin-menu [aria-current] { color: var(--accent); background: var(--soft); }
+.admin-children {
+  margin-left: 1.25rem;
+  border-left: 1px solid var(--line);
+  padding-left: .5rem;
+}
+.admin-children button { font-weight: 400; }
+.admin-children svg { display: none; }
+.admin-queue {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: linear-gradient(110deg, rgb(var(--brand-950)), rgb(var(--brand-800)));
+  border-radius: var(--panel-radius);
+  padding: .8rem;
+  color: white;
+}
+.admin-queue button {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 3.25rem;
+  padding: .45rem clamp(.5rem, 1.35vw, 1.5rem);
+  font-size: .92rem;
+  border-radius: .75rem;
+}
+.admin-queue button + button { border-left: 1px solid rgb(255 255 255 / .23); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.admin-queue button:hover { background: rgb(255 255 255 / .1); }
+.admin-queue strong { margin-left: auto; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.admin-metrics, .admin-insights {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.admin-traffic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.admin-insights { grid-template-columns: minmax(0, 1fr) 22%; }
+.admin-insights .admin-metrics { grid-template-columns: 100%; gap: .75rem; }
+.admin-stat {
+  background: var(--ground);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  padding: 1rem;
+  container-type: inline-size;
+}
+.admin-stat strong { font-size: clamp(.95rem, 10cqw, 1.55rem); letter-spacing: -.035em; }
+@media (min-width: 80rem) {
+  .admin-workspace { grid-template-columns: 16.5rem minmax(0, 1fr); }
+  .admin-menu { height: calc(100dvh - var(--admin-top)); max-height: none; }
+}
+@media (max-width: 64rem) {
+  .admin-insights { grid-template-columns: 100%; }
+  .admin-metrics, .admin-insights .admin-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .admin-traffic { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 52rem) {
+  .admin-queue { padding-inline: .25rem; }
+  .admin-queue button { flex-direction: column-reverse; gap: .25rem; font-size: .8rem; padding: .25rem; }
+  .admin-queue strong { margin: 0; }
+  .admin-queue svg { display: none; }
+  .admin-stat { padding: .75rem; }
+  .admin-stat h3 { font-size: .8rem; line-height: 1.3; }
+  .admin-metrics { gap: .65rem; }
+  .admin-traffic { grid-template-columns: 100%; }
+}
+@media (max-width: 26rem) {
+  .admin-stat strong { font-size: clamp(.78rem, 9.5cqw, 1rem); }
+  .admin-stat h3 { font-size: .78rem; }
+}
+
+.admin-recent { container-type: inline-size; }
+.admin-recent td { overflow-wrap: anywhere; }
+@container (max-width: 37rem) {
+  .admin-recent thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .admin-recent table, .admin-recent tbody { display: block; }
+  .admin-recent tr {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .65rem;
+    padding-block: .8rem;
+  }
+  .admin-recent td { padding: 0; }
+  .admin-recent td:first-child { width: 100%; }
+  .admin-recent td:last-child { margin-left: auto; }
+}

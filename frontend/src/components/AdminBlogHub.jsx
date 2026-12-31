@@ -572,7 +572,7 @@ export default function AdminBlogHub({ onNotification }) {
       {/* HEADER KPI STATS */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div className="card">
-          <div className="mb-1 flex items-center justify-between soft">
+          <div className="admin-summary-line">
             <span className="text-xs font-bold">Tổng Bài Viết</span>
             <Icon name="activity" size={16} className="text-emerald-500" />
           </div>
@@ -583,7 +583,7 @@ export default function AdminBlogHub({ onNotification }) {
         </div>
 
         <div className="card">
-          <div className="mb-1 flex items-center justify-between soft">
+          <div className="admin-summary-line">
             <span className="text-xs font-bold">Đã Xuất Bản</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
           </div>
@@ -594,7 +594,7 @@ export default function AdminBlogHub({ onNotification }) {
         </div>
 
         <div className="card">
-          <div className="mb-1 flex items-center justify-between soft">
+          <div className="admin-summary-line">
             <span className="text-xs font-bold">Bản Nháp / Chờ Duyệt</span>
             <span className="w-2 h-2 rounded-full bg-amber-500"></span>
           </div>
@@ -605,7 +605,7 @@ export default function AdminBlogHub({ onNotification }) {
         </div>
 
         <div className="card">
-          <div className="mb-1 flex items-center justify-between soft">
+          <div className="admin-summary-line">
             <span className="text-xs font-bold">Lượt Đọc Toàn Bộ</span>
             <Icon name="trending" size={16} className="text-blue-500" />
           </div>
@@ -616,7 +616,7 @@ export default function AdminBlogHub({ onNotification }) {
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm col-span-2 lg:col-span-1">
-          <div className="mb-1 flex items-center justify-between soft">
+          <div className="admin-summary-line">
             <span className="text-xs font-bold">Hàng Đợi AutoBlog</span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap text-2xs font-bold text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">
               Port 3000
@@ -624,7 +624,7 @@ export default function AdminBlogHub({ onNotification }) {
           </div>
           <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
             <span>{queue.filter(q => q.status === 'crawling' || q.status === 'rewriting' || q.status === 'pending').length}</span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">đang xử lý</span>
+            <span className="admin-note font-normal">đang xử lý</span>
           </div>
           <div className="text-xs text-slate-500 mt-0.5">Hybrid AI 24/7</div>
         </div>
@@ -949,7 +949,7 @@ export default function AdminBlogHub({ onNotification }) {
                           >
                             {p.title}
                           </a>
-                          <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-2 mt-1 admin-note">
                             <span data-cut className="tabular-nums max-w-[240px]">/{p.slug}</span>
                             <span>•</span>
                             <span>{new Date(p.created_at).toLocaleDateString('vi-VN')}</span>
@@ -966,10 +966,10 @@ export default function AdminBlogHub({ onNotification }) {
                         {/* Views / Clicks */}
                         <td className="px-3 py-3 text-center">
                           <div className="font-bold text-ink">
-                            {(p.views || 0).toLocaleString()} <span className="text-2xs text-slate-500 dark:text-slate-400 font-normal">views</span>
+                            {(p.views || 0).toLocaleString()} <span className="admin-note-small font-normal">views</span>
                           </div>
                           <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                            {p.total_clicks || 0} <span className="text-2xs text-slate-500 dark:text-slate-400 font-normal">clicks</span>
+                            {p.total_clicks || 0} <span className="admin-note-small font-normal">clicks</span>
                           </div>
                         </td>
 
@@ -1194,12 +1194,12 @@ export default function AdminBlogHub({ onNotification }) {
             </div>
 
             {loadingTrends && googleTrends.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="py-8 text-center admin-note">
                 <Icon name="refresh" size={18} className="animate-spin inline-block mr-2" />
                 Đang lấy dữ liệu xu hướng tìm kiếm trực tiếp từ Google Trends Việt Nam...
               </div>
             ) : googleTrends.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="py-6 text-center admin-note">
                 Chưa tải được danh sách Google Trends. Nhấn &quot;Cập nhật Trend&quot; để thử lại.
               </div>
             ) : (
@@ -1238,7 +1238,7 @@ export default function AdminBlogHub({ onNotification }) {
                           </p>
                         )}
                         <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-2xs text-slate-500 dark:text-slate-400">
+                          <span className="admin-note-small">
                             {Array.isArray(t.newsItems) ? `${t.newsItems.length} nguồn báo đề xuất` : 'Xu hướng tìm kiếm'}
                           </span>
                           <button
@@ -1265,7 +1265,7 @@ export default function AdminBlogHub({ onNotification }) {
             <div className="p-4 border-b hair flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                <h4 className="admin-summary-title">
                   Tiến Trình Xử Lý Hàng Đợi Thời Gian Thực (Tự động cập nhật mỗi 5s)
                 </h4>
               </div>
@@ -1344,7 +1344,7 @@ export default function AdminBlogHub({ onNotification }) {
                             <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
                               {item.url}
                             </div>
-                            <div className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            <div className="admin-note-small mt-0.5">
                               Chế độ: <span className="font-semibold soft">{item.mode}</span>
                             </div>
                           </td>
@@ -1499,7 +1499,7 @@ export default function AdminBlogHub({ onNotification }) {
                   onChange={(e) => setAutoSettings(prev => ({ ...prev, daily_post_limit: Number(e.target.value) || 5 }))}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 font-bold"
                 />
-                <p className="text-2xs text-slate-500 dark:text-slate-400 mt-1">Đề xuất: 3 - 6 bài/ngày để tránh bị Google coi là spam nội dung.</p>
+                <p className="admin-note-small mt-1">Đề xuất: 3 - 6 bài/ngày để tránh bị Google coi là spam nội dung.</p>
               </div>
 
               <div>
@@ -1513,7 +1513,7 @@ export default function AdminBlogHub({ onNotification }) {
                   placeholder="07:00,12:00,18:00"
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 tabular-nums"
                 />
-                <p className="text-2xs text-slate-500 dark:text-slate-400 mt-1">Các mốc giờ quét RSS, cách nhau bằng dấu phẩy.</p>
+                <p className="admin-note-small mt-1">Các mốc giờ quét RSS, cách nhau bằng dấu phẩy.</p>
               </div>
             </div>
 
@@ -1543,7 +1543,7 @@ export default function AdminBlogHub({ onNotification }) {
                     />
                     <div>
                       <div className="text-xs font-bold text-slate-900 dark:text-white">{s.label}</div>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">{s.badge}</div>
+                      <div className="admin-note-small">{s.badge}</div>
                     </div>
                   </label>
                 ))}
@@ -1652,7 +1652,7 @@ export default function AdminBlogHub({ onNotification }) {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="field-label">Nội dung bài viết (Hỗ trợ HTML &amp; Heading H2, H3, Bảng):</label>
-              <span className="text-xs text-slate-500 dark:text-slate-400">Độ dài: {createForm.content.length} ký tự</span>
+              <span className="admin-note">Độ dài: {createForm.content.length} ký tự</span>
             </div>
             <textarea
               required
@@ -1859,7 +1859,7 @@ export default function AdminBlogHub({ onNotification }) {
                       <div className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
                         {rule.text}
                       </div>
-                      <div className="text-2xs text-slate-500 dark:text-slate-400">
+                      <div className="admin-note-small">
                         Nguồn: {rule.source || 'admin'} · {rule.learnedAt ? new Date(rule.learnedAt).toLocaleString('vi-VN') : 'Mặc định'}
                       </div>
                     </div>
@@ -1955,7 +1955,7 @@ export default function AdminBlogHub({ onNotification }) {
                       <div data-cut className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
                         {item.reward}
                       </div>
-                      <div data-cut className="text-2xs text-slate-500 dark:text-slate-400 tabular-nums">
+                      <div data-cut className="admin-note-small tabular-nums">
                         {item.url}
                       </div>
                     </div>

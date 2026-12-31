@@ -9,6 +9,12 @@ import { recordAndAnalyzePriceBenchmark } from '../services/priceBenchmarkServic
 
 const router = Router();
 
+// Các bản cài cũ có thể vẫn lưu địa chỉ mẫu trong settings.
+function supportSetting(key) {
+  const value = String(getSetting(key, '') || '').trim();
+  return /(?:^|\/)@?(?:YourCashback_bot|your_admin|your_zalo_group|your\.fanpage|0901234567)\/?(?:[?#].*)?$/i.test(value) ? '' : value;
+}
+
 router.post('/track-traffic', async (req, res) => {
   try {
     const rawIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
@@ -193,13 +199,13 @@ router.get('/config', async (_req, res) => {
         bannerEnabled: getSetting('banner_enabled', '1') === '1',
         broadcastEnabled: getSetting('broadcast_enabled', '1') === '1',
         support: {
-          telegram: getSetting('support_telegram', 'https://t.me/your_admin') || 'https://t.me/your_admin',
-          telegramBot: getSetting('support_telegram_bot', 'YourCashback_bot') || 'YourCashback_bot',
-          zalo: getSetting('support_zalo', 'https://zalo.me/0901234567') || 'https://zalo.me/0901234567',
-          zaloGroup: getSetting('support_zalo_group', ''),
-          facebook: getSetting('support_facebook', 'https://fb.com/your.fanpage') || 'https://fb.com/your.fanpage',
-          messenger: getSetting('support_messenger', ''),
-          email: getSetting('support_email', 'hotro@cashzone.vn') || 'hotro@cashzone.vn',
+          telegram: supportSetting('support_telegram'),
+          telegramBot: supportSetting('support_telegram_bot'),
+          zalo: supportSetting('support_zalo'),
+          zaloGroup: supportSetting('support_zalo_group'),
+          facebook: supportSetting('support_facebook'),
+          messenger: supportSetting('support_messenger'),
+          email: supportSetting('support_email'),
           phone: '',
         },
         growth,

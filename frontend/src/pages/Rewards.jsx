@@ -70,7 +70,7 @@ function Checkin({ data, onDone }) {
             Đăng nhập để điểm danh
           </Link>
         )}
-        {done && data?.tomorrowReward && <p className="soft">Ngày mai nhận {formatVnd(data.tomorrowReward)}.</p>}
+        {done && rewards.length >= 7 && <p className="soft">Ngày mai nhận {formatVnd(rewards[streak % 7])}.</p>}
       </div>
       {result && <Notice tone={result.tone}>{result.text}</Notice>}
 

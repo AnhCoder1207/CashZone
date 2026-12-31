@@ -9,6 +9,7 @@ import {
   processWithdrawRequest,
   cancelWithdrawByUser,
   withdrawCancelUntil,
+  withdrawalCancellation,
 } from '../services/wallet.js';
 import { notifyWithdraw, sendTelegram } from '../services/telegram.js';
 import { sendEmailOtp, verifyEmailOtp } from '../services/emailOtp.js';
@@ -654,7 +655,7 @@ router.get('/withdrawals', requireAuth, async (req, res) => {
       adminNote: w.admin_note || '',
       createdAt: w.created_at,
       processedAt: w.processed_at,
-      cancelUntil: withdrawCancelUntil(w),
+      ...withdrawalCancellation(w),
     })),
   });
 });

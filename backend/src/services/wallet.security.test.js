@@ -131,10 +131,14 @@ test('không hủy được lệnh của người khác, lệnh đã giữ để
   await assert.rejects(wallet.cancelWithdrawByUser(locked, stranger));
   await wallet.lockWithdrawForPayout(locked);
   await assert.rejects(wallet.cancelWithdrawByUser(locked, owner));
+  const heldRequest = await db.one('SELECT * FROM withdraw_requests WHERE id = ?', [locked]);
+  assert.deepEqual(wallet.withdrawalCancellation(heldRequest), { cancelUntil: null, cancelReason: 'locked' });
 
   const late = await wallet.requestWithdraw(owner, 50000, 'bank', TEST_BANK);
   await db.run("UPDATE withdraw_requests SET created_at = '2020-01-01 00:00:00' WHERE id = ?", [late]);
   await assert.rejects(wallet.cancelWithdrawByUser(late, owner));
+  const expiredRequest = await db.one('SELECT * FROM withdraw_requests WHERE id = ?', [late]);
+  assert.deepEqual(wallet.withdrawalCancellation(expiredRequest), { cancelUntil: null, cancelReason: 'expired' });
 
   const user = await db.one('SELECT balance FROM users WHERE id = ?', [owner]);
   assert.equal(Number(user.balance), 100000);

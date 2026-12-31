@@ -12,11 +12,11 @@ export default function PasswordField({ label = 'Mật khẩu', value, onChange,
         </label>
         {aside}
       </div>
-      <div className="relative">
+      <div className="flex items-center rounded-xl border border-slate-300 bg-[var(--ground)] focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-500/20 dark:border-slate-700">
         <input
           ref={inputRef}
           id={`field-${autoComplete}-${label}`}
-          className="input !pr-12"
+          className="input flex-1 !border-0 !bg-transparent !shadow-none"
           type={shown ? 'text' : 'password'}
           value={value}
           maxLength={72}
@@ -24,7 +24,7 @@ export default function PasswordField({ label = 'Mật khẩu', value, onChange,
           aria-invalid={error ? 'true' : undefined}
           onChange={(event) => onChange(event.target.value)}
         />
-        <button type="button" className="icon-button !absolute right-0.5 top-1/2 -translate-y-1/2" aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={shown} onClick={() => setShown(!shown)}>
+        <button type="button" className="icon-button !h-11 !w-11 mr-0.5" aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={shown} onClick={() => setShown(!shown)}>
           <Icon name={shown ? 'eye-off' : 'eye'} size={19} />
         </button>
       </div>

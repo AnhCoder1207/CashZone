@@ -5,11 +5,17 @@ import { publicApi } from './api';
 let saved = null;
 let loading = null;
 
+// Lọc cả cấu hình từ máy chủ chưa cập nhật.
+function cleanSupport(support = {}) {
+  const sample = /(?:^|\/)@?(?:YourCashback_bot|your_admin|your_zalo_group|your\.fanpage|0901234567)\/?(?:[?#].*)?$/i;
+  return Object.fromEntries(Object.entries(support).filter(([, value]) => !sample.test(String(value).trim())));
+}
+
 export function loadConfig() {
   if (saved) return Promise.resolve(saved);
   loading ||= publicApi
     .config()
-    .then((config) => (saved = config))
+    .then((config) => (saved = { ...config, support: cleanSupport(config.support) }))
     .finally(() => {
       loading = null;
     });

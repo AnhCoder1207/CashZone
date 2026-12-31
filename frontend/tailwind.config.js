@@ -47,13 +47,13 @@ export default {
       fontFamily: {
         sans: ['Be Vietnam Pro', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
-      fontWeight: { medium: '400', semibold: '600', bold: '600', extrabold: '700', black: '700' },
+      fontWeight: { medium: '400', semibold: '600', bold: '700', extrabold: '700', black: '700' },
       fontSize: {
         '2xs': ['0.75rem', { lineHeight: '1.05rem' }],
         xs: ['0.8125rem', { lineHeight: '1.2rem' }],
         sm: ['0.9rem', { lineHeight: '1.4rem' }],
       },
-      borderRadius: { lg: '0.5rem', xl: '0.625rem', '2xl': '0.75rem', '3xl': '1rem' },
+      borderRadius: { lg: '0.5rem', xl: '0.75rem', '2xl': '1rem', '3xl': '1.5rem' },
       boxShadow: {
         '2xs': '0 1px 1px rgb(var(--shade) / 0.04)',
         xs: '0 1px 2px rgb(var(--shade) / 0.05)',

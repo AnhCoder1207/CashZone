@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import AdminNavigation from '../components/AdminNavigation';
+import './Admin.css';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   adminApi,
@@ -86,7 +88,7 @@ const TABS = [
     ]
   },
   { id: 'staff', label: 'Nhân sự, phân quyền', icon: 'shield', description: 'Quản lý quyền hạn Admin, Finance, Support.' },
-  { id: 'settings', label: 'Cài đặt hệ thống', icon: 'settings', description: 'Cấu hình hoàn tiền đa sàn, MLM và vận hành.' }
+  { id: 'settings', label: 'Cài đặt hệ thống', icon: 'settings', description: 'Quản lý website, tiền hoàn và các dịch vụ kết nối.' }
 ];
 
 const STAFF_ROLES = ['super_admin', 'admin', 'finance', 'support'];
@@ -95,9 +97,9 @@ export default function Admin() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
-  const tab = TABS.some((item) => item.id === requestedTab) || TABS.some((item) => item.children?.some((child) => child.id === requestedTab)) ? requestedTab : 'dashboard';
-  const currentTabDef = TABS.find((item) => item.id === tab) || TABS.map(t => t.children || []).flat().find(c => c.id === tab);
-  const [expandedMenu, setExpandedMenu] = useState({ orders_group: true, logs_group: true });
+  const tab = TABS.some((item) => !item.children && item.id === requestedTab) || TABS.some((item) => item.children?.some((child) => child.id === requestedTab)) ? requestedTab : 'dashboard';
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [stats, setStats] = useState(null);
   const [dateRange, setDateRange] = useState('today');
   const [chartRange, setChartRange] = useState('last7');
@@ -233,12 +235,51 @@ export default function Admin() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  async function load() {
-    const [s, o, w, st, c, u] = await Promise.all([
-      adminApi.stats(dateRange, chartRange).catch((e) => {
+  const queueRequest = useRef(0);
+  const refreshQueue = useCallback(async () => {
+    const request = ++queueRequest.current;
+    const [summary, page] = await Promise.all([
+      adminApi.stats(dateRange, chartRange, dateRange === 'custom' ? startDate : undefined, dateRange === 'custom' ? endDate : undefined).catch((e) => {
         console.error('[admin stats]', e);
         return null;
       }),
+      adminApi.withdrawals({
+        page: withdrawalsPage,
+        search: withdrawSearch || undefined,
+        status: withdrawStatus || undefined,
+        startDate: withdrawStartDate || undefined,
+        endDate: withdrawEndDate || undefined,
+        limit: 10
+      }).catch((e) => {
+        console.error('[admin withdrawals]', e);
+        return null;
+      }),
+    ]);
+    if (request !== queueRequest.current) return;
+    if (summary) setStats(summary);
+    if (page) {
+      setWithdrawals(page.withdrawals || []);
+      setWithdrawalsTotal(page.total || 0);
+    }
+  }, [dateRange, chartRange, startDate, endDate, withdrawalsPage, withdrawSearch, withdrawStatus, withdrawStartDate, withdrawEndDate]);
+
+  useEffect(() => {
+    const update = ({ detail }) => {
+      const cancelled = new Set(detail.filter((n) => n.meta?.status === 'cancelled').map((n) => String(n.meta.withdrawId)));
+      if (cancelled.size) {
+        setWithdrawals((rows) => rows.map((row) => cancelled.has(String(row.id))
+          ? { ...row, status: 'cancelled', cancelUntil: null }
+          : row));
+        setActiveQrWithdrawal((row) => row && cancelled.has(String(row.id)) ? null : row);
+      }
+      refreshQueue();
+    };
+    window.addEventListener('withdrawals-updated', update);
+    return () => window.removeEventListener('withdrawals-updated', update);
+  }, [refreshQueue]);
+
+  async function load() {
+    const [o, st, c, u] = await Promise.all([
       adminApi.orders({
         status: filter || undefined,
         platform: ordersPlatform || undefined,
@@ -250,17 +291,6 @@ export default function Admin() {
       }).catch((e) => {
         console.error('[admin orders]', e);
         return { orders: [], total: 0 };
-      }),
-      adminApi.withdrawals({
-        page: withdrawalsPage,
-        search: withdrawSearch || undefined,
-        status: withdrawStatus || undefined,
-        startDate: withdrawStartDate || undefined,
-        endDate: withdrawEndDate || undefined,
-        limit: 10
-      }).catch((e) => {
-        console.error('[admin withdrawals]', e);
-        return { withdrawals: [], total: 0 };
       }),
       adminApi.settings().catch((e) => {
         console.error('[admin settings]', e);
@@ -288,12 +318,11 @@ export default function Admin() {
         console.error('[admin users]', e);
         return { users: [], total: 0 };
       }),
+      refreshQueue(),
     ]);
-    if (s) setStats(s);
     setOrders(o?.orders || []); setOrdersTotal(o?.total || 0);
     if (o?.platformCounts) setOrdersPlatformCounts(o.platformCounts);
     if (o?.summary) setOrdersSummary(o.summary);
-    setWithdrawals(w?.withdrawals || []); setWithdrawalsTotal(w?.total || 0);
     const mergedSettings = { ...(st?.settings || {}) };
     if (st?.configuredSecrets) {
       for (const [key, isConfigured] of Object.entries(st.configuredSecrets)) {
@@ -402,7 +431,7 @@ export default function Admin() {
   useEffect(() => {
     load().catch(console.error);
   }, [
-    filter, ordersPlatform, dateRange, chartRange,
+    filter, ordersPlatform, dateRange, chartRange, startDate, endDate,
     ordersPage, ordersSearch, ordersStartDate, ordersEndDate,
     withdrawalsPage, withdrawSearch, withdrawStatus, withdrawStartDate, withdrawEndDate,
     clicksPage, clicksSearch, clicksStartDate, clicksEndDate,
@@ -547,42 +576,56 @@ export default function Admin() {
     }
   }
 
-  let activeTab = null;
-  for (const item of TABS) {
-    if (item.id === tab) {
-      activeTab = item;
-      break;
-    }
-    if (item.children) {
-      const child = item.children.find((c) => c.id === tab);
-      if (child) {
-        activeTab = { ...child, group: item.label };
-        break;
-      }
-    }
-  }
-  if (!activeTab) activeTab = TABS[0];
+  const group = TABS.find((item) => item.children?.some((child) => child.id === tab));
+  const activeTab = group?.children.find((child) => child.id === tab)
+    || TABS.find((item) => item.id === tab && !item.children) || TABS[0];
 
   return (
-    <div className="admin-workspace mx-auto max-w-[1520px] space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Việc cần xử lý hôm nay</h1>
-          <p className="mt-1.5 soft">
-            Bản sao lưu gần nhất{settings?.github_backup_last_commit ? `: ${settings.github_backup_last_commit}` : ' chưa có'}.{' '}
-            <button
-              type="button"
-              className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300"
-              disabled={busy}
-              onClick={() => act(() => adminApi.runGithubBackup(), 'Đã sao lưu mã nguồn và dữ liệu lên GitHub')}
-            >
-              Sao lưu ngay
-            </button>
-          </p>
-        </div>
-        <div className="grid grid-cols-3 gap-2 sm:min-w-[440px]">
+    <div className="admin-workspace">
+      <AdminNavigation tabs={TABS} activeTab={activeTab} group={group} selectTab={selectTab} />
+      <div className="min-w-0 space-y-5 px-4 py-5 sm:px-6 xl:px-8">
+        <header className="spread">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {activeTab.label}
+            </h1>
+            <p className="mt-1 text-sm soft">
+              {activeTab.description || group?.label}
+            </p>
+          </div>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="min-w-0 text-xs soft">
+              <p className="break-all">Đối soát {stats?.holdDays || 7} ngày · Mã đối tác {stats?.setup?.affiliateId || '—'}</p>
+              <p data-cut className="mt-1 max-w-[19rem]">
+                {settings?.github_backup_last_commit ? `Sao lưu gần nhất · ${settings.github_backup_last_commit}` : 'Chưa có bản sao lưu'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <AdminAiCopilot
+                onSelectTab={selectTab}
+                onSyncShopee={() =>
+                  act(async () => {
+                    const r = await adminApi.runShopeeSync();
+                    return r.message || 'Đã đồng bộ đơn Sộp Pe Cookie!';
+                  })
+                }
+                onSyncTikTok={() =>
+                  act(async () => {
+                    const r = await adminApi.runRioHubSync({ sinceDays: 30 });
+                    return r.message || 'Đã đồng bộ đơn Tóp Tóp Sốp RioHub!';
+                  })
+                }
+              />
+              <button type="button" className="btn-secondary" disabled={busy}
+                onClick={() => act(() => adminApi.runGithubBackup(), 'Đã sao lưu mã nguồn và dữ liệu lên GitHub')}>
+                <Icon name="upload-cloud" size={18} /> Sao lưu ngay
+              </button>
+            </div>
+          </div>
+        </header>
+        <div className="admin-queue">
           <AdminPulse
-            label="Đơn chờ duyệt"
+            icon="orders" label="Đơn chờ duyệt"
             value={stats?.pendingReview ?? '–'}
             onClick={() => {
               setFilter('pending');
@@ -590,7 +633,7 @@ export default function Admin() {
             }}
           />
           <AdminPulse
-            label="Đang đối soát"
+            icon="clock" label="Đang đối soát"
             value={stats?.held ?? '–'}
             onClick={() => {
               setFilter('held');
@@ -598,7 +641,7 @@ export default function Admin() {
             }}
           />
           <AdminPulse
-            label="Chờ chuyển tiền"
+            icon="withdraw" label="Chờ chuyển tiền"
             value={stats?.pendingWithdraw ?? '–'}
             urgent={Number(stats?.pendingWithdraw) > 0}
             onClick={() => {
@@ -607,10 +650,9 @@ export default function Admin() {
             }}
           />
         </div>
-      </header>
 
       {msg && (
-        <div
+        <div role="status"
           className={`flex items-start gap-3 rounded-2xl border px-2 py-2 sm:px-4 sm:py-3 text-sm font-medium ${
             /^lỗi|error|thất bại|failed/i.test(msg)
               ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/50 dark:bg-red-950 dark:text-red-200'
@@ -622,172 +664,6 @@ export default function Admin() {
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
-        <details className="group sticky top-[72px] z-30 -mx-4 border-y border-slate-200/80 bg-cream/95 dark:border-slate-800 dark:bg-[#07110d]/95 sm:-mx-6 xl:hidden">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-2 sm:px-4 sm:py-3 sm:px-6">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-brand-200 dark:bg-brand-700">
-              <Icon name={activeTab.icon} size={17} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-2xs font-extrabold text-slate-500 dark:text-slate-400">
-                {activeTab.group}
-              </span>
-              <span data-cut className="block text-sm font-black text-ink dark:text-white">
-                {activeTab.label}
-              </span>
-            </span>
-            <span className="text-xs font-bold text-brand-700 group-open:hidden dark:text-brand-300">
-              Đổi mục
-            </span>
-            <Icon
-              name="chevron"
-              size={17}
-              className="text-slate-500 dark:text-slate-400 transition group-open:rotate-90"
-            />
-          </summary>
-          <div className="max-h-[min(64vh,560px)] overflow-y-auto border-t border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-              {TABS.map((item) => {
-                if (item.children) {
-                  const isExpanded = expandedMenu[item.id];
-                  return (
-                    <div key={item.id} className="mb-4 last:mb-0">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedMenu(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                        className="flex w-full items-center justify-between mb-1.5 px-2"
-                      >
-                        <span className="text-sm font-semibold soft">{item.label}</span>
-                        <Icon
-                          name="chevron"
-                          size={14}
-                          className={`text-slate-500 dark:text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
-                        />
-                      </button>
-                      <div
-                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
-                          isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                        }`}
-                      >
-                        <div className="overflow-hidden grid gap-1 sm:grid-cols-2">
-                          {item.children.map((child) => (
-                            <button
-                              key={child.id}
-                              type="button"
-                              onClick={(event) => {
-                                selectTab(child.id);
-                                event.currentTarget.closest('details')?.removeAttribute('open');
-                              }}
-                              className={`admin-tab-button !w-full ${tab === child.id ? 'is-active' : ''}`}
-                            >
-                              <span className="admin-tab-icon">
-                                <Icon name={child.icon} size={16} />
-                              </span>
-                              <span>{child.label}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }
-
-                // Normal tab
-                return (
-                  <div key={item.id} className="mb-2 last:mb-0">
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        selectTab(item.id);
-                        event.currentTarget.closest('details')?.removeAttribute('open');
-                      }}
-                      className={`admin-tab-button !w-full ${tab === item.id ? 'is-active' : ''}`}
-                    >
-                      <span className="admin-tab-icon">
-                        <Icon name={item.icon} size={16} />
-                      </span>
-                      <span>{item.label}</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </details>
-
-        <aside className="admin-sidebar sticky top-[84px] hidden max-h-[calc(100dvh-100px)] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:block">
-            {TABS.map((item) => {
-              if (item.children) {
-                const isExpanded = expandedMenu[item.id];
-                return (
-                  <div key={item.id} className="admin-sidebar-group xl:mb-2 xl:last:mb-0">
-                    <button
-                      type="button"
-                      onClick={() => setExpandedMenu(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                      className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
-                    >
-                      <span>{item.label}</span>
-                      <Icon
-                        name="chevron"
-                        size={14}
-                        className={`transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
-                      />
-                    </button>
-                    <div
-                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
-                        isExpanded ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'
-                      }`}
-                    >
-                      <div className="overflow-hidden space-y-1">
-                        {item.children.map((child) => (
-                          <button
-                            key={child.id}
-                            type="button"
-                            onClick={() => selectTab(child.id)}
-                            className={`admin-tab-button ${tab === child.id ? 'is-active' : ''}`}
-                          >
-                            <span className="admin-tab-icon">
-                              <Icon name={child.icon} size={16} />
-                            </span>
-                            <span data-cut className="min-w-0">{child.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-
-              // Normal tab without children
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectTab(item.id)}
-                  className={`admin-tab-button xl:mb-1 xl:last:mb-0 ${tab === item.id ? 'is-active' : ''}`}
-                >
-                  <span className="admin-tab-icon">
-                    <Icon name={item.icon} size={16} />
-                  </span>
-                  <span data-cut className="min-w-0">{item.label}</span>
-                </button>
-              );
-            })}
-          </aside>
-
-        <main className="min-w-0 space-y-5">
-          <div className="flex flex-col gap-2 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="eyebrow">{activeTab.group}</div>
-              <h2 className="mt-1 text-xl font-black text-ink dark:text-white sm:text-2xl">
-                {activeTab.label}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">{activeTab.description}</p>
-            </div>
-            <div className="inline-flex items-center gap-2 text-sm soft">
-              <span className="h-2 w-2 rounded-full bg-brand-500" />
-              Đối soát {stats?.holdDays || 7} ngày · Mã đối tác {stats?.setup?.affiliateId || '—'}
-            </div>
-          </div>
-
       {tab === 'dashboard' && (
         <AdminDashboard
           stats={stats}
@@ -795,6 +671,10 @@ export default function Admin() {
           withdrawals={withdrawals}
           dateRange={dateRange}
           onDateRangeChange={setDateRange}
+          customStartDate={startDate}
+          onCustomStartDateChange={setStartDate}
+          customEndDate={endDate}
+          onCustomEndDateChange={setEndDate}
           chartRange={chartRange}
           onChartRangeChange={setChartRange}
           onTabChange={selectTab}
@@ -1022,7 +902,7 @@ export default function Admin() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
+              <thead className="bg-slate-50 text-left admin-note dark:bg-slate-800">
                 <tr>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2">User</th>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2">Sàn &amp; Sản phẩm đơn hàng</th>
@@ -1043,7 +923,7 @@ export default function Admin() {
                   <tr key={o.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-2 py-2 sm:px-3 sm:py-2.5">
                       <div className="font-bold text-slate-800 dark:text-slate-100">{o.userName}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">{o.userEmail}</div>
+                      <div className="admin-note">{o.userEmail}</div>
                     </td>
                     <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-xs">
                       <div className="flex items-start gap-2.5 min-w-[250px] max-w-[380px]">
@@ -1173,7 +1053,7 @@ export default function Admin() {
                         </div>
                       )}
                       {o.holdUntil && (
-                        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        <div className="mt-0.5 admin-note whitespace-nowrap">
                           → {new Date(o.holdUntil).toLocaleString('vi-VN')}
                         </div>
                       )}
@@ -1313,7 +1193,7 @@ export default function Admin() {
                 })}
                 {orders.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                    <td colSpan={7} className="px-4 py-10 text-center admin-note">
                       Không tìm thấy đơn hàng nào trong khoảng thời gian / bộ lọc đã chọn.
                       {(ordersStartDate || ordersEndDate || filter || ordersPlatform || ordersSearch) && (
                         <button
@@ -1803,7 +1683,7 @@ export default function Admin() {
             </div>
           )}
 
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="admin-note">
             Sộp Pe: Sub_id1 phải trùng mã lúc tạo link (vd{' '}
             <code>U2_DEMO2026</code>). Tóp Tóp: ưu tiên email ở{' '}
             <code>utm_source</code>, fallback mã user ở <code>utm_content</code>.
@@ -1833,7 +1713,7 @@ export default function Admin() {
               />
             </div>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:flex">
-              <span className="text-xs text-slate-500 whitespace-nowrap">Từ:</span>
+              <span className="admin-date-label">Từ:</span>
               <input
                 type="date"
                 className="input text-sm"
@@ -1843,7 +1723,7 @@ export default function Admin() {
                   setClicksPage(1);
                 }}
               />
-              <span className="text-xs text-slate-500 whitespace-nowrap">Đến:</span>
+              <span className="admin-date-label">Đến:</span>
               <input
                 type="date"
                 className="input text-sm"
@@ -1876,11 +1756,11 @@ export default function Admin() {
                   <div className="font-medium">
                     {c.userName} · {c.shortCode}
                   </div>
-                  <div data-cut className="text-xs text-slate-500 dark:text-slate-400">
+                  <div data-cut className="admin-note">
                     {c.productName} · sub {c.subId}
                   </div>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <div className="admin-note whitespace-nowrap">
                   {c.createdAt}
                 </div>
               </li>
@@ -1947,7 +1827,7 @@ export default function Admin() {
               </select>
             </div>
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:flex">
-              <span className="text-xs text-slate-500 whitespace-nowrap">Từ:</span>
+              <span className="admin-date-label">Từ:</span>
               <input
                 type="date"
                 className="input text-sm"
@@ -1957,7 +1837,7 @@ export default function Admin() {
                   setUsersPage(1);
                 }}
               />
-              <span className="text-xs text-slate-500 whitespace-nowrap">Đến:</span>
+              <span className="admin-date-label">Đến:</span>
               <input
                 type="date"
                 className="input text-sm"
@@ -1986,7 +1866,7 @@ export default function Admin() {
 
           <div className="card !p-0 overflow-x-auto">
             <table className="w-full min-w-[780px] text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
+              <thead className="bg-slate-50 admin-note dark:bg-slate-800">
                 <tr>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2 text-left">ID / Mã</th>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2 text-left">User</th>
@@ -2035,9 +1915,9 @@ export default function Admin() {
                           <div data-cut className="font-bold text-slate-800 dark:text-slate-100">
                             {u.name}
                           </div>
-                          <div data-cut className="text-xs text-slate-500 dark:text-slate-400">{u.email}</div>
+                          <div data-cut className="admin-note">{u.email}</div>
                           {u.phone && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{u.phone}</div>
+                            <div className="admin-note tabular-nums">{u.phone}</div>
                           )}
                         </div>
                       </div>
@@ -2443,7 +2323,7 @@ export default function Admin() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-bold">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 admin-note font-bold">
                     <th className="pb-2.5">ID / Nhân sự</th>
                     <th className="pb-2.5">Liên hệ</th>
                     <th className="pb-2.5">Vai trò hiện tại</th>
@@ -2459,7 +2339,7 @@ export default function Admin() {
                       <tr key={s.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                         <td className="py-3 pr-3">
                           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">#{s.id}</span>
+                            <span className="tabular-nums admin-note">#{s.id}</span>
                             <span>{s.name || 'Nhân sự'}</span>
                             {isSelf && (
                               <span className="rounded bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 text-2xs font-black text-emerald-700 dark:text-emerald-300">
@@ -2536,7 +2416,7 @@ export default function Admin() {
                               Gỡ quyền Staff
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-500 dark:text-slate-400">Mặc định</span>
+                            <span className="admin-note">Mặc định</span>
                           )}
                         </td>
                       </tr>
@@ -2702,7 +2582,7 @@ export default function Admin() {
                   <span className="text-xs font-semibold text-slate-500">user</span>
                 </div>
                 <div className="mt-0.5 text-xs text-slate-500">
-                  Nhận tin nhắn trực tiếp qua @YourCashback_bot
+                  Nhận tin nhắn trực tiếp qua bot Telegram
                 </div>
               </div>
             </div>
@@ -2839,7 +2719,7 @@ export default function Admin() {
                     </button>
                   ))}
                 </div>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="admin-note">
                   Tự động nhận diện qua Token Email + Khớp địa chỉ IP phiên đăng nhập
                 </span>
               </div>
@@ -2900,7 +2780,7 @@ export default function Admin() {
                           <td className="px-3 py-2.5 soft">
                             <div>{u.actionsSummary}</div>
                             {u.lastActivityAt && (
-                              <div className="text-2xs text-slate-500 dark:text-slate-400">
+                              <div className="admin-note-small">
                                 Tương tác gần nhất: {u.lastActivityAt}
                                 {u.matchedBy ? ` (${u.matchedBy})` : ''}
                               </div>
@@ -3168,7 +3048,7 @@ export default function Admin() {
                 </li>
               ))}
               {!campaigns.length && (
-                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
+                <li className="admin-empty text-sm">
                   Chưa có campaign
                 </li>
               )}
@@ -3280,7 +3160,7 @@ export default function Admin() {
                 </li>
               ))}
               {!vouchers.length && (
-                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
+                <li className="admin-empty text-sm">
                   Chưa có voucher — seed mẫu hoặc thêm tay
                 </li>
               )}
@@ -3333,7 +3213,7 @@ export default function Admin() {
                   className="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4"
                 >
                   <div>
-                    <div className="text-sm font-black text-slate-900 dark:text-white">{cat.name}</div>
+                    <div className="admin-summary-title">{cat.name}</div>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{cat.desc}</p>
                   </div>
                   <button
@@ -3423,7 +3303,7 @@ export default function Admin() {
                 <li key={u.id} className="px-4 py-2 text-sm flex justify-between gap-2">
                   <div>
                     <div className="font-medium">{u.name}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="admin-note">
                       {u.email} · sub {u.affSubId}
                     </div>
                   </div>
@@ -3433,7 +3313,7 @@ export default function Admin() {
                 </li>
               ))}
               {!tgUsers.length && (
-                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
+                <li className="admin-empty text-sm">
                   Chưa có user liên kết
                 </li>
               )}
@@ -3643,7 +3523,7 @@ export default function Admin() {
                 >
                   <div>
                     <div className="font-medium">{u.name}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="admin-note">
                       {u.email} · sub {u.affSubId}
                     </div>
                   </div>
@@ -3653,7 +3533,7 @@ export default function Admin() {
                 </li>
               ))}
               {!zaloUsers.length && (
-                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
+                <li className="admin-empty text-sm">
                   Chưa có user liên kết Zalo
                 </li>
               )}
@@ -3737,7 +3617,7 @@ export default function Admin() {
                         setStreakRewardsForm(next);
                       }}
                     />
-                    <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-1 text-right">
+                    <div className="admin-note tabular-nums mt-1 text-right">
                       {formatVnd(amt)}
                     </div>
                   </div>
@@ -3911,7 +3791,7 @@ export default function Admin() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 admin-note font-semibold">
                     <th className="pb-3">ID</th>
                     <th className="pb-3">Nhiệm Vụ</th>
                     <th className="pb-3">Loại &amp; Mục Tiêu</th>
@@ -3923,7 +3803,7 @@ export default function Admin() {
                 <tbody className="divided">
                   {(gamificationData.missions || []).map((m) => (
                     <tr key={m.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <td className="py-3 pr-3 tabular-nums text-xs text-slate-500 dark:text-slate-400">#{m.id}</td>
+                      <td className="py-3 pr-3 tabular-nums admin-note">#{m.id}</td>
                       <td className="py-3 pr-4">
                         <div className="font-bold text-ink">{m.title}</div>
                         <div className="text-xs text-slate-500 max-w-xl leading-relaxed">{m.description}</div>
@@ -4018,7 +3898,7 @@ export default function Admin() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-bold">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 admin-note font-bold">
                     <th className="pb-2.5">Thành Viên</th>
                     <th className="pb-2.5">Nhiệm Vụ</th>
                     <th className="pb-2.5">Đối Soát F1 Thực Tế</th>
@@ -4036,7 +3916,7 @@ export default function Admin() {
                       </td>
                       <td className="py-3 pr-3">
                         <div className="font-bold text-slate-800 dark:text-slate-200">{pm.mission_title}</div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Tiến độ: {pm.current_progress}/{pm.target_count}</div>
+                        <div className="admin-note">Tiến độ: {pm.current_progress}/{pm.target_count}</div>
                       </td>
                       <td className="py-3 pr-3">
                         <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -4275,6 +4155,7 @@ export default function Admin() {
         <AdminSettings
           settings={settings}
           setSettings={setSettings}
+          saving={busy}
           onSave={(updatedSettings) => {
             act(() => adminApi.updateSettings(updatedSettings), 'Đã lưu cài đặt');
           }}
@@ -4297,22 +4178,7 @@ export default function Admin() {
         }}
       />
 
-      <AdminAiCopilot
-        onSelectTab={selectTab}
-        onSyncShopee={() =>
-          act(async () => {
-            const r = await adminApi.runShopeeSync();
-            return r.message || 'Đã đồng bộ đơn Sộp Pe Cookie!';
-          })
-        }
-        onSyncTikTok={() =>
-          act(async () => {
-            const r = await adminApi.runRioHubSync({ sinceDays: 30 });
-            return r.message || 'Đã đồng bộ đơn Tóp Tóp Sốp RioHub!';
-          })
-        }
-      />
-        </main>
+
       </div>
     </div>
   );
@@ -4328,11 +4194,13 @@ function Mini({ label, v, accent }) {
 }
 
 
-function AdminPulse({ label, value, urgent, onClick }) {
+function AdminPulse({ label, icon, value, urgent, onClick }) {
   return (
-    <button type="button" onClick={onClick} className="flex flex-col justify-between rounded-xl border border-slate-200 px-3 py-3 text-left transition-colors sm:px-4 hover:border-brand-500 dark:border-slate-800 dark:hover:border-brand-400">
-      <span className="block text-sm soft">{label}</span>
-      <span className={`mt-0.5 block text-2xl font-bold tabular-nums ${urgent ? 'text-accent-700 dark:text-accent-300' : ''}`}>{value}</span>
+    <button type="button" onClick={onClick}>
+      <Icon name={icon} size={20} className="hidden shrink-0 text-brand-200 sm:block" />
+      <span>{label}</span>
+      <strong className={urgent ? 'text-amber-300' : ''}>{value}</strong>
+      <Icon name="chevron-right" size={16} className="hidden shrink-0 text-brand-200 sm:block" />
     </button>
   );
 }

@@ -1,0 +1,76 @@
+{
+ "verify /,/deals,/vouchers,/highlands,/guide,/blog,/about,/login,/register,/forgot-password,/dashboard,/orders,/withdraw,/links,/claim,/saved,/missions,/rewards,/referrals,/membership,/profile,/admin": {
+  "what": "verify",
+  "routes": [
+   "/",
+   "/about",
+   "/admin",
+   "/blog",
+   "/claim",
+   "/dashboard",
+   "/deals",
+   "/forgot-password",
+   "/guide",
+   "/highlands",
+   "/links",
+   "/login",
+   "/membership",
+   "/missions",
+   "/orders",
+   "/profile",
+   "/referrals",
+   "/register",
+   "/rewards",
+   "/saved",
+   "/vouchers",
+   "/withdraw"
+  ],
+  "ok": false,
+  "source": "a9dacdeb4d2247f6",
+  "when": "2026-12-31 13:09"
+ },
+ "probe /,/deals,/vouchers,/highlands,/guide,/blog,/about,/login,/register,/forgot-password,/dashboard,/orders,/withdraw,/links,/claim,/saved,/missions,/rewards,/referrals,/membership,/profile,/admin": {
+  "what": "probe",
+  "routes": [
+   "/",
+   "/about",
+   "/admin",
+   "/blog",
+   "/claim",
+   "/dashboard",
+   "/deals",
+   "/forgot-password",
+   "/guide",
+   "/highlands",
+   "/links",
+   "/login",
+   "/membership",
+   "/missions",
+   "/orders",
+   "/profile",
+   "/referrals",
+   "/register",
+   "/rewards",
+   "/saved",
+   "/vouchers",
+   "/withdraw"
+  ],
+  "ok": false,
+  "source": "a9dacdeb4d2247f6",
+  "when": "2026-12-31 13:15",
+  "homes": [
+   "chrome",
+   "app",
+   "safari"
+  ]
+ },
+ "look look": {
+  "what": "look",
+  "routes": [
+   "look"
+  ],
+  "ok": true,
+  "source": "a9dacdeb4d2247f6",
+  "when": "2026-12-31 14:47"
+ }
+}

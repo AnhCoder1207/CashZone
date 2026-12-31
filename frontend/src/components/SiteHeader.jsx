@@ -19,28 +19,24 @@ export default function SiteHeader({ notifications }) {
   const navigate = useNavigate();
   return (
     <header className="safe-top-header sticky top-0 z-40 border-b border-slate-200 bg-[var(--ground)] dark:border-slate-800">
-      <div data-frame className="flex h-16 items-center gap-3">
+      <div data-frame className="flex h-16 items-center gap-2 lg:h-[4.75rem] xl:gap-5">
         <Link to="/" className="reach shrink-0" aria-label="CashZone, trang chủ">
           <Logo size="fit" />
         </Link>
-        <nav aria-label="Mục chính" className="ml-2 hidden min-w-0 flex-1 items-center lg:flex xl:ml-6 xl:gap-1">
+        <nav aria-label="Mục chính" className="hidden min-w-0 flex-1 items-center justify-center lg:flex xl:gap-1">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.to === '/'}
-              className={({ isActive }) =>
-                `whitespace-nowrap rounded-lg px-2 py-2 font-semibold xl:px-3 no-underline hover:bg-slate-100 dark:hover:bg-slate-800 ${link.to === '/' ? 'max-xl:hidden' : ''} ${
-                  isActive ? 'leaf' : 'text-slate-700 dark:text-slate-200'
-                }`
-              }
+              className={`site-link ${link.to === '/' ? 'max-xl:hidden' : ''}`}
             >
               {link.label}
             </NavLink>
           ))}
           <Menu
             label="Xem thêm"
-            className="btn-quiet !px-2 !text-base xl:!px-3"
+            className="btn-quiet !px-2 !text-[.94rem] xl:!px-3"
             items={[
               { label: 'Voucher Highlands', icon: 'coffee', onClick: () => navigate('/highlands') },
               { label: 'Điểm danh nhận thưởng', icon: 'calendar', onClick: () => navigate('/rewards') },
@@ -65,7 +61,7 @@ export default function SiteHeader({ notifications }) {
                   Quản trị
                 </Link>
               )}
-              <Link to="/dashboard" className="btn-primary no-underline">
+              <Link to="/dashboard" className="btn-primary !rounded-full no-underline">
                 Ví của tôi
               </Link>
             </>
@@ -74,7 +70,7 @@ export default function SiteHeader({ notifications }) {
               <Link to="/login" className="btn-quiet hidden no-underline sm:inline-flex">
                 Đăng nhập
               </Link>
-              <Link to="/register" className="btn-primary no-underline">
+              <Link to="/register" className="btn-primary !rounded-full no-underline">
                 Tạo tài khoản
               </Link>
             </>

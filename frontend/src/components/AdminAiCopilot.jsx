@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { adminApi } from '../lib/api';
 import Icon from './Icon';
+import { Modal } from './ui';
 
 function renderAdminMarkdown(text) {
   if (!text) return null;
@@ -134,34 +135,12 @@ export default function AdminAiCopilot({ onSelectTab, onSyncShopee, onSyncTikTok
   }
 
   return (
-    <div className="fixed bottom-24 sm:bottom-6 right-4 sm:right-5 z-40">
-      {open && (
-        <div className="mb-3 w-[min(27rem,calc(100vw-1.5rem))] overflow-hidden rounded-3xl border border-indigo-500/30 bg-white/95 shadow-2xl dark:border-indigo-500/40 dark:bg-slate-900/95 flex flex-col max-h-[82vh] animate-fadeIn">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-3 bg-slate-950 px-4 py-3.5 text-white">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-lg"><Icon name="zap" size={16} /></span>
-              <div className="min-w-0">
-                <div data-cut className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                  <span>CashZone Ops AI · Quản Trị Viên</span>
-                  <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-2xs font-extrabold text-emerald-300 border border-emerald-400/30">
-                    LIVE DB
-                  </span>
-                </div>
-                <p data-cut className="text-xs text-indigo-200">
-                  Đối soát đơn · Kiểm tra User &amp; Fraud · Thực thi lệnh nhanh
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
-            >
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="btn-secondary">
+        <Icon name="zap" size={17} className="leaf" /> Trợ lý AI
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Trợ lý CashZone Ops AI">
+        <div className="flex flex-col">
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-3.5 space-y-3 max-h-[54vh]">
             {messages.map((m) => (
@@ -232,7 +211,7 @@ export default function AdminAiCopilot({ onSelectTab, onSyncShopee, onSyncTikTok
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Hỏi doanh thu, đơn chờ, hoặc nhập #ID thành viên..."
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500"
+              className="min-w-0 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-base text-slate-800 dark:text-white focus:outline-none focus:border-indigo-500"
             />
             <button
               type="submit"
@@ -243,16 +222,7 @@ export default function AdminAiCopilot({ onSelectTab, onSyncShopee, onSyncTikTok
             </button>
           </form>
         </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex h-11 items-center gap-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 text-xs sm:text-sm font-black border border-white/25 transition-colors cursor-pointer"
-      >
-        <span>{open ? '✕' : <Icon name="zap" size={20} />}</span>
-        <span>{open ? 'Đóng Ops AI' : 'Trợ Lý Admin Ops AI'}</span>
-      </button>
-    </div>
+      </Modal>
+    </>
   );
 }

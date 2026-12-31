@@ -906,7 +906,7 @@ export async function requestWithdraw(
         type: 'withdraw',
         title: 'Yêu cầu rút tiền',
         body: `${result.userName} rút ${amount.toLocaleString('vi-VN')}đ qua ${method}`,
-        meta: { withdrawId: result.id },
+        meta: { withdrawId: result.id, status: 'cancelled', url: '/admin?tab=withdraw' },
       });
     }
 
@@ -1025,23 +1025,27 @@ export function withdrawCancelMinutes() {
  * Thời điểm cuối cùng khách còn tự hủy được, hoặc null nếu không hủy được.
  * Lệnh đã được Admin giữ để chuyển tiền (external_payout_ref) thì không hủy được nữa.
  */
-export function withdrawCancelUntil(request) {
-  if (
-    request?.status !== 'pending' ||
-    request.external_payout_ref ||
-    !['bank', 'momo'].includes(request.method)
-  ) {
-    return null;
+export function withdrawalCancellation(request) {
+  if (request?.status !== 'pending' || !['bank', 'momo'].includes(request.method)) {
+    return { cancelUntil: null };
   }
+  if (request.external_payout_ref) return { cancelUntil: null, cancelReason: 'locked' };
   const minutes = withdrawCancelMinutes();
   const raw = request.created_at;
   const created =
     raw instanceof Date
       ? raw.getTime()
       : Date.parse(/[TZ+]/.test(String(raw)) ? String(raw) : `${String(raw).replace(' ', 'T')}Z`);
-  if (!minutes || !Number.isFinite(created)) return null;
+  if (!minutes) return { cancelUntil: null, cancelReason: 'disabled' };
+  if (!Number.isFinite(created)) return { cancelUntil: null };
   const until = created + minutes * 60_000;
-  return until > Date.now() ? new Date(until).toISOString() : null;
+  return until > Date.now()
+    ? { cancelUntil: new Date(until).toISOString() }
+    : { cancelUntil: null, cancelReason: 'expired' };
+}
+
+export function withdrawCancelUntil(request) {
+  return withdrawalCancellation(request).cancelUntil;
 }
 
 /**
@@ -1109,7 +1113,7 @@ export async function cancelWithdrawByUser(withdrawId, userId) {
     type: 'withdraw',
     title: 'Khách hủy lệnh rút',
     body: `Lệnh #${result.id} (${result.amount.toLocaleString('vi-VN')}đ) đã được khách hủy. Không chuyển khoản lệnh này.`,
-    meta: { withdrawId: result.id },
+    meta: { withdrawId: result.id, status: 'cancelled', url: '/admin?tab=withdraw' },
   }).catch(() => {});
 
   return result;

@@ -1,3 +1,4 @@
+import { birthDateError } from '../utils/birthDate.js';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
@@ -2508,6 +2509,9 @@ router.post('/users/:id/anonymize', requirePermission('users.update'), async (re
 router.put('/users/:id', requirePermission('users.update'), async (req, res) => {
   try {
     const { name, phone, email, bankName, bankAccount, bankHolder, momoPhone, adminNotes, dateOfBirth, avatarUrl } = req.body;
+    const dateError = birthDateError(dateOfBirth);
+    if (dateError) return res.status(400).json({ error: dateError });
+
     await run(
       `UPDATE users SET
         name = COALESCE(?, name),
@@ -2518,10 +2522,10 @@ router.put('/users/:id', requirePermission('users.update'), async (req, res) => 
         bank_holder = COALESCE(?, bank_holder),
         momo_phone = COALESCE(?, momo_phone),
         admin_notes = ?,
-        date_of_birth = ?,
+        date_of_birth = CASE WHEN ? = 1 THEN ? ELSE date_of_birth END,
         avatar_url = ?
        WHERE id = ?`,
-      [name, phone, email, bankName, bankAccount, bankHolder, momoPhone, adminNotes, dateOfBirth || null, avatarUrl || null, req.params.id]
+      [name, phone, email, bankName, bankAccount, bankHolder, momoPhone, adminNotes, dateOfBirth === undefined ? 0 : 1, dateOfBirth || null, avatarUrl || null, req.params.id]
     );
     res.json({ success: true });
   } catch (e) {

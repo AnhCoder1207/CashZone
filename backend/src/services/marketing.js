@@ -520,7 +520,7 @@ export async function seedShopeeVipWinbackAssets() {
 <p><strong>Hoàn toàn KHÔNG!</strong> Bạn vừa được giảm giá trực tiếp trên đơn hàng nhờ Voucher Sộp Pe VIP &amp; Freeship, vừa được tính hoàn tiền mặt tại CashZone.vn dựa trên giá trị thanh toán thực tế của đơn hàng.</p>
 
 <h3>Làm sao để nhận thông báo ngay khi đơn hàng Sộp Pe được duyệt hoàn tiền?</h3>
-<p>Bạn có thể vào mục <a href="https://cashzone.vn/profile">Tài khoản cá nhân</a> trên CashZone để lấy mã liên kết với Bot Telegram <code>@YourCashback_bot</code> (nhận thêm ngay <strong>2.000đ</strong> thưởng nhiệm vụ). Mỗi khi đơn hàng Sộp Pe/TikTok phát sinh hoặc duyệt tiền hoàn, Bot sẽ báo ting ting về điện thoại của bạn ngay lập tức!</p>
+<p>Bạn có thể vào mục <a href="https://cashzone.vn/profile">Tài khoản cá nhân</a> trên CashZone để lấy mã liên kết với <a href="https://cashzone.vn/guide?tab=telegram">Bot Telegram</a> (nhận thêm ngay <strong>2.000đ</strong> thưởng nhiệm vụ). Mỗi khi đơn hàng Sộp Pe/TikTok phát sinh hoặc duyệt tiền hoàn, Bot sẽ báo ting ting về điện thoại của bạn ngay lập tức!</p>
 `.trim();
 
   const existingPost = await one('SELECT id FROM blog_posts WHERE slug = ?', [slug]);
@@ -614,7 +614,7 @@ export async function runShopeeVipOmnichannelBlast({ audience = 'opted_in' } = {
   );
   const webRow = await one(`SELECT COUNT(*) AS c FROM users WHERE COALESCE(status, 'active') = 'active'`);
 
-  // 2. Gửi thông báo qua Telegram Bot (@YourCashback_bot)
+  // 2. Gửi thông báo qua Telegram Bot
   const { sendTelegram } = await import('./telegram.js');
   const tgUsers = await many(
     `SELECT id, name, telegram_id FROM users

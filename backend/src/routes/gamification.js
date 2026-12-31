@@ -171,7 +171,7 @@ export async function ensureDefaultMissions() {
         },
         {
           title: 'Liên kết Telegram Bot CashZone',
-          description: 'Kết nối Telegram Bot @YourCashback_bot với tài khoản CashZone',
+          description: 'Kết nối Telegram Bot với tài khoản CashZone',
           reward_amount: 5000,
           target_type: 'bind_telegram',
           target_count: 1,
@@ -286,7 +286,7 @@ router.get('/checkin-status', requireAuth, async (req, res) => {
     const effectiveCycleStreak = !hasCheckedInToday && currentStreak === 7 ? 0 : currentStreak;
     const nextDayIndex = hasCheckedInToday ? Math.max(0, currentStreak - 1) : Math.min(6, effectiveCycleStreak);
     const todayReward = streakRewards[nextDayIndex] || streakRewards[0] || 500;
-    const nextTomorrowIndex = Math.min(6, (effectiveCycleStreak + 1) >= 7 ? 0 : effectiveCycleStreak + 1);
+    const nextTomorrowIndex = (nextDayIndex + 1) % 7;
     const tomorrowReward = streakRewards[nextTomorrowIndex] || streakRewards[0] || 500;
 
     // Helper: Calculate Lucky Wheel spins available based on completing full 7-day streak

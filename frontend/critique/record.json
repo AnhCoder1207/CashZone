@@ -1,63 +1,43 @@
 {
- "verify /,/deals,/vouchers,/highlands,/guide,/blog,/about,/login,/register,/forgot-password,/dashboard,/orders,/withdraw,/links,/claim,/saved,/missions,/rewards,/referrals,/membership,/profile,/admin": {
-  "what": "verify",
-  "routes": [
-   "/",
-   "/about",
-   "/admin",
-   "/blog",
-   "/claim",
-   "/dashboard",
-   "/deals",
-   "/forgot-password",
-   "/guide",
-   "/highlands",
-   "/links",
-   "/login",
-   "/membership",
-   "/missions",
-   "/orders",
-   "/profile",
-   "/referrals",
-   "/register",
-   "/rewards",
-   "/saved",
-   "/vouchers",
-   "/withdraw"
-  ],
-  "ok": false,
-  "source": "a9dacdeb4d2247f6",
-  "when": "2026-12-31 13:09"
- },
- "probe /,/deals,/vouchers,/highlands,/guide,/blog,/about,/login,/register,/forgot-password,/dashboard,/orders,/withdraw,/links,/claim,/saved,/missions,/rewards,/referrals,/membership,/profile,/admin": {
+ "probe /,/login,/guide,/vouchers": {
   "what": "probe",
   "routes": [
    "/",
-   "/about",
-   "/admin",
-   "/blog",
-   "/claim",
-   "/dashboard",
-   "/deals",
-   "/forgot-password",
    "/guide",
-   "/highlands",
-   "/links",
    "/login",
-   "/membership",
-   "/missions",
-   "/orders",
-   "/profile",
-   "/referrals",
-   "/register",
-   "/rewards",
-   "/saved",
-   "/vouchers",
-   "/withdraw"
+   "/vouchers"
   ],
-  "ok": false,
-  "source": "a9dacdeb4d2247f6",
-  "when": "2026-12-31 13:15",
+  "ok": true,
+  "source": "a5dcf34a55e82a39",
+  "when": "2026-12-31 15:02",
+  "homes": [
+   "chrome",
+   "app",
+   "safari"
+  ]
+ },
+ "verify /,/login,/guide,/vouchers": {
+  "what": "verify",
+  "routes": [
+   "/",
+   "/guide",
+   "/login",
+   "/vouchers"
+  ],
+  "ok": true,
+  "source": "3fe1b334c0c2dc95",
+  "when": "2026-12-31 15:05"
+ },
+ "probe /,/highlands,/guide": {
+  "what": "probe",
+  "routes": [
+   "/",
+   "/guide",
+   "/highlands"
+  ],
+  "ok": true,
+  "source": "48ed929a3b24e544",
+  "when": "2026-12-31 15:29",
   "homes": [
    "chrome",
    "app",
@@ -70,7 +50,18 @@
    "look"
   ],
   "ok": true,
-  "source": "a9dacdeb4d2247f6",
-  "when": "2026-12-31 13:17"
+  "source": "48ed929a3b24e544",
+  "when": "2026-12-31 15:30"
+ },
+ "verify /,/highlands,/guide": {
+  "what": "verify",
+  "routes": [
+   "/",
+   "/guide",
+   "/highlands"
+  ],
+  "ok": false,
+  "source": "6e739db58003dde2",
+  "when": "2026-12-31 15:32"
  }
 }
