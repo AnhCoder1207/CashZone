@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { apiUrl } from '../lib/api';
 
 const ThemeContext = createContext(null);
 
@@ -57,7 +58,7 @@ export function ThemeProvider({ children }) {
 
   // Sync global default theme from Admin Settings (/api/public/config)
   useEffect(() => {
-    fetch('/api/public/config')
+    fetch(apiUrl('/api/public/config'))
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
         if (!cfg) return;

@@ -105,7 +105,7 @@ export async function runWalletLedgerAudit({ autoHeal = false, notifyTelegram = 
        AND wt.status = 'completed'
        AND wt.reference_type = 'order'
        AND wt.reference_id IS NOT NULL
-     GROUP BY wt.reference_id, wt.user_id
+     GROUP BY wt.reference_id, wt.user_id, o.cashback_amount
      HAVING SUM(CASE WHEN wt.type = 'cashback' THEN 1 ELSE 0 END) > 1
         AND SUM(wt.amount) > COALESCE(o.cashback_amount, 0) + 10`
   );

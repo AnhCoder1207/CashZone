@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { apiUrl } from '../lib/api';
 
 export default function AdsDashboardWidget() {
   const [stats, setStats] = useState([]);
@@ -10,7 +11,7 @@ export default function AdsDashboardWidget() {
   const loadStats = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/analytics/ads', {
+      const res = await fetch(apiUrl('/api/admin/analytics/ads'), {
         headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
       });
       const data = await res.json();

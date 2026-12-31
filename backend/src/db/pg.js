@@ -4,11 +4,24 @@
  */
 import dns from 'node:dns';
 import pg from 'pg';
+import { mapOutsideStrings, sqliteToPg } from './sqliteToPg.js';
 
 // Railway/VPS thường không route IPv6 → ưu tiên A record (IPv4)
 dns.setDefaultResultOrder('ipv4first');
 
 const { Pool } = pg;
+
+// Trả về giống SQLite: COUNT/SUM là number, cột DATE là chuỗi YYYY-MM-DD
+pg.types.setTypeParser(20, Number);
+pg.types.setTypeParser(1700, Number);
+pg.types.setTypeParser(1082, (v) => v);
+// Cột thời gian: chuỗi ISO UTC thay vì Date, để code dùng chung được với SQLite
+const toIsoString = (v, suffix = '') => {
+  const d = new Date(v.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00') + suffix);
+  return Number.isNaN(d.getTime()) ? v : d.toISOString();
+};
+pg.types.setTypeParser(1184, (v) => toIsoString(v));
+pg.types.setTypeParser(1114, (v) => toIsoString(v, 'Z'));
 
 let pool = null;
 
@@ -62,6 +75,8 @@ export function getPool() {
         dns.lookup(hostname, { ...options, family: 4 }, callback);
       },
     });
+    // Supabase có thể ngắt kết nối đang rảnh; pool tự mở lại, chỉ cần ghi log
+    pool.on('error', (err) => console.error('[pg] mất kết nối rảnh:', err.message));
   }
   return pool;
 }
@@ -69,7 +84,9 @@ export function getPool() {
 /** ? → $1, $2 ... (không đụng ? trong string) */
 export function toPgParams(sql) {
   let i = 0;
-  return sql.replace(/\?/g, () => `$${++i}`);
+  return mapOutsideStrings(sqliteToPg(sql), (part) =>
+    part.replace(/\?/g, () => `$${++i}`)
+  );
 }
 
 export async function query(sql, params = []) {
@@ -87,21 +104,27 @@ export async function many(sql, params = []) {
   return r.rows;
 }
 
+/** Các bảng key-value không có cột id */
+const TABLES_WITHOUT_ID =
+  /insert\s+into\s+(settings|rate_limits|rate_limit_buckets|notification_reads|affiliate_sync_state|affiliate_conversion_cache|voucher_feed_cache|deals_feed_cache|product_price_benchmarks)\b/i;
+
+/** Chỉ RETURNING id khi INSERT thường (có cột serial id). Bỏ qua UPSERT / bảng key-value. */
+function canReturnId(text) {
+  return (
+    /^insert\s+/i.test(text) &&
+    !/returning\s+/i.test(text) &&
+    !/on\s+conflict/i.test(text) &&
+    !TABLES_WITHOUT_ID.test(text)
+  );
+}
+
 /**
  * run INSERT/UPDATE/DELETE
  * Với INSERT ... RETURNING id → lastInsertRowid
  */
 export async function run(sql, params = []) {
-  let text = sql.trim();
-  const isInsert = /^insert\s+/i.test(text);
-  // Chỉ RETURNING id khi INSERT thường (có cột serial id). Bỏ qua UPSERT / bảng key-value.
-  const canReturnId =
-    isInsert &&
-    !/returning\s+/i.test(text) &&
-    !/on\s+conflict/i.test(text) &&
-    !/insert\s+into\s+settings\b/i.test(text) &&
-    !/insert\s+into\s+rate_limits\b/i.test(text);
-  if (canReturnId) {
+  let text = sqliteToPg(sql).trim();
+  if (canReturnId(text)) {
     text = text.replace(/;?\s*$/, '') + ' RETURNING id';
   }
   const r = await query(text, params);
@@ -127,14 +150,8 @@ export async function withTransaction(fn) {
       return r.rows;
     },
     async run(sql, params = []) {
-      let text = sql.trim();
-      const canReturnId =
-        /^insert\s+/i.test(text) &&
-        !/returning\s+/i.test(text) &&
-        !/on\s+conflict/i.test(text) &&
-        !/insert\s+into\s+settings\b/i.test(text) &&
-        !/insert\s+into\s+rate_limits\b/i.test(text);
-      if (canReturnId) {
+      let text = sqliteToPg(sql).trim();
+      if (canReturnId(text)) {
         text = text.replace(/;?\s*$/, '') + ' RETURNING id';
       }
       const r = await client.query(toPgParams(text), params);
@@ -147,6 +164,9 @@ export async function withTransaction(fn) {
   };
   try {
     await client.query('BEGIN');
+    // Xếp hàng các giao dịch giữa nhiều tiến trình, giống BEGIN IMMEDIATE của SQLite.
+    // Tránh hai yêu cầu cùng lúc ghi đè số dư ví của nhau.
+    await client.query('SELECT pg_advisory_xact_lock(727001)');
     const result = await fn(tx);
     await client.query('COMMIT');
     return result;

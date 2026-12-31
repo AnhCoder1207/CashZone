@@ -487,9 +487,9 @@ async function cmdPendingWithdraws() {
 async function cmdPendingClaims() {
   const rows = await many(
     `SELECT c.id, c.order_id, c.status, c.created_at, u.name as userName
-     FROM order_claims c
+     FROM orders c
      LEFT JOIN users u ON c.user_id = u.id
-     WHERE c.status = 'pending'
+     WHERE c.status = 'pending_review'
      ORDER BY c.id DESC LIMIT 10`
   );
   if (!rows.length) {
@@ -1529,9 +1529,9 @@ export async function handleTelegramUpdate(update) {
     try {
       const topUsers = await many(`
         SELECT u.name, u.email,
-          COALESCE(SUM(CASE WHEN t.type='cashback_approved' AND t.created_at >= datetime('now', '-7 days') THEN t.amount ELSE 0 END), 0) as earned_week
+          COALESCE(SUM(CASE WHEN t.type='cashback' AND t.status='completed' AND t.created_at >= datetime('now', '-7 days') THEN t.amount ELSE 0 END), 0) as earned_week
         FROM users u
-        LEFT JOIN transactions t ON t.user_id = u.id
+        LEFT JOIN wallet_transactions t ON t.user_id = u.id
         GROUP BY u.id
         ORDER BY earned_week DESC
         LIMIT 10
@@ -1647,11 +1647,8 @@ export async function handleTelegramUpdate(update) {
       return;
     }
     try {
-      const gc = await one(
-        `SELECT * FROM giftcodes WHERE UPPER(code) = ? AND (expires_at IS NULL OR expires_at > datetime('now')) AND (max_uses IS NULL OR uses_count < max_uses)`,
-        [code]
-      );
-      if (!gc) {
+      const gc = await one('SELECT * FROM giftcodes WHERE UPPER(code) = ?', [code]);
+      if (!gc || gc.used >= gc.quantity || (gc.exp_date && new Date(gc.exp_date) < new Date())) {
         await reply(chatId, `❌ Mã <b>${escapeHtml(code)}</b> không tồn tại hoặc đã hết hạn.`, true);
         return;
       }
@@ -1660,17 +1657,25 @@ export async function handleTelegramUpdate(update) {
         await reply(chatId, `⚠️ Bạn đã sử dụng mã <b>${escapeHtml(code)}</b> rồi!`, true);
         return;
       }
-      await run('INSERT INTO giftcode_uses (giftcode_id, user_id) VALUES (?, ?)', [gc.id, user.id]);
-      await run('UPDATE giftcodes SET uses_count = uses_count + 1 WHERE id = ?', [gc.id]);
-      if (gc.reward_amount > 0) {
-        await run('UPDATE users SET balance = balance + ? WHERE id = ?', [gc.reward_amount, user.id]);
-        await run(`INSERT INTO transactions (user_id, type, amount, description, status) VALUES (?, 'bonus', ?, ?, 'approved')`,
-          [user.id, gc.reward_amount, `Giftcode: ${code}`]);
-      }
+      const reward = Number(gc.amount || 0);
+      await withTransaction(async (tx) => {
+        const claimed = await tx.run(
+          'UPDATE giftcodes SET used = used + 1 WHERE id = ? AND used < quantity',
+          [gc.id]
+        );
+        if (claimed.changes !== 1) throw new Error('Mã đã hết lượt sử dụng');
+        await tx.run('INSERT INTO giftcode_uses (giftcode_id, user_id) VALUES (?, ?)', [gc.id, user.id]);
+        await tx.run('UPDATE users SET balance = balance + ? WHERE id = ?', [reward, user.id]);
+        const u = await tx.one('SELECT balance FROM users WHERE id = ?', [user.id]);
+        await tx.run(
+          'INSERT INTO wallet_transactions (user_id, type, amount, balance_after, description) VALUES (?, ?, ?, ?, ?)',
+          [user.id, 'gamification', reward, u.balance, `Nhập mã khuyến mãi: ${code}`]
+        );
+      });
       await reply(chatId,
         `🎉 <b>ĐỔI MÃ THÀNH CÔNG!</b>\n` +
         `🎁 Mã: <b>${escapeHtml(code)}</b>\n` +
-        `💰 Nhận: <b>+${formatVnd(gc.reward_amount)}</b>\n\n` +
+        `💰 Nhận: <b>+${formatVnd(reward)}</b>\n\n` +
         `Tiền đã được cộng vào ví của bạn!`, true);
     } catch (e) {
       await reply(chatId, '❌ Lỗi đổi mã: ' + e.message, false);

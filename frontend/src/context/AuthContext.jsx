@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { authApi, getToken, setToken, clearToken } from '../lib/api';
+import { authApi, getToken, setToken, clearToken, apiUrl } from '../lib/api';
 import {
   captureAdsAttributionParams,
   isRecentlyCreatedUser,
@@ -176,7 +176,7 @@ export function AuthProvider({ children }) {
         return d;
       },
       logout() {
-        authApi. me ? fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {}) : null;
+        authApi. me ? fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' }).catch(() => {}) : null;
         clearToken();
         saveCachedUser(null);
         setUserState(null);

@@ -268,7 +268,7 @@ async function runMaintenanceJobs(triggerSource) {
       try {
         hold = await releaseHeldOrders();
       } catch (e) {
-        holdError = e.message || 'KhÃ´ng thá»ƒ nháº£ hold';
+        holdError = e.message || 'Không thể nhả hold';
         console.error('[hold]', holdError);
         captureException(e);
       }
@@ -281,7 +281,7 @@ async function runMaintenanceJobs(triggerSource) {
         voucherFeedError = voucherFeed.warning;
       }
     } catch (e) {
-      voucherFeedError = e.message || 'KhÃ´ng thá»ƒ cáº­p nháº­t voucher Sộp Pe';
+      voucherFeedError = e.message || 'Không thể cập nhật voucher Sộp Pe';
       console.error('[shopee-voucher-feed]', voucherFeedError);
       captureException(e);
     }
@@ -343,9 +343,9 @@ async function runMaintenanceJobs(triggerSource) {
 }
 
 /**
- * Tick ngoÃ i (GitHub Actions / UptimeRobot / cron-job.org)
- * - LuÃ´n tráº£ 200 Ä‘á»ƒ giá»¯ instance warm
- * - Náº¿u header x-cron-secret Ä‘Ãºng â†’ Ä‘á»“ng bá»™ Sộp Pe rá»“i nháº£ hold
+ * Tick ngoài (GitHub Actions / UptimeRobot / cron-job.org)
+ * - Luôn trả 200 để giữ instance warm
+ * - Nếu header x-cron-secret đúng → đồng bộ Sộp Pe rồi nhả hold
  */
 app.all('/api/cron/tick', async (req, res) => {
   const secret = process.env.CRON_SECRET || '';
@@ -983,7 +983,7 @@ setupSentryExpress(app);
 app.use((err, _req, res, _next) => {
   console.error(err);
   captureException(err);
-  res.status(500).json({ error: 'Lá»—i mÃ¡y chá»§' });
+  res.status(500).json({ error: 'Lỗi máy chủ' });
 });
 
 const backgroundJobsEnabled =
@@ -1000,7 +1000,7 @@ if (backgroundJobsEnabled) {
         }
         if (result.hold?.released > 0) {
           console.log(
-            `[hold] released ${result.hold.released} orders, ${result.hold.totalAmount}Ä‘`
+            `[hold] released ${result.hold.released} orders, ${result.hold.totalAmount}đ`
           );
         }
       })
@@ -1090,7 +1090,8 @@ if (backgroundJobsEnabled) {
   });
 
   // Tự động sao lưu Code + Database (SQL Diff + Snapshot) lên GitHub mỗi 24 tiếng (1 lần/ngày lúc 03:00 sáng VN)
-  cron.schedule('0 20 * * *', async () => {
+  // Mặc định tắt: đường dẫn trong githubBackupService.js là của máy chủ cũ. Bật bằng GITHUB_BACKUP_ENABLED=1.
+  if (process.env.GITHUB_BACKUP_ENABLED === '1') cron.schedule('0 20 * * *', async () => {
     try {
       const { runGitHubAutoBackup } = await import('./services/githubBackupService.js');
       const res = await runGitHubAutoBackup({ reason: 'auto_cron_24h', notifyTelegram: true });
@@ -1195,27 +1196,27 @@ export const server = app.listen(PORT, () => {
   const setup = describeAffiliateSetup();
   console.log(`\n🚀 CashZone API: http://localhost:${PORT}`);
   console.log(
-    `ðŸ”— Affiliate ID: ${setup.affiliateId || 'CHÆ¯A SET'} | redirect: ${setup.mode}`
+    `🔗 Affiliate ID: ${setup.affiliateId || 'CHƯA SET'} | redirect: ${setup.mode}`
   );
   console.log(
-    `ðŸŽµ TikTok AccessTrade: ${describeTikTokSetup().configured ? 'ÄÃƒ Cáº¤U HÃŒNH' : 'CHÆ¯A Cáº¤U HÃŒNH'
+    `🎵 TikTok AccessTrade: ${describeTikTokSetup().configured ? 'ĐÃ CẤU HÌNH' : 'CHƯA CẤU HÌNH'
     }`
   );
   const shopeeSync = describeAddLiveTagSync();
   console.log(
-    `ðŸ”„ Sộp Pe AddLiveTag sync: ${shopeeSync.enabled
-      ? 'Báº¬T (10 phÃºt)'
+    `🔄 Sộp Pe AddLiveTag sync: ${shopeeSync.enabled
+      ? 'BẬT (10 phút)'
       : shopeeSync.configured
-        ? 'Táº®T'
-        : 'CHÆ¯A Cáº¤U HÃŒNH'
+        ? 'TẮT'
+        : 'CHƯA CẤU HÌNH'
     }`
   );
   console.log(
-    `ðŸ’¬ Telegram: ${isTelegramBotEnabled() ? 'Báº¬T' : 'Táº®T'} | Zalo OA: ${isZaloEnabled() ? 'Báº¬T' : 'Táº®T'
-    } | Zalo personal(zca): ${isZcaEnabled() ? 'Báº¬T' : 'Táº®T'}${isZcaOnline() ? ' ONLINE' : ''
+    `💬 Telegram: ${isTelegramBotEnabled() ? 'BẬT' : 'TẮT'} | Zalo OA: ${isZaloEnabled() ? 'BẬT' : 'TẮT'
+    } | Zalo personal(zca): ${isZcaEnabled() ? 'BẬT' : 'TẮT'}${isZcaOnline() ? ' ONLINE' : ''
     }`
   );
-  console.log(`â° Cron báº£o trÃ¬: má»—i 10 phÃºt\n`);
+  console.log(`⏰ Cron bảo trì: mỗi 10 phút\n`);
 
   if (backgroundJobsEnabled) {
     setTimeout(() => {

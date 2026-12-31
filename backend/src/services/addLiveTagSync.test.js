@@ -21,6 +21,9 @@ const wallet = await import('./wallet.js');
 await db.initDb();
 await db.setSetting('growth_new_user_enabled', '0');
 await db.setSetting('cashback_share_ratio', '0.70');
+await db.setSetting('affiliate_tax_rate', '0');
+
+const dayAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 function item(overrides = {}) {
   return {
@@ -63,7 +66,8 @@ test('chuẩn hóa đúng trạng thái Shopee từ API', () => {
   assert.equal(sync.normalizeProviderStatus('CANCELLED'), 'cancelled');
   assert.equal(sync.normalizeProviderStatus('Approved'), 'completed');
   assert.equal(sync.normalizeProviderStatus('Rejected'), 'cancelled');
-  assert.equal(sync.normalizeProviderStatus('Trạng thái mới'), 'unknown');
+  // Trạng thái lạ được giữ ở 'pending' để không bỏ sót đơn
+  assert.equal(sync.normalizeProviderStatus('Trạng thái mới'), 'pending');
 });
 
 test('gom nhiều item cùng order và loại item bị từ chối khỏi số tiền hợp lệ', () => {
@@ -143,15 +147,15 @@ test('cron kép vẫn không gọi provider dày hơn chu kỳ tối thiểu', a
   };
   const first = await sync.syncShopeeConversions({
     triggerSource: 'cron',
-    from: '2026-07-28',
-    to: '2026-07-29',
+    from: dayAgo(3),
+    to: dayAgo(2),
     key: 'test-key',
     fetchImpl,
   });
   const second = await sync.syncShopeeConversions({
     triggerSource: 'external_cron',
-    from: '2026-07-28',
-    to: '2026-07-29',
+    from: dayAgo(3),
+    to: dayAgo(2),
     key: 'test-key',
     fetchImpl,
   });

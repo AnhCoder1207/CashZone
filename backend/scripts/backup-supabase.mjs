@@ -13,6 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import pg from 'pg';
 import dns from 'node:dns';
+import { getSslConfig } from '../src/db/pg.js';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -22,20 +23,6 @@ const outDir =
   outArg?.split('=')[1] ||
   process.env.BACKUP_DIR ||
   path.join(__dirname, '../../backups');
-
-const TABLES = [
-  'users',
-  'cashback_links',
-  'click_logs',
-  'orders',
-  'wallet_transactions',
-  'withdraw_requests',
-  'rate_cards',
-  'settings',
-  'notifications',
-  'blog_posts',
-  'rate_limits',
-];
 
 function escSql(v) {
   if (v === null || v === undefined) return 'NULL';
@@ -57,11 +44,11 @@ async function main() {
 
   fs.mkdirSync(outDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const base = path.join(outDir, `hoantienvn-${stamp}`);
+  const base = path.join(outDir, `backup-${stamp}`);
 
   const client = new pg.Client({
     connectionString: url,
-    ssl: url.includes('localhost') ? false : { rejectUnauthorized: false },
+    ssl: getSslConfig(url),
   });
   await client.connect();
   console.log('[backup] connected');
@@ -73,12 +60,16 @@ async function main() {
   };
 
   const sqlLines = [
-    '-- HoanTienVN backup',
+    '-- Database backup',
     `-- ${dump.createdAt}`,
     'BEGIN;',
   ];
 
-  for (const table of TABLES) {
+  // Lấy mọi bảng đang có để không bỏ sót khi schema thêm bảng mới
+  const { rows: tables } = await client.query(
+    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`
+  );
+  for (const { tablename: table } of tables) {
     try {
       const r = await client.query(`SELECT * FROM ${table} ORDER BY 1`);
       dump.tables[table] = r.rows;

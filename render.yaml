@@ -1,9 +1,10 @@
 # Blueprint: https://dashboard.render.com/blueprints
-# Backend free + keep-alive ngoài (GitHub Actions) — xem RENDER.md
+# Các bước chi tiết: HUONG_DAN_CAI_DAT_BAN_GIAO.md
+# Mục `sync: false` sẽ được Render hỏi khi tạo dịch vụ.
 
 services:
   - type: web
-    name: hoantiensp-api
+    name: cashback-api
     runtime: node
     rootDir: backend
     plan: free
@@ -12,6 +13,8 @@ services:
     startCommand: npm start
     healthCheckPath: /api/ping
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
@@ -22,14 +25,22 @@ services:
         sync: false
       - key: PGSSL_CA_B64
         sync: false
+      - key: SITE_URL
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: SHOPEE_AFFILIATE_ID
-        value: "17368400041"
+        sync: false
       - key: AT_API_KEY
         sync: false
       - key: ADDLIVETAG_API_KEY
         sync: false
       - key: ADDLIVETAG_SYNC_ENABLED
-        value: "1"
+        value: "0"
       - key: ADDLIVETAG_SYNC_MIN_INTERVAL_SECONDS
         value: "540"
       - key: ADDLIVETAG_SYNC_LOOKBACK_DAYS
@@ -42,8 +53,14 @@ services:
         value: "3600"
       - key: RESEND_API_KEY
         sync: false
-      - key: EMAIL_FROM
-        value: "HoanTienZ <hotro@hoantienz.com>"
+      - key: RESEND_FROM
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_FROM
+        sync: false
+      - key: RESEND_REPLY_TO
+        sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_MODE
@@ -56,5 +73,3 @@ services:
         value: "0.70"
       - key: HOLD_DAYS
         value: "7"
-      - key: SITE_URL
-        value: "https://pxviet.com"

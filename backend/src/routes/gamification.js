@@ -1585,9 +1585,9 @@ export async function syncBetaInviteForUser(user, ua = '') {
     await run(
       `UPDATE beta_tester_invites
        SET linked_user_id = COALESCE(linked_user_id, ?),
-           app_installed_at = CASE WHEN ? IS NOT NULL THEN COALESCE(app_installed_at, ${sqlNow()}) ELSE app_installed_at END,
-           installed_app_version = CASE WHEN ? IS NOT NULL THEN ? ELSE installed_app_version END,
-           status = CASE WHEN ? IS NOT NULL THEN 'installed' ELSE status END,
+           app_installed_at = CASE WHEN CAST(? AS TEXT) IS NOT NULL THEN COALESCE(app_installed_at, ${sqlNow()}) ELSE app_installed_at END,
+           installed_app_version = CASE WHEN CAST(? AS TEXT) IS NOT NULL THEN ? ELSE installed_app_version END,
+           status = CASE WHEN CAST(? AS TEXT) IS NOT NULL THEN 'installed' ELSE status END,
            updated_at = ${sqlNow()}
        WHERE id = ?`,
       [user.id, appVer, appVer, appVer, appVer, invite.id]

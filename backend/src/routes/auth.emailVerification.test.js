@@ -52,7 +52,7 @@ test('đăng ký bắt buộc nhập mã email trước khi cấp JWT', async ()
   const captcha = await request('/auth/captcha');
   assert.equal(captcha.response.status, 200);
   const numbers = captcha.data.question.match(/\d+/g).map(Number);
-  const email = `${crypto.randomUUID()}@example.test`;
+  const email = `${crypto.randomUUID()}@gmail.com`;
   const password = 'email-test-password';
 
   const registered = await request('/auth/register', {

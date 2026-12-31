@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Icon from '../components/Icon';
 import { setPageSeo } from '../utils/seo';
+import { apiUrl } from '../lib/api';
 
 export default function HighlandsVouchers() {
   const [vouchers, setVouchers] = useState([]);
@@ -16,7 +17,7 @@ export default function HighlandsVouchers() {
       description: 'Nhận mã QR Voucher Highlands Coffee độc quyền: Mua 2 Tặng 1, Freeze 39K, Trà Sen Vàng 29K quét mã trực tiếp tại mọi cửa hàng Highlands trên toàn quốc.',
       canonicalUrl: 'https://cashzone.vn/highlands-vouchers',
     });
-    fetch('/api/highlands/vouchers')
+    fetch(apiUrl('/api/highlands/vouchers'))
       .then((res) => res.json())
       .then((data) => {
         if (data.vouchers) setVouchers(data.vouchers);
@@ -28,7 +29,7 @@ export default function HighlandsVouchers() {
   const handleGetCode = async (voucher) => {
     setLoadingCodeId(voucher.id);
     try {
-      const res = await fetch('/api/highlands/get-code', {
+      const res = await fetch(apiUrl('/api/highlands/get-code'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ voucherId: voucher.id, code: voucher.code }),

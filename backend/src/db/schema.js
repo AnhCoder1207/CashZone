@@ -13,7 +13,7 @@ export const isPostgres = Boolean(
 );
 
 let sqlite = null;
-let sqliteTransactionTail = Promise.resolve();
+let transactionTail = Promise.resolve();
 /** Sync settings cache — load sau initDb */
 let settingsMap = {};
 
@@ -68,22 +68,27 @@ export async function run(sql, params = []) {
 }
 
 export async function withTransaction(fn) {
-  if (isPostgres) {
-    const pg = await import('./pg.js');
-    return pg.withTransaction(async (tx) =>
-      fn({
-        one: (s, p) => tx.one(s, p),
-        many: (s, p) => tx.many(s, p),
-        run: (s, p) => tx.run(s, p),
-      })
-    );
-  }
-  const previousTransaction = sqliteTransactionTail;
+  const previousTransaction = transactionTail;
   let releaseTransaction;
-  sqliteTransactionTail = new Promise((resolve) => {
+  transactionTail = new Promise((resolve) => {
     releaseTransaction = resolve;
   });
   await previousTransaction;
+
+  if (isPostgres) {
+    try {
+      const pg = await import('./pg.js');
+      return await pg.withTransaction(async (tx) =>
+        fn({
+          one: (s, p) => tx.one(s, p),
+          many: (s, p) => tx.many(s, p),
+          run: (s, p) => tx.run(s, p),
+        })
+      );
+    } finally {
+      releaseTransaction();
+    }
+  }
 
   const db = await loadSqlite();
   let began = false;
@@ -192,6 +197,9 @@ export async function initDb() {
     const sql = fs.readFileSync(sqlPath, 'utf8');
     const pg = await import('./pg.js');
     await pg.getPool().query(sql);
+    await pg.getPool().query(
+      fs.readFileSync(path.join(__dirname, 'schema.pg-extra.sql'), 'utf8')
+    );
     await migratePgColumns();
   } else {
     await initSqliteTables();
@@ -291,6 +299,7 @@ async function initSqliteTables() {
     'ALTER TABLE users ADD COLUMN date_of_birth TEXT',
     'ALTER TABLE users ADD COLUMN checkin_streak INTEGER DEFAULT 0',
     'ALTER TABLE users ADD COLUMN last_checkin_date TEXT',
+    'ALTER TABLE users ADD COLUMN register_ip TEXT',
     'ALTER TABLE users ADD COLUMN last_ip TEXT',
     'ALTER TABLE users ADD COLUMN last_login_ip TEXT',
     'ALTER TABLE users ADD COLUMN last_login_device TEXT',
@@ -553,6 +562,7 @@ async function initSqliteTables() {
     'ALTER TABLE orders ADD COLUMN proof_image TEXT',
     'ALTER TABLE orders ADD COLUMN campaign_key TEXT',
     'ALTER TABLE user_missions ADD COLUMN notified_ready INTEGER DEFAULT 0',
+    "ALTER TABLE user_missions ADD COLUMN approval_status TEXT DEFAULT 'approved'",
     `CREATE TABLE IF NOT EXISTS beta_tester_enrollments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
@@ -765,7 +775,6 @@ async function migratePgColumns() {
     'CREATE INDEX IF NOT EXISTS idx_affiliate_conversion_error ON affiliate_conversion_cache(provider, last_error, last_seen_at)',
     'CREATE INDEX IF NOT EXISTS idx_checkin_logs_user ON checkin_logs(user_id, date)',
     'CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id)',
-    'CREATE INDEX IF NOT EXISTS idx_transactions_user ON transactions(user_id)',
     'CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)',
     'CREATE INDEX IF NOT EXISTS idx_users_phone ON users(phone)',
     'CREATE INDEX IF NOT EXISTS idx_users_campaign_code ON users(campaign_code)',
@@ -778,9 +787,15 @@ async function migratePgColumns() {
     'CREATE INDEX IF NOT EXISTS idx_deals_active_created ON deals(active, created_at)',
     'CREATE INDEX IF NOT EXISTS idx_vouchers_active_created ON vouchers(active, created_at)',
     'CREATE INDEX IF NOT EXISTS idx_blogs_slug ON blog_posts(slug)',
+    'ALTER TABLE checkin_logs ADD COLUMN IF NOT EXISTS ip_address TEXT',
     'ALTER TABLE orders ADD COLUMN IF NOT EXISTS proof_image TEXT',
     'ALTER TABLE orders ADD COLUMN IF NOT EXISTS campaign_key TEXT',
     'ALTER TABLE user_missions ADD COLUMN IF NOT EXISTS notified_ready INTEGER DEFAULT 0',
+    "ALTER TABLE user_missions ADD COLUMN IF NOT EXISTS approval_status TEXT DEFAULT 'approved'",
+    // Chống trùng mã đơn, trùng lệnh rút, trùng thưởng nhiệm vụ (giống SQLite)
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_id_unique ON orders(order_id) WHERE order_id IS NOT NULL AND order_id != ''",
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_withdraw_idempotency ON withdraw_requests(idempotency_key) WHERE idempotency_key IS NOT NULL',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_user_mission ON user_missions(user_id, mission_id)',
     `CREATE TABLE IF NOT EXISTS beta_tester_enrollments (
       id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,

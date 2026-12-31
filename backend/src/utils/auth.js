@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,6 +17,18 @@ const EMAIL_VERIFICATION_AUDIENCE = 'cashzone-email-verification';
 const EMAIL_MAGIC_LINK_AUDIENCE = 'cashzone-email-magic-link';
 export const AUTH_COOKIE_MAX_AGE_SEC = 365 * 24 * 60 * 60; // 365 days
 
+/** Giá trị mẫu đã công khai trong mã nguồn, không được dùng làm khóa ký */
+const PUBLIC_SECRETS = new Set([
+  'change_this_to_a_long_random_secret_key_2026',
+  'change_this_cron_secret_key_2026',
+  'cashzone_jwt_secret_key_2026_local',
+  'dev-only-secret-change-before-production',
+]);
+const NEW_SECRET_HINT =
+  `Tạo chuỗi mới bằng lệnh: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`;
+// Dev chưa đặt JWT_SECRET: dùng khóa ngẫu nhiên, đổi sau mỗi lần khởi động
+const DEV_SECRET = crypto.randomBytes(48).toString('hex');
+
 function jwtSecret() {
   const configured = String(process.env.JWT_SECRET || '').trim();
   if (process.env.NODE_ENV === 'production' && configured.length < 32) {
@@ -23,22 +36,22 @@ function jwtSecret() {
       'JWT_SECRET phải được cấu hình tối thiểu 32 ký tự trong production'
     );
   }
-  return configured || 'cashzone_jwt_secret_key_2026_local';
+  if (PUBLIC_SECRETS.has(configured)) {
+    throw new Error(`JWT_SECRET đang là giá trị mẫu, ai cũng biết. ${NEW_SECRET_HINT}`);
+  }
+  return configured || DEV_SECRET;
 }
 
 function candidateJwtSecrets() {
-  const primary = jwtSecret();
-  const candidates = [
-    primary,
-    'cashzone_jwt_secret_key_2026_local',
-    'dev-only-secret-change-before-production',
-  ];
-  return [...new Set(candidates.filter(Boolean))];
+  return [jwtSecret()];
 }
 
 export function assertSecurityConfig() {
   jwtSecret();
   const cronSecret = String(process.env.CRON_SECRET || '');
+  if (PUBLIC_SECRETS.has(cronSecret.trim())) {
+    throw new Error(`CRON_SECRET đang là giá trị mẫu, ai cũng biết. ${NEW_SECRET_HINT}`);
+  }
   if (
     process.env.NODE_ENV === 'production' &&
     cronSecret &&

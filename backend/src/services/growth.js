@@ -46,7 +46,8 @@ export async function computeCashbackForUser(user, commission, platform = 'shope
   const comm = Number(commission) || 0;
   
   // 1. Tỷ lệ Thuế TNCN sàn khấu trừ tại nguồn (mặc định 0.10 = 10%)
-  const taxRate = Math.min(0.5, Math.max(0, parseFloat(getSetting('affiliate_tax_rate', '0.10')) || 0.10));
+  const rawTax = parseFloat(getSetting('affiliate_tax_rate', '0.10'));
+  const taxRate = Number.isFinite(rawTax) ? Math.min(0.5, Math.max(0, rawTax)) : 0.10;
   const netCommission = comm * (1 - taxRate);
 
   let baseShareRaw = getSetting('cashback_share_ratio', '0.80');
@@ -384,7 +385,7 @@ export async function grantMissionReward(userId, missionType, description) {
     // Tra thuong
     const u = await tx.one("SELECT balance FROM users WHERE id = ?", [userId]);
     await tx.run(
-      `INSERT INTO growth_rewards (user_id, kind, amount, status) VALUES (?, ?, ?, "completed")`,
+      `INSERT INTO growth_rewards (user_id, kind, amount, status) VALUES (?, ?, ?, 'completed')`,
       [userId, `mission_${missionType}`, amount]
     );
     await tx.run(
@@ -393,7 +394,7 @@ export async function grantMissionReward(userId, missionType, description) {
     );
     await tx.run(
       `INSERT INTO wallet_transactions (user_id, type, amount, balance_after, status, description)
-       VALUES (?, ?, ?, ?, "completed", ?)`,
+       VALUES (?, ?, ?, ?, 'completed', ?)`,
       [userId, `mission_reward`, amount, u.balance + amount, description]
     );
     return true;

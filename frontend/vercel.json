@@ -1,5 +1,10 @@
 {
+  "redirects": [
+    { "source": "/r/:path*", "destination": "https://api.cashzone.vn/r/:path*", "permanent": false },
+    { "source": "/api/:path*", "destination": "https://api.cashzone.vn/api/:path*", "permanent": false }
+  ],
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "https://api.cashzone.vn/sitemap.xml" },
     {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"
@@ -16,7 +21,7 @@
         { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://api.hoantienz.com https://api.pxviet.com https://*.ingest.sentry.io; frame-src https://www.youtube.com https://youtube.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https://api.cashzone.vn https://*.onrender.com https://*.ingest.sentry.io; frame-src https://www.youtube.com https://youtube.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
         }
       ]
     },

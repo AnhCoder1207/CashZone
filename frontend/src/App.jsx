@@ -5,7 +5,7 @@ import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { useAuth } from './context/AuthContext';
-import { setToken, checkPendingOAuthSession } from './lib/api';
+import { setToken, checkPendingOAuthSession, apiUrl } from './lib/api';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -127,7 +127,7 @@ export default function App() {
 
     const checkAppOtaUpdate = async () => {
       try {
-        const res = await fetch('/api/public/app-version', { cache: 'no-store' });
+        const res = await fetch(apiUrl('/api/public/app-version'), { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (data?.version) {
@@ -195,7 +195,7 @@ export default function App() {
           const code = urlObj.searchParams.get('code');
           const state = urlObj.searchParams.get('state');
           if (code && state) {
-            const res = await fetch('/api/auth/google/exchange', {
+            const res = await fetch(apiUrl('/api/auth/google/exchange'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
@@ -374,7 +374,7 @@ export default function App() {
       sessionStorage.setItem('cz_session_tracked', detectedSource);
 
       // 3. Gửi tín hiệu ghi nhận traffic về server
-      fetch('/api/public/track-click', {
+      fetch(apiUrl('/api/public/track-click'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
