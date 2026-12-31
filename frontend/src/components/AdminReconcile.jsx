@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adminApi, formatVnd, getToken } from '../lib/api';
+import { adminApi, formatVnd, getToken, apiUrl } from '../lib/api';
 import Icon from './Icon';
 
 export default function AdminReconcile() {
@@ -21,7 +21,7 @@ export default function AdminReconcile() {
     setCamlinkMsg(null);
     try {
       const token = getToken();
-      const res = await fetch('/api/admin/reconcile/shopee-direct-sync', {
+      const res = await fetch(apiUrl('/api/admin/reconcile/shopee-direct-sync'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -47,7 +47,7 @@ export default function AdminReconcile() {
     setRiohubMsg(null);
     try {
       const token = getToken();
-      const res = await fetch('/api/admin/reconcile/riohub-sync', {
+      const res = await fetch(apiUrl('/api/admin/reconcile/riohub-sync'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

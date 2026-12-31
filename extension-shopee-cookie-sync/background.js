@@ -280,6 +280,9 @@ async function fetchAndSyncShopeeOrders() {
 
     const serverJson = await serverRes.json().catch(() => null);
     console.log('[OrderSync] Kết quả từ CashZone Server:', serverJson);
+    if (!serverRes.ok || !serverJson?.success) {
+      return { success: false, error: serverJson?.error || `HTTP ${serverRes.status}` };
+    }
     return { success: true, count: uniqueNodes.length, result: serverJson?.result };
   } catch (e) {
     console.error('[OrderSync] Lỗi gửi đơn về Server:', e.message);

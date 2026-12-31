@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api';
 const VID_KEY = 'cz_vid';
 const FIRST_TOUCH_KEY = 'cz_first_touch';
 const LAST_TOUCH_KEY = 'cz_last_touch';
@@ -144,7 +145,7 @@ export function initAttributionTracking() {
     }
     sessionStorage.setItem(SESSION_KEY, sessionSig);
 
-    fetch('/api/public/track-traffic', {
+    fetch(apiUrl('/api/public/track-traffic'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

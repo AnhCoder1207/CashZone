@@ -2,6 +2,7 @@
  * Sentry browser + CashZone Self-Healing AI Error Telemetry
  */
 import * as Sentry from '@sentry/react';
+import { apiUrl } from './lib/api';
 
 let enabled = false;
 let listenersAttached = false;
@@ -28,7 +29,7 @@ export function reportClientErrorToAI({
     if (now - (reportedCache.get(key) || 0) < 30000) return;
     reportedCache.set(key, now);
 
-    fetch('/api/public/client-error', {
+    fetch(apiUrl('/api/public/client-error'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

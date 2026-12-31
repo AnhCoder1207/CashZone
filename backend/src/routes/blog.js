@@ -473,7 +473,7 @@ router.get('/admin/analytics', requirePermission('stats.read'), async (req, res)
 
     // Top products clicked in this period
     const topProducts = await many(`
-      SELECT product_name, merchant, target_url, COUNT(*) as clicks,
+      SELECT product_name, merchant, MAX(target_url) as target_url, COUNT(*) as clicks,
              MAX(created_at) as last_clicked
       FROM blog_affiliate_clicks
       WHERE ${dateCondClicks} AND product_name IS NOT NULL AND product_name != ''
@@ -551,14 +551,14 @@ router.get('/admin/analytics', requirePermission('stats.read'), async (req, res)
         SELECT strftime('%d/%m', created_at, '+7 hours') as day, date(created_at, '+7 hours') as sort_date, COUNT(*) as views
         FROM blog_views
         WHERE ${dateCondViews}
-        GROUP BY day
+        GROUP BY day, sort_date
         ORDER BY sort_date ASC
       `);
       const dailyClicks = await many(`
         SELECT strftime('%d/%m', created_at, '+7 hours') as day, date(created_at, '+7 hours') as sort_date, COUNT(*) as clicks
         FROM blog_affiliate_clicks
         WHERE ${dateCondClicks}
-        GROUP BY day
+        GROUP BY day, sort_date
         ORDER BY sort_date ASC
       `);
       const vMap = Object.fromEntries(dailyViews.map(r => [r.day, r.views]));

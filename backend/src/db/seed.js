@@ -82,21 +82,25 @@ async function main() {
     });
   }
 
-  const demo = await ensureUser({
-    email: 'demo@yourdomain.com',
-    password: 'Demo@123456',
-    name: 'Tài Khoản Demo',
-    role: 'user',
-    referralCode: 'DEMO2026',
-    referredBy: admin.id,
-  });
+  // Mật khẩu demo nằm trong mã nguồn nên chỉ tạo khi chạy thử trên máy
+  const demo = process.env.SEED_DEMO_USER === '1'
+    ? await ensureUser({
+        email: 'demo@yourdomain.com',
+        password: 'Demo@123456',
+        name: 'Tài Khoản Demo',
+        role: 'user',
+        referralCode: 'DEMO2026',
+        referredBy: admin.id,
+      })
+    : null;
 
   await seedDefaultMissions();
 
   console.log('====================================================');
   console.log('✅ Khởi tạo Database trắng & tài khoản mặc định xong!');
-  console.log(`👑 Super Admin : ${adminEmail} / ${adminPassword}`);
-  console.log(`👤 User Demo   : demo@yourdomain.com / Demo@123456 (Ref: ${demo.referral_code})`);
+  // Chạy trên máy chủ thì không ghi mật khẩu vào log
+  console.log(`👑 Super Admin : ${adminEmail} / ${process.env.DATABASE_URL ? "(mật khẩu trong ADMIN_PASSWORD)" : adminPassword}`);
+  if (demo) console.log(`👤 User Demo   : demo@yourdomain.com / Demo@123456 (Ref: ${demo.referral_code})`);
   console.log(`🗄️ Database    : ${process.env.DATABASE_URL ? 'PostgreSQL' : 'SQLite Local (backend/data/cashback.db)'}`);
   console.log('⚠️ Vui lòng đổi mật khẩu Admin ngay sau khi đăng nhập!');
   console.log('====================================================');

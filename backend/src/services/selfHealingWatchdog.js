@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { one, many, run } from '../db/schema.js';
@@ -7,7 +8,9 @@ import { sendTelegram } from './telegram.js';
 
 const execAsync = promisify(exec);
 
-const LOG_DIR = 'C:\\laragon\\www\\recashvn\\logs';
+const LOG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../data/logs');
+// Mặc định chỉ theo dõi. Đặt WATCHDOG_AUTO_RESTART=1 để cho phép tự khởi động lại PM2/MySQL/backend.
+const AUTO_RESTART = process.env.WATCHDOG_AUTO_RESTART === '1';
 const AI_QUEUE_FILE = path.join(LOG_DIR, 'ai_error_queue.json');
 
 // Bộ nhớ chống spam lỗi trùng lặp (5 phút / cùng 1 message)
@@ -238,7 +241,7 @@ export async function runSelfHealingWatchdogTick() {
 
   // 1b. Kiểm tra Backend API Server (Port 4000) — Nếu port 4000 không phản hồi 2 lần liên tiếp thì tự thoát để PM2 khởi động lại ngay
   try {
-    const res = await fetch('http://127.0.0.1:4000/api/ping', {
+    const res = await fetch(`http://127.0.0.1:${process.env.PORT || 4000}/api/ping`, {
       method: 'GET',
       signal: AbortSignal.timeout(5000),
     });
@@ -247,7 +250,7 @@ export async function runSelfHealingWatchdogTick() {
   } catch (beErr) {
     consecutiveFailures.backend++;
     report.backend = `fail (${consecutiveFailures.backend}): ${beErr.message}`;
-    if (consecutiveFailures.backend >= 2) {
+    if (AUTO_RESTART && consecutiveFailures.backend >= 2) {
       console.error(`[SelfHealing] Port 4000 không phản hồi (${beErr.message}), tự khởi động lại cashzone-backend...`);
       setTimeout(() => process.exit(1), 500);
     }
@@ -264,7 +267,7 @@ export async function runSelfHealingWatchdogTick() {
   } catch (feErr) {
     consecutiveFailures.frontend++;
     report.frontend = `fail (${consecutiveFailures.frontend}): ${feErr.message}`;
-    if (consecutiveFailures.frontend >= 2) {
+    if (AUTO_RESTART && consecutiveFailures.frontend >= 2) {
       try {
         await execAsync('pm2 restart cashzone-frontend', { timeout: 20000 });
         consecutiveFailures.frontend = 0;
@@ -288,7 +291,7 @@ export async function runSelfHealingWatchdogTick() {
   } catch (abErr) {
     consecutiveFailures.autoblog++;
     report.autoblog = `fail (${consecutiveFailures.autoblog}): ${abErr.message}`;
-    if (consecutiveFailures.autoblog >= 3) {
+    if (AUTO_RESTART && consecutiveFailures.autoblog >= 3) {
       try {
         await execAsync('net start MySQL84', { timeout: 15000 }).catch(() => {});
         await execAsync('pm2 restart 1 2', { timeout: 20000 });

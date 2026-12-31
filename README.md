@@ -1,118 +1,68 @@
-# PXHoanTien — Cashback Shopee & TikTok Shop
+# Nền tảng hoàn tiền mua sắm đa sàn
 
-Hệ thống hoàn tiền full-stack: **an_redir** + claim + **hold 7 ngày** + fraud + Telegram + VietQR + import CSV + blog + multi-sàn + PWA.
+Website hoàn tiền gồm tạo link affiliate, đối soát đơn, ví, rút tiền, blog, bot Telegram và trang quản trị.
 
-## Chạy
+**Cài đặt lần đầu hoặc đưa lên mạng: đọc [HUONG_DAN_CAI_DAT_BAN_GIAO.md](./HUONG_DAN_CAI_DAT_BAN_GIAO.md).** Tài liệu đó hướng dẫn từng bước cho người mới.
+
+## Chạy nhanh trên máy
+
+Cần Node.js 22 trở lên.
 
 ```bash
-# API
-cd backend && npm install && npm run seed && npm run dev
-# http://localhost:4000
+# Khung lệnh 1: API, http://localhost:4000
+cd backend
+npm install
+cp .env.example .env     # Windows: copy .env.example .env
+# Sửa .env: JWT_SECRET, CRON_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+npm run seed
+npm run dev
 
-# Web
-cd frontend && npm install && npm run dev
-# http://localhost:5173
+# Khung lệnh 2: Web, http://localhost:5173
+cd frontend
+npm install
+npm run dev
 ```
 
-| | Email | Pass |
-|--|--------|------|
-| User | demo@hoantien.vn | demo123 |
-| Admin | admin@hoantien.vn | admin123 |
+Tài khoản quản trị là `ADMIN_EMAIL` và `ADMIN_PASSWORD` trong `backend/.env`. Server không khởi động nếu `JWT_SECRET` hoặc `CRON_SECRET` còn là giá trị mẫu.
 
-## Tính năng
+Khi chạy thử, đặt `EMAIL_DEV_LOG=1` để mã OTP in ra khung lệnh API, và `SEED_DEMO_USER=1` trước khi seed nếu cần thêm tài khoản khách `demo@yourdomain.com` / `Demo@123456`.
 
-| Module | Chi tiết |
-|--------|----------|
-| **an_redir** | `s.shopee.vn/an_redir?origin_link&affiliate_id&sub_id` |
-| **TikTok Shop** | AccessTrade API v2 + UTM email/mã user để đối soát |
-| **Xác minh email** | Mã OTP 6 số qua Resend trước khi cấp phiên đăng nhập |
-| **Short link** | `/r/xxx` log click → redirect |
-| **Claim đơn** | User khai báo mã đơn + fraud score |
-| **Hold** | Duyệt → hold N ngày → cron nhả ví + F1/F2 |
-| **Fraud** | Trùng đơn, no-click, rate claim/ngày, reject gần đây |
-| **Rate limit** | Auth / claim / convert |
-| **Telegram** | Notify claim + rút (bot token + chat id) |
-| **VietQR** | QR STK user khi admin xử lý rút bank |
-| **Import CSV** | Export portal Affiliate → match sub_id |
-| **Shopee Auto Sync** | AddLiveTag API mỗi 10 phút; UNPAID/PENDING/COMPLETED/CANCELLED cập nhật idempotent |
-| **KPI Admin** | GMV, hold, paid, 7 ngày, ban user |
-| **Blog + SEO** | Bài viết, sitemap `/api/public/sitemap.xml` |
-| **Multi-sàn** | Shopee (an_redir) + TikTok Shop (AccessTrade v2) |
-| **PWA** | manifest + service worker |
-| **Dark mode** | Toggle 🌙 |
-| **Thông báo in-app** | Chuông + list |
-| **F1/F2** | 5% / 2% khi tiền vào ví |
+## Cấu trúc
 
-## Config quan trọng (`.env` / Admin)
-
-```env
-SHOPEE_AFFILIATE_ID=17300000000
-AT_API_KEY=your_accesstrade_api_key
-ADDLIVETAG_API_KEY=your_addlivetag_api_key
-ADDLIVETAG_SYNC_ENABLED=1
-RESEND_API_KEY=your_resend_api_key
-EMAIL_FROM=HoanTienZ <hotro@hoantienz.com>
-REDIRECT_MODE=shopee_an_redir
-HOLD_DAYS=7
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_CHAT_ID=
-ADMIN_BANK_BIN=970422
-ADMIN_BANK_ACCOUNT=
-```
+| Thư mục | Nội dung |
+|---|---|
+| `backend/` | API Node.js + Express. Dùng SQLite, hoặc PostgreSQL khi có `DATABASE_URL` |
+| `frontend/` | React + Vite, PWA |
+| `extension-shopee-cookie-sync/` | Tiện ích Chrome đồng bộ cookie và đơn Shopee Affiliate |
+| `deploy/`, `ecosystem.config.cjs` | Cấu hình mẫu Nginx và PM2 cho VPS |
+| `render.yaml`, `frontend/vercel.json` | Cấu hình Render và Vercel |
 
 ## Luồng tiền
 
 ```
-Claim → pending_review
-     → Admin duyệt → held (hold_until +7d)
-     → Cron 10' / mở ví → paid (balance) + F1/F2
-     → User rút bank/MoMo
+Khách báo đơn → chờ duyệt
+     → Admin duyệt → giữ tiền (mặc định 7 ngày)
+     → Đến hạn → cộng vào ví + hoa hồng F1/F2
+     → Khách rút về ngân hàng hoặc MoMo
 ```
 
-## Bot Telegram (khuyến nghị — không cần Zalo OA)
+Tiền hoàn = Hoa hồng × (1 − tỷ lệ thuế) × tỷ lệ chia. Hai tỷ lệ này chỉnh trong Admin → Cài đặt hệ thống → Cấu hình Chung.
 
-### Setup 2 phút
-
-1. Mở [@BotFather](https://t.me/BotFather) → `/newbot` → đặt tên  
-2. Copy token → `.env`:
-
-```env
-TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
-TELEGRAM_BOT_ENABLED=1
-TELEGRAM_MODE=polling
-# optional: chat id admin nhận notify
-TELEGRAM_CHAT_ID=
-```
-
-3. Restart API (`npm run dev`). Local dùng **polling** — không cần HTTPS.  
-4. Chat bot → `/start` → dán link Shopee hoặc TikTok Shop.
-
-### Lệnh
+## Lệnh bot Telegram
 
 | Lệnh | Chức năng |
-|------|-----------|
-| *dán link Shopee/TikTok* | affiliate link + short + giá/hoàn |
-| `/sodu` | Số dư / hold |
-| `/subid` | Mã tracking Aff |
+|---|---|
+| dán link Shopee/TikTok | Tạo link hoàn tiền |
+| `/sodu` | Số dư và tiền đang giữ |
 | `/don` | 5 đơn gần đây |
-| `/lienket 123456` | Gắn TK web (mã ở Dashboard) |
+| `/subid` | Mã theo dõi affiliate |
+| `/lienket 12345678` | Gắn tài khoản web (mã 8 số ở Ví → Tạo mã Telegram) |
 | `/menu` | Menu |
 
-Thông báo hold/cộng ví đẩy về Telegram nếu user đã liên kết.
-
-## Production / Deploy
-
-Chi tiết: [DEPLOY.md](./DEPLOY.md)
-
-| Phần | Nơi deploy |
-|------|------------|
-| Frontend (Vite) | **Vercel** |
-| Backend (Express + SQLite + Telegram) | **Render / Railway / VPS** (không full Vercel) |
+## Kiểm thử
 
 ```bash
-# Local production build
-cd frontend && npm run build
-cd ../backend && npm start
+cd backend && npm test
 ```
 
-Env production: copy `backend/.env.example` → set `JWT_SECRET`, `SHOPEE_AFFILIATE_ID`, `AT_API_KEY`, `ADDLIVETAG_API_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `TELEGRAM_BOT_TOKEN`, `PUBLIC_URL`.
+4 bài trong `tiktok.test.js` đang báo lỗi vì kiểm tra cách tạo link TikTok qua AccessTrade v2, phần này đã được thay bằng RioHub.

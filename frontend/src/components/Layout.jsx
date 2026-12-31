@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { formatVnd, notifApi, gamificationApi } from '../lib/api';
+import { formatVnd, notifApi, gamificationApi, apiUrl } from '../lib/api';
 import Icon from './Icon';
 import Logo, { CashZoneAppIcon } from './Logo';
 import ThemeSelector from './ThemeSelector';
@@ -318,7 +318,7 @@ export default function Layout() {
       ? Number(match[1]) * 100 + Number(match[2]) * 10 + Number(match[3])
       : 0;
 
-    fetch('/api/public/app-version', { cache: 'no-store' })
+    fetch(apiUrl('/api/public/app-version'), { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((info) => {
         if (!info?.versionCode || !info?.version) return;

@@ -137,18 +137,18 @@ export function normalizeProviderStatus(value) {
     return 'cancelled';
   }
 
-  // 2. Đơn đã thanh toán / Hoàn thành / Đã duyệt / Đã giao / Thành công
+  // 2. Đơn chưa thanh toán. Phải xét trước nhóm "đã thanh toán" vì "unpaid" chứa chữ "paid"
+  if (/\bunpaid\b|\bnot paid\b|chua thanh toan|cho thanh toan/.test(status)) {
+    return 'unpaid';
+  }
+
+  // 3. Đơn đã thanh toán / Hoàn thành / Đã duyệt / Đã giao / Thành công
   if (
     /approved|approve|completed|complete|confirmed|accepted|valid|paid|da duyet|hoan thanh|da thanh toan|da giao|thanh cong/.test(
       status
     )
   ) {
     return 'completed';
-  }
-
-  // 3. Đơn chưa thanh toán / Chờ thanh toán
-  if (/^unpaid$|chua thanh toan|cho thanh toan/.test(status)) {
-    return 'unpaid';
   }
 
   // 4. Đơn đang chờ xử lý / Đang giao / Đang vận chuyển

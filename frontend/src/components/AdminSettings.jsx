@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Icon from './Icon';
 import { useTheme, THEMES } from '../context/ThemeContext';
-import { getToken } from '../lib/api';
+import { getToken, apiUrl } from '../lib/api';
 
 export default function AdminSettings({ settings: rawSettings, setSettings, onSave, onTestTelegram }) {
   const settings = rawSettings || {};
@@ -17,7 +17,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
       const token = getToken();
       const endpoint = provider ? '/api/admin/email/test-provider' : '/api/admin/email/test';
       const body = provider ? JSON.stringify({ provider }) : JSON.stringify({});
-      const res = await fetch(endpoint, {
+      const res = await fetch(apiUrl(endpoint), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -51,7 +51,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     setShopeeCookieFeedback(null);
     try {
       const token = getToken();
-      const res = await fetch('/api/admin/shopee-direct/status', {
+      const res = await fetch(apiUrl('/api/admin/shopee-direct/status'), {
         headers: { Authorization: token ? `Bearer ${token}` : '' },
       });
       const data = await res.json();
@@ -86,7 +86,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     setShopeeCookieFeedback(null);
     try {
       const token = getToken();
-      const res = await fetch('/api/admin/shopee-direct/save-cookie', {
+      const res = await fetch(apiUrl('/api/admin/shopee-direct/save-cookie'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -125,7 +125,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     setShopeeCookieFeedback(null);
     try {
       const token = getToken();
-      const res = await fetch('/api/admin/reconcile/shopee-direct-sync', {
+      const res = await fetch(apiUrl('/api/admin/reconcile/shopee-direct-sync'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -170,7 +170,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     setPrEmailMsg(null);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/admin/email/send-pr-upgrade', {
+      const res = await fetch(apiUrl('/api/admin/email/send-pr-upgrade'), {
         method: 'POST',
         headers: {
           Authorization: token ? `Bearer ${token}` : '',
@@ -191,7 +191,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     setHighlandsSyncMsg(null);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/admin/highlands/sync', {
+      const res = await fetch(apiUrl('/api/admin/highlands/sync'), {
         method: 'POST',
         headers: {
           Authorization: token ? `Bearer ${token}` : '',

@@ -199,7 +199,7 @@ export default function Profile() {
     setRevokeLoading(true);
     setRevokeMessage('');
     try {
-      const res = await apiFetch('/api/auth/revoke-other-sessions', {
+      const res = await apiFetch('/auth/revoke-other-sessions', {
         method: 'POST',
         body: { password: revokePassword },
       });

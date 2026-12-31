@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Icon from './Icon';
+import { apiUrl } from '../lib/api';
 
 export default function HighlandsVoucherModal({ voucher, onClose }) {
   const [copied, setCopied] = useState(false);
@@ -10,7 +11,7 @@ export default function HighlandsVoucherModal({ voucher, onClose }) {
     if (!voucher) return;
     setLoading(true);
 
-    fetch('/api/highlands/get-code', {
+    fetch(apiUrl('/api/highlands/get-code'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ voucherId: voucher.id, code: voucher.code }),

@@ -7,6 +7,9 @@ const envUrl = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const API_BASE = (envUrl === '/' || envUrl === '/cashzone') ? '' : envUrl;
 const API = `${API_BASE}/api`;
 
+/** '/api/...' → URL đầy đủ tới backend (khi frontend và backend khác tên miền) */
+export const apiUrl = (path) => `${API_BASE}${path}`;
+
 const COOKIE_MAX_AGE_SEC = 365 * 24 * 60 * 60; // 365 days
 
 function readCookieToken() {
