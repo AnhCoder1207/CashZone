@@ -1,638 +1,371 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
-import VoucherHunter from '../components/VoucherHunter';
+import { extractUrl } from '../components/LinkConverter';
+import Thumb from '../components/Thumb';
+import { Chips, Empty, Fold, Loading, Notice, Page, PageHead, SearchBox, Spinner, say } from '../components/ui';
+import useShop from '../components/useShop';
 import { useAuth } from '../context/AuthContext';
-import { formatVnd, vouchersApi, linksApi } from '../lib/api';
+import { formatVnd, linksApi, vouchersApi } from '../lib/api';
+import { getFrontendBrand } from '../lib/brandConfig';
+import { safeCopyText } from '../lib/clipboard';
+import { clock, day, plain } from '../lib/format';
+import useSaleHour from '../lib/saleHours';
 import { setPageSeo } from '../utils/seo';
 
+const SHOPEE = getFrontendBrand('shopee').name;
 const FILTERS = [
-  { id: 'available', label: 'Tất cả còn lượt' },
-  { id: 'global', label: '🔥 Mã Toàn Sàn' },
-  { id: 'brand', label: '🏷️ Mã Thương Hiệu' },
-  { id: 'almost_gone', label: '⚡ Sắp hết' },
+  { id: 'available', label: 'Còn lượt' },
+  { id: 'global', label: 'Toàn sàn' },
+  { id: 'brand', label: 'Của thương hiệu' },
+  { id: 'almost_gone', label: 'Sắp hết' },
 ];
 
-const GOLDEN_SLOTS = [0, 9, 12, 15, 20, 21];
+const usable = (voucher) => voucher.available === true || ['available', 'almost_gone'].includes(voucher.status);
+const TEST = {
+  available: usable,
+  global: (voucher) => usable(voucher) && voucher.voucherScope !== 'brand',
+  brand: (voucher) => usable(voucher) && voucher.voucherScope === 'brand',
+  almost_gone: (voucher) => voucher.status === 'almost_gone',
+};
+const STATUS = { almost_gone: 'Sắp hết lượt', fully_used: 'Đã hết lượt', expired: 'Đã hết hạn', upcoming: 'Sắp mở' };
 
-function getLocalCountdownState() {
-  const vnMs = Date.now() + 7 * 3600 * 1000;
-  const vn = new Date(vnMs);
-  const h = vn.getUTCHours();
-  const m = vn.getUTCMinutes();
-  const s = vn.getUTCSeconds();
-  const secOfDay = h * 3600 + m * 60 + s;
+// Mã của Facebook và YouTube chỉ nhận khi vào sàn từ hai nơi đó
+const partner = (code) => (/^META/i.test(code) ? 'facebook' : /^YOUTUBE/i.test(code) ? 'youtube' : '');
+const through = (code) => (url) => {
+  const from = partner(code);
+  if (from === 'facebook') return `https://m.facebook.com/flx/warn/?u=${encodeURIComponent(url)}`;
+  if (from === 'youtube') return `https://www.youtube.com/redirect?q=${encodeURIComponent(url)}`;
+  return url;
+};
 
-  let activeSlot = null;
-  for (const sh of GOLDEN_SLOTS) {
-    if (h === sh && m < 25) {
-      activeSlot = `${String(sh).padStart(2, '0')}:00`;
-      break;
+function whose(voucher) {
+  const from = partner(voucher.code);
+  if (from === 'facebook') return 'Mã dành cho người đến từ Facebook';
+  if (from === 'youtube') return 'Mã dành cho người đến từ YouTube';
+  return voucher.voucherScope === 'brand' && voucher.brandName ? voucher.brandName : `Toàn sàn ${SHOPEE}`;
+}
+
+function Voucher({ voucher, product, busy, onUse }) {
+  const ready = usable(voucher);
+  const used = Math.min(100, Math.max(0, Number(voucher.usedPercent) || 0));
+  const notes = (voucher.additionalInfo || []).map(plain).filter(Boolean);
+  return (
+    <li className={`flex flex-col rounded-2xl border hair ${ready ? 'bg-[var(--ground)]' : 'bg-slate-50 dark:bg-slate-900'}`}>
+      <div className="flex-1 p-4 sm:p-5">
+        <p data-cut className="text-sm soft">{whose(voucher)}</p>
+        <h3 data-cut="2" className="mt-0.5 text-lg font-bold">{plain(voucher.title || voucher.discountLabel || voucher.code)}</h3>
+        {voucher.description && <p data-cut="2" className="mt-1.5 text-sm soft">{plain(voucher.description)}</p>}
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          {voucher.minOrder > 0 && (
+            <div className="flex min-w-0 flex-wrap gap-x-1">
+              <dt className="soft">Đơn từ </dt>
+              <dd className="money">{formatVnd(voucher.minOrder)}</dd>
+            </div>
+          )}
+          {voucher.maxDiscount > 0 && (
+            <div className="flex min-w-0 flex-wrap gap-x-1">
+              <dt className="soft">Giảm tối đa </dt>
+              <dd className="money">{formatVnd(voucher.maxDiscount)}</dd>
+            </div>
+          )}
+        </dl>
+        {notes.length > 0 && <p data-cut="2" className="mt-2 text-sm soft">{notes.join('. ')}</p>}
+        {used > 0 && ready && (
+          <div className="mt-3">
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+              <div className={`h-full rounded-full ${used >= 90 ? 'bg-orange-600' : 'bg-brand-600 dark:bg-brand-400'}`} style={{ width: `${used}%` }} />
+            </div>
+            <p className="mt-1 text-sm soft">
+              đã dùng {used}%{voucher.status === 'almost_gone' ? ', sắp hết' : ''}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="relative flex items-center justify-between gap-3 border-t border-dashed border-slate-300 px-4 py-3 dark:border-slate-700 sm:px-5">
+        <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border-r border-slate-200 bg-[var(--ground)] dark:border-slate-800" />
+        <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border-l border-slate-200 bg-[var(--ground)] dark:border-slate-800" />
+        <strong data-cut className="min-w-0 tabular-nums">{voucher.code}</strong>
+        {ready ? (
+          <button type="button" className="btn-secondary" onClick={() => onUse(voucher)} disabled={busy} aria-label={`Chép mã ${voucher.code} và mở ${product ? 'món đã chọn' : SHOPEE}`}>
+            {busy ? <Spinner /> : <Icon name="copy" size={17} />}
+            {product ? 'Dùng cho món này' : 'Chép và mở'}
+          </button>
+        ) : (
+          <span className="shrink-0 text-sm soft">{STATUS[voucher.status] || 'Chưa dùng được'}</span>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** Dán món định mua: mã nào bấm cũng mở đúng món đó, qua link hoàn tiền */
+function ForProduct({ product, onProduct }) {
+  const { user } = useAuth();
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function find(raw) {
+    const link = extractUrl(raw) || '';
+    setError('');
+    if (!link) return setError('Dán link món hàng bạn định mua.');
+    if (!/shopee\.|shope\.ee|shp\.ee/i.test(link)) return setError(`Mã ở đây chỉ dùng được cho món trên ${SHOPEE}.`);
+    setBusy(true);
+    try {
+      const found = await (user ? linksApi.convert(link).catch(() => linksApi.preview(link)) : linksApi.preview(link));
+      return onProduct({ ...found, original: link });
+    } catch (err) {
+      return setError(err.message || 'Chưa đọc được link này.');
+    } finally {
+      setBusy(false);
     }
   }
 
-  let nextHour = GOLDEN_SLOTS.find((sh) => sh * 3600 > secOfDay);
-  let remain = 0;
-  if (nextHour !== undefined) {
-    remain = nextHour * 3600 - secOfDay;
-  } else {
-    nextHour = 0;
-    remain = 24 * 3600 - secOfDay;
+  async function paste() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) return setError('Chưa có gì để dán.');
+      setUrl(text);
+      return find(text);
+    } catch {
+      return setError('Chạm giữ vào ô rồi chọn Dán.');
+    }
   }
 
-  const hh = String(Math.floor(remain / 3600)).padStart(2, '0');
-  const mm = String(Math.floor((remain % 3600) / 60)).padStart(2, '0');
-  const ss = String(remain % 60).padStart(2, '0');
-
-  return {
-    activeSlot,
-    nextSlotLabel: `${String(nextHour).padStart(2, '0')}:00`,
-    countdownText: `${hh}:${mm}:${ss}`,
-  };
-}
-
-function isAvailable(voucher) {
-  return voucher.available === true || ['available', 'almost_gone'].includes(voucher.status);
-}
-
-function statusInfo(status) {
-  if (status === 'almost_gone') return { label: 'Sắp hết lượt', className: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200' };
-  if (status === 'fully_used') return { label: 'Đã hết lượt', className: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' };
-  if (status === 'expired') return { label: 'Đã hết hạn', className: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' };
-  if (status === 'upcoming') return { label: 'Sắp mở', className: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200' };
-  return { label: 'Còn lượt', className: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' };
-}
-
-function formatUpdatedAt(value) {
-  const date = new Date(value || '');
-  if (!Number.isFinite(date.getTime())) return '';
-  return new Intl.DateTimeFormat('vi-VN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    day: '2-digit',
-    month: '2-digit',
-  }).format(date);
-}
-
-async function copyText(value) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
+  if (product) {
+    return (
+      <div className="flex items-center gap-4 rounded-2xl border border-brand-300 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-950/60">
+        <Thumb src={product.productImage} platform={product.platform} />
+        <div className="min-w-0 flex-1">
+          <p data-cut="2" className="font-semibold">{product.productName || `Món trên ${SHOPEE}`}</p>
+          <p className="text-sm">
+            {product.estimatedCashback > 0 && user ? `Hoàn dự kiến ${formatVnd(product.estimatedCashback)}. ` : ''}
+            Chọn một mã bên dưới để dùng cho món này.
+          </p>
+        </div>
+        <button type="button" className="icon-button" aria-label="Bỏ món này" onClick={() => onProduct(null)}>
+          <Icon name="x" size={20} />
+        </button>
+      </div>
+    );
   }
-  const textarea = document.createElement('textarea');
-  textarea.value = value;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  const copied = document.execCommand('copy');
-  textarea.remove();
-  if (!copied) throw new Error('Không thể sao chép');
-}
-
-function getVoucherBadge(voucher) {
-  const upper = String(voucher?.code || '').toUpperCase();
-  if (upper.startsWith('META')) {
-    return { label: 'Meta Partner (FB)', className: 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-200' };
-  }
-  if (upper.startsWith('YOUTUBE')) {
-    return { label: 'YouTube Partner', className: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200' };
-  }
-  if (voucher?.voucherScope === 'brand' && voucher?.brandName) {
-    return { label: voucher.brandName, className: 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-200' };
-  }
-  return { label: 'Toàn Sàn HOT', className: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200' };
-}
-
-const CAMPAIGN_PALETTES = {
-  flame: {
-    bgStyle: 'linear-gradient(135deg, #be123c 0%, #ea580c 55%, #d97706 100%)',
-    ctaColor: 'text-amber-200',
-  },
-  emerald: {
-    bgStyle: 'linear-gradient(135deg, #065f46 0%, #0d9488 55%, #0284c7 100%)',
-    ctaColor: 'text-emerald-100',
-  },
-  ocean: {
-    bgStyle: 'linear-gradient(135deg, #0369a1 0%, #1d4ed8 55%, #3730a3 100%)',
-    ctaColor: 'text-sky-100',
-  },
-  crimson: {
-    bgStyle: 'linear-gradient(135deg, #991b1b 0%, #dc2626 55%, #c2410c 100%)',
-    ctaColor: 'text-amber-200',
-  },
-  violet: {
-    bgStyle: 'linear-gradient(135deg, #6b21a8 0%, #a21caf 55%, #be185d 100%)',
-    ctaColor: 'text-pink-100',
-  },
-  amber: {
-    bgStyle: 'linear-gradient(135deg, #9a3412 0%, #c2410c 55%, #b45309 100%)',
-    ctaColor: 'text-amber-100',
-  },
-};
-const PALETTE_KEYS = Object.keys(CAMPAIGN_PALETTES);
-
-function wrapPartnerRedirect(url, code = '') {
-  const upper = String(code || '').toUpperCase();
-  if (upper.startsWith('META')) {
-    return `https://m.facebook.com/flx/warn/?u=${encodeURIComponent(url)}`;
-  }
-  if (upper.startsWith('YOUTUBE')) {
-    return `https://www.youtube.com/redirect?q=${encodeURIComponent(url)}`;
-  }
-  return url;
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        find(url);
+      }}
+    >
+      <label htmlFor="voucher-product" className="mb-1.5 block text-sm font-semibold">
+        Đang định mua món nào?
+      </label>
+      <div className="flex gap-2 max-sm:flex-wrap">
+        <input
+          id="voucher-product"
+          className="input"
+          inputMode="url"
+          autoComplete="off"
+          placeholder={`Dán link ${SHOPEE}`}
+          value={url}
+          aria-invalid={error ? 'true' : undefined}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            setError('');
+          }}
+        />
+        {url ? (
+          <button type="submit" className="btn-primary max-sm:w-full" style={{ minHeight: '2.75rem' }} disabled={busy}>
+            {busy && <Spinner />}
+            {busy ? 'Đang xem' : 'Chọn món này'}
+          </button>
+        ) : (
+          <button type="button" className="btn-primary max-sm:w-full" style={{ minHeight: '2.75rem' }} onClick={paste} disabled={busy}>
+            <Icon name="clipboard" size={18} />
+            Dán link
+          </button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="mt-1.5 text-sm text-rose-700 dark:text-rose-300">
+          {error}
+        </p>
+      )}
+    </form>
+  );
 }
 
 export default function Vouchers() {
-  const { user } = useAuth();
-  const [vouchers, setVouchers] = useState([]);
-  const [campaigns, setCampaigns] = useState([]);
-  const [hotDeals, setHotDeals] = useState([]);
-  const [meta, setMeta] = useState(null);
+  const shop = useShop();
+  const hour = useSaleHour();
+  const [vouchers, setVouchers] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [deals, setDeals] = useState([]);
+  const [updated, setUpdated] = useState('');
   const [filter, setFilter] = useState('available');
-  const [search, setSearch] = useState('');
-  const [copiedCode, setCopiedCode] = useState('');
-  const [openingCampaignId, setOpeningCampaignId] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [product, setProduct] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [clock, setClock] = useState(getLocalCountdownState);
 
-  useEffect(() => {
-    const t = window.setInterval(() => setClock(getLocalCountdownState()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  const load = useCallback(async ({ quiet = false } = {}) => {
-    if (quiet) setRefreshing(true);
-    else setLoading(true);
+  const load = useCallback(async () => {
+    setRefreshing(true);
     try {
-      const [voucherData, campaignData] = await Promise.all([
-        vouchersApi.list(),
-        vouchersApi.campaigns().catch(() => null),
-      ]);
-      setVouchers(Array.isArray(voucherData.vouchers) ? voucherData.vouchers : []);
-      setMeta(voucherData.meta || null);
-      if (campaignData?.campaigns) setCampaigns(campaignData.campaigns);
-      if (campaignData?.hotDeals) setHotDeals(campaignData.hotDeals);
+      const [list, extra] = await Promise.all([vouchersApi.list(), vouchersApi.campaigns().catch(() => null)]);
+      setVouchers(Array.isArray(list.vouchers) ? list.vouchers : []);
+      setUpdated(list.meta?.fetchedAt || '');
+      setEvents(extra?.campaigns || []);
+      setDeals(extra?.hotDeals || []);
       setError('');
-    } catch (requestError) {
-      setError(requestError?.message || 'Không thể tải chương trình khuyến mãi & voucher');
+    } catch (err) {
+      setVouchers((now) => now || []);
+      setError(err.message || 'Chưa tải được mã giảm giá.');
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     setPageSeo({
-      title: 'Chương Trình Khuyến Mãi & Kho Mã Giảm Giá Sộp Pe 12.12 Mới Nhất',
-      description: 'Tổng hợp sự kiện khuyến mãi Sộp Pe 12.12, khung giờ vàng săn mã 0h-9h-12h-20h, mã Freeship 0đ và voucher thương hiệu chính hãng kèm hoàn tiền tự động tại CashZone.vn.',
+      title: `Mã giảm giá ${SHOPEE} đang dùng được`,
+      description: `Mã giảm giá ${SHOPEE} toàn sàn và của thương hiệu, kèm số lượt còn lại. Dán link món hàng để dùng mã và nhận hoàn tiền cùng lúc.`,
       canonicalUrl: 'https://cashzone.vn/vouchers',
     });
     load();
-    const interval = window.setInterval(() => load({ quiet: true }), 90_000);
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') load({ quiet: true });
-    };
-    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const timer = setInterval(load, 90_000);
+    const back = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', back);
     return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', back);
     };
   }, [load]);
 
-  const counts = useMemo(
-    () => ({
-      available: vouchers.filter(isAvailable).length,
-      global: vouchers.filter((v) => isAvailable(v) && v.voucherScope !== 'brand').length,
-      brand: vouchers.filter((v) => isAvailable(v) && v.voucherScope === 'brand').length,
-      almost_gone: vouchers.filter((v) => v.status === 'almost_gone').length,
-    }),
-    [vouchers]
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map(({ id }) => [id, (vouchers || []).filter(TEST[id]).length])), [vouchers]);
+  const words = query.trim().toLocaleLowerCase('vi-VN');
+  const rows = (vouchers || []).filter(
+    (voucher) =>
+      TEST[filter](voucher) &&
+      [voucher.code, voucher.title, voucher.description, voucher.brandName, ...(voucher.additionalInfo || [])].join(' ').toLocaleLowerCase('vi-VN').includes(words)
   );
 
-  const visibleVouchers = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase('vi-VN');
-    return vouchers.filter((voucher) => {
-      let matchesFilter = true;
-      if (filter === 'available') matchesFilter = isAvailable(voucher);
-      else if (filter === 'global') matchesFilter = isAvailable(voucher) && voucher.voucherScope !== 'brand';
-      else if (filter === 'brand') matchesFilter = isAvailable(voucher) && voucher.voucherScope === 'brand';
-      else if (filter === 'almost_gone') matchesFilter = voucher.status === 'almost_gone';
-
-      if (!matchesFilter) return false;
-      if (!query) return true;
-      return [voucher.code, voucher.title, voucher.description, voucher.brandName, ...(voucher.additionalInfo || [])]
-        .filter(Boolean)
-        .join(' ')
-        .toLocaleLowerCase('vi-VN')
-        .includes(query);
-    });
-  }, [filter, search, vouchers]);
-
-  async function openAffiliateTarget(rawTargetUrl, code = '') {
-    const targetUrl = rawTargetUrl || 'https://shopee.vn/';
-    if (user) {
-      try {
-        const res = await linksApi.convert(targetUrl);
-        const destination = res?.outboundUrl || res?.finalUrl || res?.shortUrl || res?.affiliateUrl || targetUrl;
-        const finalUrl = wrapPartnerRedirect(destination, code);
-        window.open(finalUrl, '_blank', 'noopener,noreferrer');
-        return;
-      } catch {
-        // fallback open direct
-      }
-    }
-    const fallbackUrl = wrapPartnerRedirect(targetUrl, code);
-    window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
-  }
-
-  async function handleOpenCampaign(camp) {
-    setOpeningCampaignId(camp.id);
-    try {
-      await openAffiliateTarget(camp.targetUrl);
-    } finally {
-      window.setTimeout(() => setOpeningCampaignId(''), 1200);
-    }
-  }
-
-  async function handleCopy(voucher) {
-    try {
-      await copyText(voucher.code);
-      setCopiedCode(voucher.code);
-      window.setTimeout(() => setCopiedCode(''), 1_800);
-      await openAffiliateTarget(voucher.targetUrl || voucher.deepLink || 'https://shopee.vn/', voucher.code);
-    } catch {
-      setError('Trình duyệt không cho phép sao chép tự động. Hãy nhấn giữ vào mã để sao chép.');
-    }
+  async function use(voucher) {
+    const copied = safeCopyText(voucher.code);
+    shop.open(product?.original || voucher.targetUrl || voucher.deepLink || 'https://shopee.vn/', { id: voucher.id || voucher.code, wrap: through(voucher.code) });
+    if (await copied) say(`Đã chép ${voucher.code}, dán vào ô mã khi thanh toán`);
+    else setError(`Trình duyệt chưa cho chép. Nhấn giữ vào mã ${voucher.code} để chép tay.`);
   }
 
   return (
-    <main className="min-h-[70vh] bg-[#fffdf9] pb-28 lg:pb-12 dark:bg-slate-950 overflow-x-clip">
-      {/* HERO + ĐẾM NGƯỢC KHUNG GIỜ VÀNG SĂN MÃ */}
-      <section className="border-b border-[#eadfd0] bg-gradient-to-br from-[#fff5eb] via-white to-[#eefaf2] dark:border-slate-800 dark:from-[#10211a] dark:via-[#0a1510] dark:to-slate-950">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 space-y-6">
-          <div className="grid items-center gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-shopee/10 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-shopee dark:bg-shopee/20">
-                <Icon name="gift" size={14} /> Trung Tâm Sự Kiện Sale 12.12 &amp; Kho Voucher Đa Sàn
-              </div>
-              <h1 className="mt-3 text-3xl font-black tracking-[-0.04em] text-ink dark:text-white sm:text-4xl lg:text-5xl">
-                Chương Trình Khuyến Mãi &amp; Mã Giảm Giá Sộp Pe
-              </h1>
-              <p className="mt-3 max-w-2xl text-xs sm:text-sm leading-6 text-slate-600 dark:text-slate-300">
-                Tự động tổng hợp sự kiện khuyến mãi đang chạy, mã toàn sàn, Freeship 0Đ và hơn 60+ mã thương hiệu chính hãng. Bấm mở là tự gắn link hoàn tiền CashZone!
-              </p>
-            </div>
-
-            {/* Khung Giờ Vàng Live Countdown Card */}
-            <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 p-4 sm:p-5 text-white shadow-xl border border-emerald-500/30">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" />
-                  {clock.activeSlot ? `ĐANG NỔ MÃ ${clock.activeSlot}!` : 'KHUNG GIỜ VÀNG TUNG MÃ'}
-                </span>
-                <span className="text-[11px] font-bold text-emerald-300">0h · 9h · 12h · 15h · 20h · 21h</span>
-              </div>
-
-              <div className="mt-3 flex items-baseline justify-between gap-3">
-                <div>
-                  <div className="text-[11px] text-slate-300 font-semibold">
-                    {clock.activeSlot ? 'Đợt mã đang mở — Vào lưu ngay!' : `Đếm ngược đợt thêm lượt ${clock.nextSlotLabel}:`}
-                  </div>
-                  <div className="mt-0.5 font-mono text-2xl sm:text-3xl font-black tracking-wider text-amber-300 tabular-nums">
-                    {clock.countdownText}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-center shrink-0">
-                  <div className="rounded-xl bg-white/10 px-3 py-1.5">
-                    <div className="text-base sm:text-lg font-black text-emerald-300">{counts.available}</div>
-                    <div className="text-[10px] text-slate-300 font-bold">Mã Live</div>
-                  </div>
-                  <div className="rounded-xl bg-white/10 px-3 py-1.5">
-                    <div className="text-base sm:text-lg font-black text-amber-300">{campaigns.length || 6}</div>
-                    <div className="text-[10px] text-slate-300 font-bold">Sự kiện</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 space-y-8">
-        {/* 1. CHƯƠNG TRÌNH KHUYẾN MÃI & SỰ KIỆN SỘP PE ĐANG DIỄN RA */}
-        {campaigns.length > 0 && (
-          <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-lg sm:text-xl font-black text-ink dark:text-white flex items-center gap-2">
-                  <span>🔥 Sự Kiện &amp; Chương Trình Khuyến Mãi Sộp Pe Đang Chạy</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Bấm vào sự kiện bất kỳ để mở thẳng trang khuyến mãi đã gắn sẵn mã theo dõi hoàn tiền của bạn.
-                </p>
-              </div>
-              <Link
-                to="/deals"
-                className="inline-flex items-center gap-1 rounded-xl bg-orange-500/10 border border-orange-500/25 px-3 py-1.5 text-xs font-black text-orange-700 dark:text-orange-300 hover:bg-orange-500/20"
-              >
-                <span>⚡ Xem 40+ Deal 1K Hôm Nay</span>
-                <Icon name="arrow" size={14} />
-              </Link>
-            </div>
-
-            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-              {campaigns.map((camp, idx) => {
-                const isBusy = openingCampaignId === camp.id;
-                const palette =
-                  CAMPAIGN_PALETTES[camp.themeKey] ||
-                  CAMPAIGN_PALETTES[PALETTE_KEYS[idx % PALETTE_KEYS.length]];
-                return (
-                  <button
-                    key={camp.id}
-                    type="button"
-                    onClick={() => handleOpenCampaign(camp)}
-                    style={{ backgroundImage: palette.bgStyle }}
-                    className="group relative overflow-hidden rounded-2xl p-4 text-left text-white shadow-md ring-1 ring-black/10 dark:ring-white/10 transition hover:-translate-y-0.5 hover:shadow-xl cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-black/30 backdrop-blur-xs px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200 border border-white/20">
-                        {camp.badge || 'SỰ KIỆN HOT'}
-                      </span>
-                      <span className="rounded-lg bg-black/25 backdrop-blur-xs px-2 py-0.5 text-[10px] font-black text-white border border-white/15">
-                        💰 {camp.commissionLabel || 'Hoàn tiền tự động'}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex items-start gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-2xl shadow-inner border border-white/15">
-                        {camp.icon || '🎁'}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm sm:text-base font-black leading-snug text-white drop-shadow-2xs line-clamp-2">
-                          {camp.title}
-                        </h3>
-                        <p className="mt-1 text-[11px] leading-relaxed text-white/90 line-clamp-2">
-                          {camp.subtitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3.5 pt-2.5 border-t border-white/20 flex items-center justify-between text-xs font-black">
-                      <span className={palette.ctaColor}>
-                        {isBusy ? '⏳ Đang gắn hoàn tiền...' : '⚡ Mở sự kiện & Nhận hoàn tiền'}
-                      </span>
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-900 shadow-xs group-hover:translate-x-0.5 transition-transform">
-                        →
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* 2. TOP DEAL FLASH SALE 1K / GIẢM SÂU */}
-        {hotDeals.length > 0 && (
-          <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-r from-orange-50/70 via-white to-amber-50/60 p-4 sm:p-5 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="rounded-lg bg-rose-600 px-2 py-0.5 text-[10px] font-black uppercase text-white">
-                  FLASH DEAL
-                </span>
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  Deal Chớp Nhoáng Đang Mở Bán
-                </h3>
-              </div>
-              <Link to="/deals" className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline">
-                Tất cả deal →
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-              {hotDeals.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => openAffiliateTarget(d.targetUrl)}
-                  className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-2 text-left transition hover:border-orange-400 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 cursor-pointer"
-                >
-                  <div className="aspect-square w-full overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
-                    {d.imageUrl ? (
-                      <img src={d.imageUrl} alt={d.title} className="h-full w-full object-cover" loading="lazy" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-2xl">🛍️</div>
-                    )}
-                  </div>
-                  <div className="mt-2 line-clamp-2 text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                    {d.title}
-                  </div>
-                  <div className="mt-auto pt-1.5 flex items-baseline justify-between gap-1">
-                    <span className="text-xs font-black text-rose-600 dark:text-rose-400">
-                      {formatVnd(d.dealPrice)}
-                    </span>
-                    {d.originalPrice > d.dealPrice && (
-                      <span className="text-[10px] text-slate-400 line-through truncate">
-                        {formatVnd(d.originalPrice)}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* 3. CÔNG CỤ DÁN LINK SĂN VOUCHER SẢN PHẨM */}
-        <VoucherHunter />
-
-        {/* 4. KHO MÃ GIẢM GIÁ SỘP PE & THƯƠNG HIỆU CHÍNH HÃNG */}
-        <div className="space-y-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1">
-              {FILTERS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setFilter(item.id)}
-                  className={`whitespace-nowrap shrink-0 rounded-full px-3.5 py-2 text-xs sm:text-sm font-black transition cursor-pointer ${
-                    filter === item.id
-                      ? 'bg-[#10211a] text-white dark:bg-brand-600 shadow-xs'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-                  }`}
-                >
-                  {item.label} <span className="ml-1 opacity-75">({counts[item.id] ?? 0})</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-900 lg:w-72">
-                <span className="sr-only">Tìm voucher</span>
-                <Icon name="activity" size={16} className="text-slate-400 shrink-0" />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Tìm mã, tên Shop hoặc mức giảm..."
-                  className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none placeholder:text-slate-400"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => load({ quiet: true })}
-                disabled={refreshing}
-                className="shrink-0 rounded-xl border border-slate-200 bg-white px-3.5 text-xs sm:text-sm font-black text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
-              >
-                {refreshing ? 'Đang tải...' : 'Làm mới'}
-              </button>
-            </div>
-          </div>
-
-          {meta?.fetchedAt && (
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <Icon name="clock" size={14} /> Cập nhật lúc {formatUpdatedAt(meta.fetchedAt)} · Tổng cộng{' '}
-              <strong className="text-slate-800 dark:text-slate-200">{counts.available}</strong> mã đang hoạt động
-            </p>
-          )}
-
-          {loading ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((item) => (
-                <div key={item} className="h-64 animate-pulse rounded-3xl bg-slate-100 dark:bg-slate-900" />
-              ))}
-            </div>
-          ) : error && vouchers.length === 0 ? (
-            <div className="rounded-3xl border border-rose-200 bg-rose-50 px-6 py-10 text-center dark:border-rose-900 dark:bg-rose-950/20">
-              <p className="font-bold text-rose-700 dark:text-rose-200">{error}</p>
-              <button
-                type="button"
-                onClick={() => load()}
-                className="mt-4 rounded-xl bg-rose-700 px-4 py-2 text-sm font-black text-white"
-              >
-                Thử lại
-              </button>
-            </div>
-          ) : visibleVouchers.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 px-6 py-12 text-center dark:border-slate-700">
-              <Icon name="gift" size={30} className="mx-auto text-slate-400" />
-              <h2 className="mt-3 text-lg font-black text-ink dark:text-white">Chưa có voucher phù hợp bộ lọc</h2>
-              <p className="mt-2 text-sm text-slate-500">
-                Hãy bấm qua tab &ldquo;Tất cả còn lượt&rdquo; hoặc quay lại vào khung giờ vàng tiếp theo ({clock.nextSlotLabel}).
-              </p>
-            </div>
+    <Page>
+      <PageHead title="Mã giảm giá" text="Dùng chung với hoàn tiền: áp mã khi thanh toán, tiền hoàn tính trên số còn lại.">
+        <p className="lg:text-right" aria-live="off">
+          {hour.open ? (
+            <>
+              <span className="block text-sm soft">Sàn đang thêm lượt</span>
+              <strong className="text-2xl tabular-nums text-orange-700 dark:text-orange-300">khung {hour.open}</strong>
+            </>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {visibleVouchers.map((voucher) => {
-                const status = statusInfo(voucher.status);
-                const partnerBadge = getVoucherBadge(voucher);
-                const canCopy = isAvailable(voucher);
-                const usedPercent = Math.min(100, Math.max(0, Number(voucher.usedPercent) || 0));
-                return (
-                  <article
-                    key={voucher.id || voucher.code}
-                    className={`flex flex-col overflow-hidden rounded-3xl border bg-white shadow-soft dark:bg-slate-900 ${
-                      canCopy ? 'border-[#eadfd0] dark:border-slate-800' : 'border-slate-200 opacity-75 dark:border-slate-800'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3 border-b border-dashed border-slate-200 p-4 sm:p-5 dark:border-slate-700">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-lg bg-shopee px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-                            Sộp Pe
-                          </span>
-                          {partnerBadge && (
-                            <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-black truncate max-w-[160px] ${partnerBadge.className}`}>
-                              {partnerBadge.label}
-                            </span>
-                          )}
-                          <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-black ${status.className}`}>
-                            {status.label}
-                          </span>
-                        </div>
-                        <h2 className="mt-2.5 text-base sm:text-lg font-black leading-snug text-ink dark:text-white line-clamp-2">
-                          {voucher.title || voucher.discountLabel || voucher.code}
-                        </h2>
-                      </div>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#fff0e8] text-shopee dark:bg-shopee/15">
-                        <Icon name="gift" size={19} />
-                      </span>
-                    </div>
+            <>
+              <span className="block text-sm soft">Sàn thêm lượt lúc {hour.next}, còn</span>
+              <strong className="text-2xl tabular-nums">{hour.left}</strong>
+            </>
+          )}
+        </p>
+      </PageHead>
 
-                    <div className="flex flex-1 flex-col p-4 sm:p-5">
-                      {voucher.description && (
-                        <p className="line-clamp-2 text-xs sm:text-sm leading-5 text-slate-600 dark:text-slate-300">
-                          {voucher.description}
-                        </p>
-                      )}
-                      <dl className="mt-3.5 grid grid-cols-2 gap-2.5 text-xs sm:text-sm">
-                        <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
-                          <dt className="text-[11px] text-slate-500">Đơn tối thiểu</dt>
-                          <dd className="mt-0.5 font-black text-ink dark:text-white">
-                            {voucher.minOrder ? formatVnd(voucher.minOrder) : 'Từ 0đ'}
-                          </dd>
-                        </div>
-                        <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
-                          <dt className="text-[11px] text-slate-500">Mức ưu đãi</dt>
-                          <dd className="mt-0.5 font-black text-shopee">
-                            {voucher.maxDiscount ? formatVnd(voucher.maxDiscount) : voucher.discountLabel || 'Theo mã'}
-                          </dd>
-                        </div>
-                      </dl>
+      <ForProduct product={product} onProduct={setProduct} />
 
-                      {(voucher.additionalInfo || []).length > 0 && (
-                        <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800 dark:bg-amber-950/25 dark:text-amber-200">
-                          {(voucher.additionalInfo || []).map((info) => (
-                            <div key={info} className="truncate">• {info}</div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="mt-3.5">
-                        <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-slate-500">
-                          <span>Đã dùng</span>
-                          <span>{usedPercent}%</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div
-                            className={`h-full rounded-full ${usedPercent >= 90 ? 'bg-amber-500' : 'bg-brand-500'}`}
-                            style={{ width: `${usedPercent}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={!canCopy}
-                        onClick={() => handleCopy(voucher)}
-                        className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-black transition cursor-pointer ${
-                          canCopy
-                            ? 'bg-[#10211a] text-white hover:bg-brand-800 dark:bg-brand-600 dark:hover:bg-brand-500'
-                            : 'cursor-not-allowed bg-slate-100 text-slate-400 dark:bg-slate-800'
-                        }`}
-                      >
-                        <Icon name={copiedCode === voucher.code ? 'check' : 'gift'} size={15} />
-                        {copiedCode === voucher.code
-                          ? 'Đã chép mã & Đang mở Sộp Pe...'
-                          : canCopy
-                            ? `Chép mã ${voucher.code} & Mở áp dụng`
-                            : 'Mã hiện đã hết lượt'}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+      <section className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <Chips label="Lọc mã" value={filter} onChange={setFilter} items={FILTERS.map((item) => ({ ...item, label: counts[item.id] ? `${item.label} (${counts[item.id]})` : item.label }))} />
+          <div className="flex min-w-0 flex-1 items-center gap-1 sm:max-w-sm">
+            <SearchBox className="flex-1" value={query} onChange={setQuery} placeholder="Tìm theo mã hoặc tên shop" />
+            <button type="button" className="icon-button" aria-label="Tải lại danh sách mã" onClick={load} disabled={refreshing}>
+              {refreshing ? <Spinner /> : <Icon name="refresh" size={20} />}
+            </button>
+          </div>
+        </div>
+        {updated && (
+          <p className="mt-2 text-sm soft">
+            Cập nhật lúc {clock(updated)}, {day(updated)}
+          </p>
+        )}
+        <Notice tone="bad" className="mt-3">{error}</Notice>
+        <div className="mt-4">
+          {!vouchers ? (
+            <Loading rows={4} />
+          ) : rows.length ? (
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((voucher) => (
+                <Voucher key={voucher.id || voucher.code} voucher={voucher} product={product} busy={shop.busy === (voucher.id || voucher.code)} onUse={use} />
+              ))}
+            </ul>
+          ) : (
+            <Empty
+              icon="tag"
+              title={words ? 'Không có mã nào khớp' : 'Lúc này chưa có mã nào'}
+              text={words ? 'Thử tên shop hoặc vài chữ đầu của mã.' : `Sàn thêm lượt lúc ${hour.next}. Bạn vẫn xem được kho mã ngay trên ${SHOPEE}.`}
+            >
+              {!words && (
+                <button type="button" className="btn-secondary" onClick={() => shop.open('https://shopee.vn/m/ma-giam-gia')}>
+                  Mở kho mã của {SHOPEE}
+                </button>
+              )}
+            </Empty>
           )}
         </div>
-
-        <p className="text-xs leading-5 text-slate-500">
-          Voucher do sàn và thương hiệu phát hành theo thời gian thực. Hoàn tiền CashZone được cộng thêm tự động khi bạn mở qua nút trên trang này hoặc dán link sản phẩm trước khi thanh toán.
-        </p>
       </section>
-    </main>
+
+      {events.length > 0 && (
+        <section>
+          <h2 className="text-lg font-bold">Trang ưu đãi của {SHOPEE}</h2>
+          <ul className="mt-2 grid border-t hair sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3">
+            {events.map((event) => (
+              <li key={event.id} className="border-b hair">
+                <button type="button" className="group flex w-full items-center gap-4 !px-0 py-4 text-left" onClick={() => shop.open(event.targetUrl, { id: event.id })}>
+                  <span className="min-w-0 flex-1">
+                    <span data-cut className="font-semibold group-hover:text-brand-700 dark:group-hover:text-brand-300">{plain(event.title)}</span>
+                    <span data-cut className="text-sm soft">{plain(event.subtitle)}</span>
+                  </span>
+                  {shop.busy === event.id ? <Spinner /> : <Icon name="external-link" size={18} className="shrink-0 text-slate-500" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {deals.length > 0 && (
+        <section>
+          <div className="flex items-end justify-between gap-4">
+            <h2 className="text-lg font-bold">Món giá thấp đang mở bán</h2>
+            <Link to="/deals" className="shrink-0 font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">
+              Xem tất cả
+            </Link>
+          </div>
+          <ul className="no-scrollbar -mx-1 mt-3 flex gap-4 overflow-x-auto px-1 pb-1">
+            {deals.map((deal) => (
+              <li key={deal.id} className="w-40 shrink-0">
+                <button type="button" className="block w-full !p-0 text-left" onClick={() => shop.open(deal.targetUrl, { id: deal.id, ask: true })}>
+                  <Thumb src={deal.imageUrl} platform="shopee" className="!h-40 !w-40" />
+                  <span data-cut="2" className="mt-2 text-sm">{plain(deal.title)}</span>
+                  <span className="money mt-1 block">{formatVnd(deal.dealPrice)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
+        <Fold title="Vì sao mã báo không dùng được?">
+          Sàn giới hạn lượt theo khung giờ, theo tài khoản và theo loại hàng. Thử mã khác cùng mức, hoặc quay lại đúng khung giờ kế tiếp.
+        </Fold>
+        <Fold title="Dùng mã rồi có mất tiền hoàn không?">Không. Tiền hoàn vẫn được ghi, tính trên số tiền bạn trả sau khi trừ mã. Chỉ cần mở sàn từ CashZone rồi mới thanh toán.</Fold>
+      </section>
+      {shop.dialog}
+    </Page>
   );
 }

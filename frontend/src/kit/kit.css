@@ -1,0 +1,114 @@
+/* Super-Designer kit: the parts every page needs, once. They have no look of their own: the project sets the
+   tokens below once, from what the customer chose, and every part follows. It sits in the lowest layer,
+   so any rule of the project wins without a fight. <link rel="stylesheet" href="kit.css"> first. */
+@layer kit {
+  :root {
+    --ink: CanvasText; --ground: Canvas;           /* words, and what they stand on */
+    --accent: var(--ink); --on-accent: var(--ground); /* what is chosen or most important, and the words on it */
+    --line: color-mix(in srgb, var(--ink) 24%, transparent); --soft: color-mix(in srgb, var(--ink) 8%, var(--ground));
+    --radius: 6px; --gap: 10px;
+    --page: clamp(72rem, 88vw, 112rem); --side: clamp(14px, 4vw, 48px); /* how wide the content gets: it grows with the window, so a full screen has no empty sides; and what always stays free beside it */
+    --tick: 1.15em;     /* size of check boxes and round choices */
+    --control: 2.2rem;  /* height of buttons and fields */
+    --cut: clamp(9ch, 22vw, 26ch); /* how long a value in a table may get before it ends in three dots */
+  }
+  *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: clamp(1rem, .5833rem + .4167vw, 1.25rem); color-scheme: light; scrollbar-color: var(--line) transparent; scrollbar-width: thin; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* apps with a dark mode invert pages that say nothing; write "dark" on a dark page */
+  body { min-height: 100vh; min-height: 100dvh; line-height: 1.5; overflow-wrap: break-word; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { font: inherit; line-height: 1.16; text-wrap: balance; } /* 1.16 leaves room for the marks on Vietnamese capitals */
+  p, li, dd { text-wrap: pretty; }
+  img, svg, video, canvas { display: block; max-width: 100%; }
+  img, video { height: auto; }
+  ul, ol { list-style: none; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  button, ::file-selector-button { background: none; border: 0; line-height: 1.35; white-space: nowrap; }
+  button { padding: 0 .9em; border-radius: var(--radius); position: relative; }
+  input, select, textarea { font-size: max(1rem, 16px); min-width: 0; } /* smaller, and an iPhone zooms in on touch */
+  button, summary, label, select, [data-do], [data-open], [data-close] { cursor: pointer; touch-action: manipulation; } /* without the pointer an iPhone ignores taps on a plain element */
+  button, select, input:not([type=checkbox], [type=radio], [type=range]), summary { min-height: var(--control); }
+  @media (pointer: coarse) { /* a finger needs more room than the button shows: the reach grows, the button does not */
+    button::after { content: ''; position: absolute; inset: min(0px, (100% - 44px) / 2); }
+    select, input:not([type=checkbox], [type=radio], [type=range]), summary { min-height: 44px; }
+    label:has(> [type=checkbox], > [type=radio]) { min-height: 44px; }
+    [type=checkbox], [type=radio] { position: relative; } /* a tick alone in a table row can be hit too */
+    :not(label) > :is([type=checkbox], [type=radio])::after { content: ''; position: absolute; inset: calc((100% - 40px) / 2); }
+  }
+
+  /* Own parts instead of what Windows or the browser draws. The element stays the real one: keyboard, forms and screen readers go on working */
+  input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea { appearance: none; background: transparent; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 .7em; }
+  textarea { padding-block: .5em; }
+  /* !important in this layer: a project's own `input { width: 100%; background: #fff }` is meant for text fields and must not stretch a tick or wipe out an arrow */
+  [type=checkbox], [type=radio] { width: var(--tick) !important; height: var(--tick) !important; min-height: 0 !important; padding: 0 !important; }
+  [type=checkbox], [type=radio] { appearance: none; flex: none; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: min(var(--radius), .3em); display: inline-grid; place-content: center; vertical-align: middle; }
+  [type=radio] { border-radius: 50%; }
+  [type=checkbox]::before, [type=radio]::before { content: ''; width: .68em; height: .68em; background: var(--on-accent); transform: scale(0); transition: transform .12s; }
+  [type=checkbox]::before { clip-path: polygon(14% 47%, 4% 58%, 40% 92%, 98% 20%, 86% 10%, 39% 68%); }
+  [type=radio]::before { width: .46em; height: .46em; border-radius: 50%; }
+  [type=checkbox]:checked, [type=radio]:checked { background: var(--accent); border-color: var(--accent); }
+  [type=checkbox]:checked::before, [type=radio]:checked::before { transform: none; }
+  [role=switch][type=checkbox] { width: 2.1em !important; border-radius: 1em; place-content: center start; padding-inline: .16em !important; }
+  [role=switch][type=checkbox]::before { clip-path: none; border-radius: 50%; width: .74em; height: .74em; background: currentColor; transform: none; }
+  [role=switch][type=checkbox]:checked::before { background: var(--on-accent); transform: translateX(.95em); }
+  label:has(> [type=checkbox], > [type=radio]) { display: inline-flex; align-items: center; gap: .55em; }
+  [type=range] { appearance: none; width: 100%; height: 1.4rem; background: linear-gradient(var(--line), var(--line)) center / 100% 4px no-repeat; }
+  [type=range]::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--accent); }
+  [type=range]::-moz-range-thumb { border: 0; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--accent); }
+  [type=number] { -moz-appearance: textfield; } ::-webkit-inner-spin-button, ::-webkit-search-cancel-button, ::-webkit-calendar-picker-indicator { display: none; -webkit-appearance: none; }
+  ::file-selector-button { min-height: var(--control); padding: 0 .9em; margin-inline-end: .8em; border: 1px solid var(--line); border-radius: var(--radius); font: inherit; color: inherit; }
+  select, [type=date] { padding-inline-end: 2em !important; background-repeat: no-repeat !important; background-image: linear-gradient(45deg, transparent 50%, currentColor 0), linear-gradient(-45deg, transparent 50%, currentColor 0) !important; background-position: right 1.05em center, right .72em center !important; background-size: .34em .34em !important; }
+  [type=date][data-shown]:not([data-typing]) { -webkit-text-fill-color: transparent; position: relative; } /* a day is written the way the page's language writes it, not the browser's */
+  [type=date][data-shown]:not([data-typing])::before { content: attr(data-shown); position: absolute; inset-inline: .7em 2em; overflow: hidden; white-space: nowrap; -webkit-text-fill-color: currentColor; }
+  select { text-overflow: ellipsis; max-width: 100%; }
+  @supports not (scrollbar-color: auto) { ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; } ::-webkit-scrollbar-track { background: transparent; } }
+
+  /* Long values: one line and three dots; the kit shows the whole on hover, focus or tap */
+  [data-cut]:not(table), table[data-cut] :is(td, th):not([data-whole]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: var(--cut); min-width: 0; }
+  [data-cut]:not(table) { display: block; max-width: 100%; }
+  [data-whole] { white-space: nowrap; }
+  td, th { padding: .5em .7em; vertical-align: middle; }
+  [data-cut="2"], [data-cut="3"] { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } [data-cut="3"] { -webkit-line-clamp: 3; }
+
+  /* The page frame: one distance to the side of the window for every section. !important here wins over any later width or margin by accident */
+  [data-frame] { width: min(var(--page), 100% - 2 * var(--side)) !important; margin-inline: auto !important; }
+  [data-frame=narrow] { width: min(46rem, 100% - 2 * var(--side)) !important; } /* one text to read, or one short form: the only things that stay narrow on purpose */
+  [data-cols] { display: grid; gap: calc(2 * var(--gap)); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col, 20rem)), 1fr)); } /* more room, more columns; one on a phone. No media query */
+  [data-row] { display: flex; align-items: center; gap: var(--gap); min-width: 0; } [data-row] > * { flex: none; } [data-row] > [data-tools] { flex: 1 1 0; }
+
+  /* A row of buttons never falls to a second line: what does not fit goes into one list */
+  [data-tools] { display: flex; flex-wrap: nowrap; gap: var(--gap); align-items: center; min-width: 0; }
+  [data-tools] > * { flex: none; } [data-tools] > [data-in-list] { display: none !important; }
+  .kit-more::before { content: ''; display: inline-block; width: .4em; height: .4em; margin-inline-end: .6em; vertical-align: .2em; border: solid; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+
+  /* The one floating panel: lists, calendar, whole text */
+  .kit-pop { position: fixed; inset: auto; margin: 0; z-index: 98; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ground); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / .16); padding: 4px; max-width: min(24rem, 100vw - 16px); overflow: auto; overscroll-behavior: contain; }
+  .kit-pop [role=option], .kit-pop [role=menuitem] { display: block; width: 100%; padding: .45em .8em; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+  .kit-pop button:is(:hover, :focus-visible) { background: var(--soft); } .kit-pop button:focus-visible { outline-offset: -3px; }
+  .kit-pop [role=option], .kit-pop [role=menuitem] { border: 0 !important; justify-content: start !important; }
+  .kit-pop button[aria-selected=true] { background: var(--accent) !important; color: var(--on-accent) !important; } /* also under the mouse and in focus */
+  .kit-pop [role=menuitem][data-danger] { border-top: 1px solid var(--line) !important; border-radius: 0 0 var(--radius) var(--radius); margin-top: 4px; }
+  .kit-tip { padding: .5em .8em; overflow-wrap: anywhere; pointer-events: none; }
+  .kit-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; } .kit-days > * { padding: 0; min-width: 2.2rem; line-height: 2.2rem; } .kit-days :disabled { opacity: .35; }
+  .kit-month { display: flex; align-items: center; justify-content: space-between; }
+  :disabled, [aria-disabled=true] { cursor: not-allowed; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th { text-align: start; font: inherit; }
+  fieldset { border: 0; min-width: 0; }
+  [id] { scroll-margin-top: var(--bar, 88px); } /* what a jump lands on is not under the header */
+
+  dialog { border: 0; margin: auto; max-width: min(100vw, 40rem); max-height: 100dvh; overflow: auto; overscroll-behavior: contain; color: var(--ink); background: var(--ground); }
+  dialog::backdrop { background: rgb(0 0 0 / .5); }
+  html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+  .kit-ask { padding: 24px !important; } /* a project's own `dialog { padding: 0 }` is meant for dialogs with a head and a foot */ .kit-ask footer { display: flex; gap: 12px; justify-content: end; margin-top: 20px; } .kit-ask button { padding: 0 18px; }
+  .kit-say { position: fixed; z-index: 99; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); margin-inline: auto; width: fit-content; max-width: min(100% - 32px, 34rem); display: flex; gap: 16px; align-items: center; padding: 12px 18px; background: var(--ink); color: var(--ground); }
+  .kit-say.up { inset: calc(16px + env(safe-area-inset-top)) 16px auto; }
+  .kit-say:empty { display: none; } .kit-say button { text-decoration: underline; font-weight: 600; white-space: nowrap; }
+  .kit-wrong { margin-top: 6px; font-size: .9375rem; } [aria-invalid=true] { outline: 2px solid currentColor; outline-offset: 1px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+}

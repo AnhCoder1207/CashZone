@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { authApi, setToken, clearToken } from '../lib/api';
 import { isRecentlyCreatedUser, trackGoogleAdsSignUp } from '../lib/adsTracking';
@@ -39,6 +40,9 @@ export default function AuthCallback() {
   }, [params, navigate, setUser]);
 
   return (
-    <div className="py-24 text-center text-slate-400">Đang đăng nhập Google…</div>
+    <div className="grid min-h-[60vh] place-content-center justify-items-center gap-4 soft" role="status">
+      <Spinner size={32} className="leaf" />
+      Đang đăng nhập bằng Google
+    </div>
   );
 }

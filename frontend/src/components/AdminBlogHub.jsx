@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Icon from './Icon';
 import { blogApi, adminApi, formatVnd } from '../lib/api';
+import { ask, say } from './ui';
 
 const CATEGORIES = [
   'Tất cả',
@@ -102,7 +103,7 @@ export default function AdminBlogHub({ onNotification }) {
 
   const notify = (msg, type = 'success') => {
     if (onNotification) onNotification({ message: msg, type });
-    else alert(msg);
+    else say(msg);
   };
 
   // --- FETCH BOT MEMORY ---
@@ -239,7 +240,7 @@ export default function AdminBlogHub({ onNotification }) {
   };
 
   const handleBulkApprove = async () => {
-    if (!window.confirm('Bạn có chắc chắn muốn duyệt xuất bản tất cả các bài viết đang chờ duyệt?')) return;
+    if (!(await ask('Đăng tất cả bài đang chờ duyệt?', 'Đăng tất cả', 'Chưa'))) return;
     setBulkApproving(true);
     try {
       const res = await blogApi.bulkApprove();
@@ -275,7 +276,7 @@ export default function AdminBlogHub({ onNotification }) {
 
   const runBulkAction = async (action) => {
     if (selectedIds.length === 0) return;
-    if (action === 'delete' && !window.confirm(`Xóa vĩnh viễn ${selectedIds.length} bài viết đã chọn? Thao tác không thể hoàn tác.`)) return;
+    if (action === 'delete' && !(await ask(`Xóa hẳn ${selectedIds.length} bài đã chọn? Không khôi phục lại được.`, 'Xóa', 'Giữ lại'))) return;
     setBulkActing(true);
     try {
       let res;
@@ -570,67 +571,67 @@ export default function AdminBlogHub({ onNotification }) {
     <div className="space-y-6">
       {/* HEADER KPI STATS */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Tổng Bài Viết</span>
+        <div className="card">
+          <div className="mb-1 flex items-center justify-between soft">
+            <span className="text-xs font-bold">Tổng Bài Viết</span>
             <Icon name="activity" size={16} className="text-emerald-500" />
           </div>
           <div className="text-2xl font-black text-slate-900 dark:text-white">
             {stats.total.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Kho nội dung SEO</div>
+          <div className="text-xs text-slate-500 mt-0.5">Kho nội dung SEO</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Đã Xuất Bản</span>
+        <div className="card">
+          <div className="mb-1 flex items-center justify-between soft">
+            <span className="text-xs font-bold">Đã Xuất Bản</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
           </div>
           <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
             {stats.published.toLocaleString()}
           </div>
-          <div className="text-[11px] text-emerald-600/80 mt-0.5">Đang hiển thị trên web</div>
+          <div className="text-xs text-emerald-600/80 mt-0.5">Đang hiển thị trên web</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Bản Nháp / Chờ Duyệt</span>
+        <div className="card">
+          <div className="mb-1 flex items-center justify-between soft">
+            <span className="text-xs font-bold">Bản Nháp / Chờ Duyệt</span>
             <span className="w-2 h-2 rounded-full bg-amber-500"></span>
           </div>
           <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
             {stats.drafts.toLocaleString()}
           </div>
-          <div className="text-[11px] text-amber-600/80 mt-0.5">Cần duyệt hoặc ẩn</div>
+          <div className="text-xs text-amber-600/80 mt-0.5">Cần duyệt hoặc ẩn</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Lượt Đọc Toàn Bộ</span>
+        <div className="card">
+          <div className="mb-1 flex items-center justify-between soft">
+            <span className="text-xs font-bold">Lượt Đọc Toàn Bộ</span>
             <Icon name="trending" size={16} className="text-blue-500" />
           </div>
           <div className="text-2xl font-black text-blue-600 dark:text-blue-400">
             {stats.totalViews.toLocaleString()}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Lũy kế độc giả</div>
+          <div className="text-xs text-slate-500 mt-0.5">Lũy kế độc giả</div>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Hàng Đợi AutoBlog</span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">
+          <div className="mb-1 flex items-center justify-between soft">
+            <span className="text-xs font-bold">Hàng Đợi AutoBlog</span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-2xs font-bold text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">
               Port 3000
             </span>
           </div>
           <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
             <span>{queue.filter(q => q.status === 'crawling' || q.status === 'rewriting' || q.status === 'pending').length}</span>
-            <span className="text-xs text-slate-400 font-normal">đang xử lý</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">đang xử lý</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Hybrid AI 24/7</div>
+          <div className="text-xs text-slate-500 mt-0.5">Hybrid AI 24/7</div>
         </div>
       </div>
 
       {/* SUB-TABS NAVIGATION */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b hair pb-3">
         <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl">
           <button
             type="button"
@@ -642,9 +643,9 @@ export default function AdminBlogHub({ onNotification }) {
             }`}
           >
             <Icon name="file" size={14} />
-            <span>Quản Lý Bài Viết &amp; Phê Duyệt</span>
+            <span>Bài viết, phê duyệt</span>
             {stats.drafts > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500 text-white font-black">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-2xs bg-amber-500 text-white font-black">
                 {stats.drafts}
               </span>
             )}
@@ -655,14 +656,14 @@ export default function AdminBlogHub({ onNotification }) {
             onClick={() => setActiveTab('ai_studio')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition ${
               activeTab === 'ai_studio'
-                ? 'bg-gradient-to-r from-indigo-600 to-emerald-600 text-white shadow-sm'
+                ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100'
             }`}
           >
-            <span>🧠</span>
-            <span>Nuôi Bot Tự Học &amp; Viết Bài AI</span>
-            <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-500 text-white font-black uppercase">
-              MỚI
+            <span><Icon name="lightbulb" size={16} /></span>
+            <span>Viết bài bằng AI</span>
+            <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-2xs bg-emerald-500 text-white font-black">
+              Mới
             </span>
           </button>
 
@@ -676,9 +677,9 @@ export default function AdminBlogHub({ onNotification }) {
             }`}
           >
             <Icon name="refresh" size={14} className={queue.some(q => q.status === 'crawling' || q.status === 'rewriting') ? 'animate-spin text-indigo-500' : ''} />
-            <span>Tiến Trình Cào Bài Live</span>
+            <span>Tiến trình lấy bài</span>
             {queue.filter(q => q.status === 'pending' || q.status === 'crawling').length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-600 text-white font-black">
+              <span className="ml-1 px-1.5 py-0.2 rounded-full text-2xs bg-indigo-600 text-white font-black">
                 {queue.filter(q => q.status === 'pending' || q.status === 'crawling').length}
               </span>
             )}
@@ -694,7 +695,7 @@ export default function AdminBlogHub({ onNotification }) {
             }`}
           >
             <Icon name="settings" size={14} />
-            <span>Cấu Hình Cào Tự Động &amp; SEO</span>
+            <span>Cấu hình tự động, SEO</span>
           </button>
 
           <button
@@ -707,17 +708,17 @@ export default function AdminBlogHub({ onNotification }) {
             }`}
           >
             <Icon name="plus" size={14} />
-            <span>Soạn Thảo Bài Mới</span>
+            <span>Soạn bài mới</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {stats.drafts > 0 && (
             <button
               type="button"
               onClick={handleBulkApprove}
               disabled={bulkApproving}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm"
+              className="btn-primary"
             >
               <Icon name="check" size={14} />
               <span>{bulkApproving ? 'Đang duyệt...' : `Duyệt nhanh tất cả (${stats.drafts})`}</span>
@@ -728,7 +729,7 @@ export default function AdminBlogHub({ onNotification }) {
             type="button"
             onClick={handleSyncFromAutoBlog}
             disabled={syncingAutoBlog}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm"
+            className="btn-secondary"
           >
             <Icon name="refresh" size={14} className={syncingAutoBlog ? 'animate-spin' : ''} />
             <span>{syncingAutoBlog ? 'Đang kéo bài...' : 'Đồng bộ từ AutoBlog'}</span>
@@ -752,7 +753,7 @@ export default function AdminBlogHub({ onNotification }) {
                 placeholder="Tìm tiêu đề bài viết, slug..."
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
-              <span className="absolute left-3 top-2.5 text-slate-400">
+              <span className="absolute left-3 top-2.5 text-slate-500 dark:text-slate-400">
                 <Icon name="search" size={14} />
               </span>
             </div>
@@ -817,7 +818,7 @@ export default function AdminBlogHub({ onNotification }) {
           }`}>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-bold text-slate-700 dark:text-slate-200">
-                {selectedIds.length > 0 ? `✅ Đã chọn ${selectedIds.length} bài viết` : 'Tích chọn bài viết để thao tác hàng loạt'}
+                {selectedIds.length > 0 ? `Đã chọn ${selectedIds.length} bài viết` : 'Tích chọn bài viết để thao tác hàng loạt'}
               </span>
               <button
                 type="button"
@@ -872,7 +873,7 @@ export default function AdminBlogHub({ onNotification }) {
           <div className="rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-500 uppercase text-[10px] font-black border-b border-slate-200 dark:border-slate-800">
+                <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-500 text-2xs font-black border-b hair">
                   <tr>
                     <th className="pl-4 pr-1 py-3 w-8 text-center">
                       <input
@@ -891,17 +892,17 @@ export default function AdminBlogHub({ onNotification }) {
                     <th className="px-4 py-3 w-36 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divided">
                   {loadingPosts ? (
                     <tr>
-                      <td colSpan="7" className="px-4 py-12 text-center text-slate-400">
+                      <td colSpan="7" className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
                         <Icon name="refresh" size={20} className="animate-spin inline-block mr-2" />
                         Đang tải danh sách bài viết...
                       </td>
                     </tr>
                   ) : posts.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="px-4 py-12 text-center text-slate-400">
+                      <td colSpan="7" className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
                         Không tìm thấy bài viết nào phù hợp với bộ lọc.
                       </td>
                     </tr>
@@ -931,9 +932,9 @@ export default function AdminBlogHub({ onNotification }) {
                               onClick={() => handleRefreshCover(p)}
                               disabled={refreshingCoverId === p.id}
                               title="Tìm & đổi ảnh bìa HD mới sát tiêu đề bài viết (1-Click)"
-                              className="absolute inset-0 bg-black/65 text-white rounded-lg opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-[10px] font-bold"
+                              className="absolute inset-0 bg-black/65 text-white rounded-lg opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-2xs font-bold"
                             >
-                              {refreshingCoverId === p.id ? '...' : '🖼️ Đổi'}
+                              {refreshingCoverId === p.id ? '...' : 'Đổi'}
                             </button>
                           </div>
                         </td>
@@ -948,8 +949,8 @@ export default function AdminBlogHub({ onNotification }) {
                           >
                             {p.title}
                           </a>
-                          <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
-                            <span className="font-mono truncate max-w-[240px]">/{p.slug}</span>
+                          <div className="flex items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400">
+                            <span data-cut className="tabular-nums max-w-[240px]">/{p.slug}</span>
                             <span>•</span>
                             <span>{new Date(p.created_at).toLocaleDateString('vi-VN')}</span>
                           </div>
@@ -957,30 +958,30 @@ export default function AdminBlogHub({ onNotification }) {
 
                         {/* Category */}
                         <td className="px-3 py-3">
-                          <span className="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          <span className="inline-block px-2.5 py-1 rounded-full text-2xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             {p.category || 'Mẹo Săn Sale'}
                           </span>
                         </td>
 
                         {/* Views / Clicks */}
                         <td className="px-3 py-3 text-center">
-                          <div className="font-bold text-slate-900 dark:text-white">
-                            {(p.views || 0).toLocaleString()} <span className="text-[10px] text-slate-400 font-normal">views</span>
+                          <div className="font-bold text-ink">
+                            {(p.views || 0).toLocaleString()} <span className="text-2xs text-slate-500 dark:text-slate-400 font-normal">views</span>
                           </div>
-                          <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            {p.total_clicks || 0} <span className="text-[10px] text-slate-400 font-normal">clicks</span>
+                          <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                            {p.total_clicks || 0} <span className="text-2xs text-slate-500 dark:text-slate-400 font-normal">clicks</span>
                           </div>
                         </td>
 
                         {/* Status */}
                         <td className="px-3 py-3 text-center">
                           {p.published ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                               Đã xuất bản
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                               Chờ duyệt
                             </span>
@@ -1007,7 +1008,7 @@ export default function AdminBlogHub({ onNotification }) {
                               onClick={() => handleRefreshCover(p)}
                               disabled={refreshingCoverId === p.id}
                               title="Tìm & Đổi ảnh bìa HD mới theo tiêu đề bài viết"
-                              className="px-2 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 transition text-[10px] font-bold flex items-center gap-1"
+                              className="px-2 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-300 transition text-2xs font-bold flex items-center gap-1"
                             >
                               <Icon name="refresh" size={12} className={refreshingCoverId === p.id ? 'animate-spin' : ''} />
                               <span>Đổi ảnh</span>
@@ -1020,7 +1021,7 @@ export default function AdminBlogHub({ onNotification }) {
                               title="Xem bài viết trên web"
                               className="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition"
                             >
-                              <Icon name="externalLink" size={14} />
+                              <Icon name="external-link" size={14} />
                             </a>
 
                             <button
@@ -1050,7 +1051,7 @@ export default function AdminBlogHub({ onNotification }) {
             </div>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between p-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+            <div className="flex items-center justify-between p-4 border-t hair text-xs text-slate-500">
               <div>
                 Hiển thị <strong>{posts.length}</strong> / <strong>{totalPostsCount}</strong> bài viết
               </div>
@@ -1059,7 +1060,7 @@ export default function AdminBlogHub({ onNotification }) {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage(p => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40 font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="px-3 py-1.5 rounded-lg border hair disabled:opacity-40 font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   Trang trước
                 </button>
@@ -1070,7 +1071,7 @@ export default function AdminBlogHub({ onNotification }) {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 disabled:opacity-40 font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="px-3 py-1.5 rounded-lg border hair disabled:opacity-40 font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   Trang sau
                 </button>
@@ -1087,13 +1088,13 @@ export default function AdminBlogHub({ onNotification }) {
         <div className="space-y-4">
           {/* Bulk Multi-Keyword & Multi-URL Enqueue Box */}
           <form onSubmit={handleEnqueue} className="p-5 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="spread">
+              <h4 className="panel-title">
                 <Icon name="plus" size={16} className="text-emerald-500" />
                 <span>Cào Hàng Loạt Nhiều Từ Khóa &amp; Nhiều Link Báo (Lọc Trùng Lặp + Ảnh Bìa HD Sát Tiêu Đề)</span>
               </h4>
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                ⚡ Hỗ trợ dán nhiều dòng cùng lúc (Từ khóa + Link báo)
+              <span className="px-2.5 py-1 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                Hỗ trợ dán nhiều dòng cùng lúc (Từ khóa + Link báo)
               </span>
             </div>
 
@@ -1109,7 +1110,7 @@ export default function AdminBlogHub({ onNotification }) {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-1">
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">Số bài cào / 1 từ khóa:</span>
+                  <span className="text-xs font-bold soft">Số bài cào / 1 từ khóa:</span>
                   <select
                     value={articlesPerKeyword}
                     onChange={(e) => setArticlesPerKeyword(Number(e.target.value))}
@@ -1141,25 +1142,25 @@ export default function AdminBlogHub({ onNotification }) {
                 className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 transition shadow-sm whitespace-nowrap flex items-center justify-center gap-1.5"
               >
                 <Icon name="check" size={14} />
-                <span>{submittingCrawl ? 'Đang phân tích & lọc trùng...' : `🚀 Cào Ngay (${articlesPerKeyword} bài/key)`}</span>
+                <span>{submittingCrawl ? 'Đang phân tích & lọc trùng...' : `Cào Ngay (${articlesPerKeyword} bài/key)`}</span>
               </button>
             </div>
-            <p className="text-[11px] text-slate-500">
-              💡 <em>Với mỗi từ khóa, hệ thống tự động tìm các bài báo có lượt đề xuất tốt nhất, <strong>so sánh chéo Jaccard Shingle để lọc bỏ bài trùng lặp</strong>, chia thành {articlesPerKeyword} góc tiếp cận độc lập, tự tìm <strong>ảnh bìa HD + 2 ảnh minh họa trong bài</strong> sát tiêu đề và lồng ghép khéo léo quảng cáo hoàn tiền CashZone 25.8%.</em>
+            <p className="text-xs text-slate-500">
+              <em>Với mỗi từ khóa, hệ thống tự động tìm các bài báo có lượt đề xuất tốt nhất, <strong>so sánh chéo Jaccard Shingle để lọc bỏ bài trùng lặp</strong>, chia thành {articlesPerKeyword} góc tiếp cận độc lập, tự tìm <strong>ảnh bìa HD + 2 ảnh minh họa trong bài</strong> sát tiêu đề và lồng ghép khéo léo quảng cáo hoàn tiền CashZone 25.8%.</em>
             </p>
           </form>
 
           {/* Google Trends Vietnam Live Panel */}
           <div className="p-5 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="spread">
               <div>
-                <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>🔥 Xu Hướng Google Trends Việt Nam Đang Thịnh Hành (Real-time)</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <h4 className="panel-title">
+                  <span>Xu Hướng Google Trends Việt Nam Đang Thịnh Hành (Real-time)</span>
+                  <span className="px-2 py-0.5 rounded-full text-2xs font-extrabold bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                     LIVE RSS VN
                   </span>
                 </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Tích chọn 1 hoặc nhiều từ khóa xu hướng đang có lượng tìm kiếm đột biến để cào tự động {articlesPerKeyword} bài viết/key không trùng lặp.
                 </p>
               </div>
@@ -1172,11 +1173,11 @@ export default function AdminBlogHub({ onNotification }) {
                     disabled={submittingTrends}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 transition shadow-sm flex items-center gap-1.5"
                   >
-                    <Icon name="bolt" size={13} />
+                    <Icon name="zap" size={13} />
                     <span>
                       {submittingTrends
                         ? 'Đang đưa vào hàng đợi...'
-                        : `🚀 Cào ${selectedTrends.length} Trend Đã Chọn (${selectedTrends.length * articlesPerKeyword} bài)`}
+                        : `Cào ${selectedTrends.length} Trend Đã Chọn (${selectedTrends.length * articlesPerKeyword} bài)`}
                     </span>
                   </button>
                 )}
@@ -1184,7 +1185,7 @@ export default function AdminBlogHub({ onNotification }) {
                   type="button"
                   onClick={fetchGoogleTrends}
                   disabled={loadingTrends}
-                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1"
+                  className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold soft hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1"
                 >
                   <Icon name="refresh" size={12} className={loadingTrends ? 'animate-spin' : ''} />
                   <span>Cập nhật Trend</span>
@@ -1193,12 +1194,12 @@ export default function AdminBlogHub({ onNotification }) {
             </div>
 
             {loadingTrends && googleTrends.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
+              <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 <Icon name="refresh" size={18} className="animate-spin inline-block mr-2" />
                 Đang lấy dữ liệu xu hướng tìm kiếm trực tiếp từ Google Trends Việt Nam...
               </div>
             ) : googleTrends.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-400">
+              <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 Chưa tải được danh sách Google Trends. Nhấn &quot;Cập nhật Trend&quot; để thử lại.
               </div>
             ) : (
@@ -1224,20 +1225,20 @@ export default function AdminBlogHub({ onNotification }) {
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-black text-xs text-slate-900 dark:text-white truncate">
+                          <span data-cut className="font-black text-xs text-slate-900 dark:text-white">
                             #{idx + 1}. {t.keyword}
                           </span>
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">
-                            🔥 {t.traffic || 'Hot'}
+                          <span className="px-1.5 py-0.5 rounded text-2xs font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 shrink-0">
+                            {t.traffic || 'Hot'}
                           </span>
                         </div>
                         {topNews && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-1" title={topNews.title}>
-                            📰 {topNews.title}
+                          <p className="text-xs soft line-clamp-1 mt-1" title={topNews.title}>
+                            {topNews.title}
                           </p>
                         )}
                         <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-2xs text-slate-500 dark:text-slate-400">
                             {Array.isArray(t.newsItems) ? `${t.newsItems.length} nguồn báo đề xuất` : 'Xu hướng tìm kiếm'}
                           </span>
                           <button
@@ -1246,7 +1247,7 @@ export default function AdminBlogHub({ onNotification }) {
                               e.stopPropagation();
                               handleCrawlSelectedTrends([t.keyword]);
                             }}
-                            className="text-[10px] font-bold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 underline"
+                            className="text-2xs font-bold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 underline"
                           >
                             + Cào {articlesPerKeyword} bài ngay
                           </button>
@@ -1261,9 +1262,9 @@ export default function AdminBlogHub({ onNotification }) {
 
           {/* Live Queue Table */}
           <div className="rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="p-4 border-b hair flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                 <h4 className="text-sm font-black text-slate-900 dark:text-white">
                   Tiến Trình Xử Lý Hàng Đợi Thời Gian Thực (Tự động cập nhật mỗi 5s)
                 </h4>
@@ -1280,7 +1281,7 @@ export default function AdminBlogHub({ onNotification }) {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-500 uppercase text-[10px] font-black border-b border-slate-200 dark:border-slate-800">
+                <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-500 text-2xs font-black border-b hair">
                   <tr>
                     <th className="px-4 py-3 w-16">ID</th>
                     <th className="px-4 py-3">Từ khóa / URL Nguồn</th>
@@ -1290,10 +1291,10 @@ export default function AdminBlogHub({ onNotification }) {
                     <th className="px-4 py-3 w-24 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divided">
                   {queue.length === 0 ? (
                     <tr>
-                      <td colSpan="6" className="px-4 py-12 text-center text-slate-400">
+                      <td colSpan="6" className="px-4 py-12 text-center text-slate-500 dark:text-slate-400">
                         Hàng đợi trống. Nhập từ khóa phía trên để bắt đầu cào bài mới.
                       </td>
                     </tr>
@@ -1309,33 +1310,33 @@ export default function AdminBlogHub({ onNotification }) {
                       let progressPct = item.progress || 0;
 
                       if (item.step === 'crawling') {
-                        stepLabel = '🕷️ Đang cào dữ liệu & ảnh...';
+                        stepLabel = 'Đang cào dữ liệu & ảnh...';
                         stepColor = 'text-blue-600 dark:text-blue-400';
                         progressPct = Math.max(progressPct, 20);
                       } else if (item.step === 'ai_writing') {
-                        stepLabel = '🧠 AI đang viết bài & chuẩn hóa SEO...';
+                        stepLabel = 'AI đang viết bài & chuẩn hóa SEO...';
                         stepColor = 'text-purple-600 dark:text-purple-400';
                         progressPct = Math.max(progressPct, 50);
                       } else if (item.step === 'seo_moderating') {
-                        stepLabel = '🛡️ Kiểm duyệt SEO & Heading...';
+                        stepLabel = 'Kiểm duyệt SEO & Heading...';
                         stepColor = 'text-teal-600 dark:text-teal-400';
                         progressPct = Math.max(progressPct, 70);
                       } else if (item.step === 'image_processing') {
-                        stepLabel = '🎨 Tải & xử lý ảnh minh họa...';
+                        stepLabel = 'Tải & xử lý ảnh minh họa...';
                         stepColor = 'text-amber-600 dark:text-amber-400';
                         progressPct = Math.max(progressPct, 85);
                       } else if (isCompleted) {
-                        stepLabel = '✅ Đã hoàn thành 100%';
+                        stepLabel = 'Đã hoàn thành 100%';
                         stepColor = 'text-emerald-600 dark:text-emerald-400';
                         progressPct = 100;
                       } else if (isFailed) {
-                        stepLabel = item.error_msg ? `Lỗi: ${item.error_msg.slice(0, 35)}...` : '❌ Thất bại';
+                        stepLabel = item.error_msg ? `Lỗi: ${item.error_msg.slice(0, 35)}...` : 'Thất bại';
                         stepColor = 'text-red-500';
                       }
 
                       return (
                         <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition">
-                          <td className="px-4 py-3 font-mono text-slate-400 font-bold">
+                          <td className="px-4 py-3 tabular-nums text-slate-500 dark:text-slate-400 font-bold">
                             #{item.id}
                           </td>
 
@@ -1343,20 +1344,20 @@ export default function AdminBlogHub({ onNotification }) {
                             <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
                               {item.url}
                             </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">
-                              Chế độ: <span className="font-semibold text-slate-600 dark:text-slate-300">{item.mode}</span>
+                            <div className="text-2xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              Chế độ: <span className="font-semibold soft">{item.mode}</span>
                             </div>
                           </td>
 
                           <td className="px-3 py-3">
-                            <div className={`text-[11px] font-bold ${stepColor} mb-1 flex items-center justify-between`}>
+                            <div className={`text-xs font-bold ${stepColor} mb-1 flex items-center justify-between`}>
                               <span>{stepLabel}</span>
-                              <span className="font-mono text-[10px]">{progressPct}%</span>
+                              <span className="tabular-nums text-2xs">{progressPct}%</span>
                             </div>
                             <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                               <div
-                                className={`h-full rounded-full transition-all duration-500 ${
-                                  isCompleted ? 'bg-emerald-500' : (isFailed ? 'bg-red-500' : 'bg-gradient-to-r from-blue-500 to-indigo-600')
+                                className={`h-full rounded-full transition-colors duration-500 ${
+                                  isCompleted ? 'bg-emerald-500' : (isFailed ? 'bg-red-500' : 'bg-blue-500')
                                 }`}
                                 style={{ width: `${progressPct}%` }}
                               />
@@ -1365,28 +1366,28 @@ export default function AdminBlogHub({ onNotification }) {
 
                           <td className="px-3 py-3 text-center">
                             {isCompleted && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                                 Hoàn thành
                               </span>
                             )}
                             {isRunning && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 animate-pulse">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                                 Đang chạy
                               </span>
                             )}
                             {isPending && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                 Chờ tới lượt
                               </span>
                             )}
                             {isFailed && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                              <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300">
                                 Bị lỗi / Bỏ qua
                               </span>
                             )}
                           </td>
 
-                          <td className="px-3 py-3 text-slate-400 text-[11px]">
+                          <td className="px-3 py-3 text-slate-500 dark:text-slate-400 text-xs">
                             {item.created_at ? new Date(item.created_at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-'}
                           </td>
 
@@ -1429,21 +1430,21 @@ export default function AdminBlogHub({ onNotification }) {
       {activeTab === 'settings' && (
         <form onSubmit={handleSaveSettings} className="space-y-6">
           <div className="p-6 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
-            <h4 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h4 className="panel-title">
               <Icon name="settings" size={18} className="text-emerald-500" />
               <span>Cấu Hình Tự Động Hóa &amp; Cơ Chế Phê Duyệt Nội Dung</span>
             </h4>
 
             {/* Approval Mode */}
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label className="field-label">
                 1. Chế Độ Phê Duyệt Bài Viết Sau Khi Cào (Approval Mode):
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <label className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
                   autoSettings.approval_mode === 'auto'
                     ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-200 font-bold'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-600'
+                    : 'hair bg-white dark:bg-slate-800 text-slate-600'
                 }`}>
                   <input
                     type="radio"
@@ -1454,8 +1455,8 @@ export default function AdminBlogHub({ onNotification }) {
                     className="mt-0.5 text-emerald-600"
                   />
                   <div>
-                    <div className="text-xs font-bold">🟢 Tự Động Duyệt (Auto-Approve)</div>
-                    <div className="text-[11px] font-normal text-slate-500 mt-0.5">
+                    <div className="text-xs font-bold">Tự Động Duyệt (Auto-Approve)</div>
+                    <div className="text-xs font-normal text-slate-500 mt-0.5">
                       Bài viết cào xong tự động xuất bản ngay lên website để độc giả đọc và Google index 24/7.
                     </div>
                   </div>
@@ -1464,7 +1465,7 @@ export default function AdminBlogHub({ onNotification }) {
                 <label className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${
                   autoSettings.approval_mode === 'manual'
                     ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-200 font-bold'
-                    : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-600'
+                    : 'hair bg-white dark:bg-slate-800 text-slate-600'
                 }`}>
                   <input
                     type="radio"
@@ -1475,8 +1476,8 @@ export default function AdminBlogHub({ onNotification }) {
                     className="mt-0.5 text-amber-600"
                   />
                   <div>
-                    <div className="text-xs font-bold">🟡 Duyệt Thủ Công (Manual Review)</div>
-                    <div className="text-[11px] font-normal text-slate-500 mt-0.5">
+                    <div className="text-xs font-bold">Duyệt Thủ Công (Manual Review)</div>
+                    <div className="text-xs font-normal text-slate-500 mt-0.5">
                       Bài viết được lưu ở trạng thái bản nháp. Admin kiểm tra trước rồi mới bấm duyệt đưa lên web.
                     </div>
                   </div>
@@ -1487,10 +1488,10 @@ export default function AdminBlogHub({ onNotification }) {
             {/* Daily Post Limit & Hours */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="field-label">
                   2. Số lượng bài viết cào tự động tối đa mỗi ngày:
                 </label>
-                <input
+                <input aria-label="2. Số lượng bài viết cào tự động tối đa mỗi ngày"
                   type="number"
                   min="1"
                   max="50"
@@ -1498,27 +1499,27 @@ export default function AdminBlogHub({ onNotification }) {
                   onChange={(e) => setAutoSettings(prev => ({ ...prev, daily_post_limit: Number(e.target.value) || 5 }))}
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 font-bold"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Đề xuất: 3 - 6 bài/ngày để tránh bị Google coi là spam nội dung.</p>
+                <p className="text-2xs text-slate-500 dark:text-slate-400 mt-1">Đề xuất: 3 - 6 bài/ngày để tránh bị Google coi là spam nội dung.</p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="field-label">
                   3. Khung giờ quét tin tự động trong ngày:
                 </label>
-                <input
+                <input aria-label="3. Khung giờ quét tin tự động trong ngày"
                   type="text"
                   value={autoSettings.posting_hours}
                   onChange={(e) => setAutoSettings(prev => ({ ...prev, posting_hours: e.target.value }))}
                   placeholder="07:00,12:00,18:00"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 tabular-nums"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Các mốc giờ quét RSS, cách nhau bằng dấu phẩy.</p>
+                <p className="text-2xs text-slate-500 dark:text-slate-400 mt-1">Các mốc giờ quét RSS, cách nhau bằng dấu phẩy.</p>
               </div>
             </div>
 
             {/* Major News Sources */}
             <div className="space-y-3">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label className="field-label">
                 4. Nguồn Báo Chí &amp; Tin Tức Chính Thống Lớn Tại Việt Nam (Bật / Tắt):
               </label>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -1542,7 +1543,7 @@ export default function AdminBlogHub({ onNotification }) {
                     />
                     <div>
                       <div className="text-xs font-bold text-slate-900 dark:text-white">{s.label}</div>
-                      <div className="text-[10px] text-slate-400">{s.badge}</div>
+                      <div className="text-2xs text-slate-500 dark:text-slate-400">{s.badge}</div>
                     </div>
                   </label>
                 ))}
@@ -1552,9 +1553,9 @@ export default function AdminBlogHub({ onNotification }) {
             {/* Copyright & SEO Guidelines */}
             <div className="p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900 text-xs text-blue-900 dark:text-blue-200 space-y-2 leading-relaxed">
               <div className="font-bold flex items-center gap-1.5 text-blue-800 dark:text-blue-300">
-                <span>🛡️</span> BẢO ĐẢM BẢN QUYỀN &amp; TỐI ƯU GOOGLE SEO TOP 1 TỪ KHÓA RỘNG
+                <span><Icon name="shield-check" size={16} /></span> BẢO ĐẢM BẢN QUYỀN &amp; TỐI ƯU GOOGLE SEO TOP 1 TỪ KHÓA RỘNG
               </div>
-              <ul className="list-disc pl-4 space-y-1 text-[11px]">
+              <ul className="list-disc pl-4 space-y-1 text-xs">
                 <li><strong>Ghi nhận nguồn tham khảo:</strong> Hệ thống tự động đính kèm Box bản quyền chuẩn mực ở cuối bài với link trích dẫn nguồn báo chính thống và tuyên bố miễn trừ trách nhiệm.</li>
                 <li><strong>AI Tái cấu trúc độc lập:</strong> Không copy nguyên văn câu chữ để tránh thuật toán chống Duplicate Content của Google, tổng hợp thông số và thêm góc nhìn cẩm nang tiêu dùng thực tế.</li>
                 <li><strong>Tự động tích hợp Box Sộp Pe/Du lịch:</strong> Tự động quét từ khóa để chèn Box sản phẩm chính hãng Sộp Pe Mall và link hoàn tiền CashZone.</li>
@@ -1580,15 +1581,15 @@ export default function AdminBlogHub({ onNotification }) {
       {/* ========================================================================= */}
       {activeTab === 'create' && (
         <form onSubmit={handleCreateSubmit} className="p-6 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-          <h4 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <h4 className="panel-title">
             <Icon name="plus" size={18} className="text-emerald-500" />
             <span>Soạn Thảo Bài Viết Mới Chuẩn SEO</span>
           </h4>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Tiêu đề bài viết:</label>
-              <input
+              <label className="field-label">Tiêu đề bài viết:</label>
+              <input aria-label="Tiêu đề bài viết"
                 type="text"
                 required
                 value={createForm.title}
@@ -1599,8 +1600,8 @@ export default function AdminBlogHub({ onNotification }) {
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Chuyên mục:</label>
-              <select
+              <label className="field-label">Chuyên mục:</label>
+              <select aria-label="Chuyên mục"
                 value={createForm.category}
                 onChange={(e) => setCreateForm(prev => ({ ...prev, category: e.target.value }))}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white font-medium focus:outline-none"
@@ -1614,19 +1615,19 @@ export default function AdminBlogHub({ onNotification }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">URL Ảnh Bìa (Cover Image):</label>
-              <input
+              <label className="field-label">URL Ảnh Bìa (Cover Image):</label>
+              <input aria-label="URL Ảnh Bìa (Cover Image)"
                 type="url"
                 value={createForm.coverUrl}
                 onChange={(e) => setCreateForm(prev => ({ ...prev, coverUrl: e.target.value }))}
                 placeholder="https://images.unsplash.com/... hoặc đường dẫn ảnh tĩnh"
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none font-mono"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white focus:outline-none tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Trạng thái đăng:</label>
-              <select
+              <label className="field-label">Trạng thái đăng:</label>
+              <select aria-label="Trạng thái đăng"
                 value={createForm.published}
                 onChange={(e) => setCreateForm(prev => ({ ...prev, published: Number(e.target.value) }))}
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white font-medium focus:outline-none"
@@ -1638,8 +1639,8 @@ export default function AdminBlogHub({ onNotification }) {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Tóm tắt ngắn (Excerpt / Meta Description):</label>
-            <input
+            <label className="field-label">Tóm tắt ngắn (Excerpt / Meta Description):</label>
+            <input aria-label="Tóm tắt ngắn (Excerpt / Meta Description)"
               type="text"
               value={createForm.excerpt}
               onChange={(e) => setCreateForm(prev => ({ ...prev, excerpt: e.target.value }))}
@@ -1650,8 +1651,8 @@ export default function AdminBlogHub({ onNotification }) {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">Nội dung bài viết (Hỗ trợ HTML &amp; Heading H2, H3, Bảng):</label>
-              <span className="text-[11px] text-slate-400">Độ dài: {createForm.content.length} ký tự</span>
+              <label className="field-label">Nội dung bài viết (Hỗ trợ HTML &amp; Heading H2, H3, Bảng):</label>
+              <span className="text-xs text-slate-500 dark:text-slate-400">Độ dài: {createForm.content.length} ký tự</span>
             </div>
             <textarea
               required
@@ -1659,7 +1660,7 @@ export default function AdminBlogHub({ onNotification }) {
               value={createForm.content}
               onChange={(e) => setCreateForm(prev => ({ ...prev, content: e.target.value }))}
               placeholder="Nhập nội dung bài viết định dạng HTML hoặc Markdown..."
-              className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white font-mono leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-ink dark:text-white tabular-nums leading-relaxed focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
           </div>
 
@@ -1684,12 +1685,12 @@ export default function AdminBlogHub({ onNotification }) {
           {/* Phần 1: Viết Bài AI Tự Động So Sánh & Gắn Link Kết Hợp */}
           <form
             onSubmit={handleSmartGeneratePost}
-            className="p-6 rounded-2xl bg-gradient-to-br from-indigo-950 via-slate-900 to-emerald-950 text-white border border-indigo-500/30 shadow-xl space-y-4"
+            className="p-6 rounded-2xl bg-indigo-950 text-white border border-indigo-500/30 shadow-xl space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="spread">
               <div>
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-1.5">
-                  <span>⚡ AI Smart Blog &amp; Affiliate Writer v2.0</span>
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-2xs font-black mb-1.5">
+                  <span>AI Smart Blog &amp; Affiliate Writer v2.0</span>
                   <span>•</span>
                   <span>100% Ảnh HD Đúng Chủ Đề</span>
                 </div>
@@ -1704,18 +1705,18 @@ export default function AdminBlogHub({ onNotification }) {
 
             {/* Gợi ý nhanh */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold text-indigo-200">Mẫu chủ đề 1-click:</span>
+              <span className="text-xs font-bold text-indigo-200">Mẫu chủ đề 1-click:</span>
               {[
                 {
-                  label: '💳 Top 6 Thẻ Ngân Hàng & Thẻ Tín Dụng Hoàn Tiền',
+                  label: 'Top 6 Thẻ Ngân Hàng & Thẻ Tín Dụng Hoàn Tiền',
                   prompt: 'So sánh Top 6 thẻ ngân hàng & thẻ tín dụng hoàn tiền (Cashback) đáng mở nhất 2026 kèm bảng so sánh & gắn link kết hợp mở thẻ nhận thưởng',
                 },
                 {
-                  label: '🛍️ So Sánh Sộp Pe vs Tóp Tóp Sốp Hoàn Tiền Kép',
+                  label: 'So Sánh Sộp Pe vs Tóp Tóp Sốp Hoàn Tiền Kép',
                   prompt: 'So sánh săn sale Sộp Pe Mall và Tóp Tóp Sốp 2026: Mua sàn nào rẻ hơn, cách dán link nhận hoàn tiền kép CashZone tới 30%',
                 },
                 {
-                  label: '📈 Giá Vàng, Tỷ Giá USD & Gửi Tiết Kiệm Số Lãi Cao',
+                  label: 'Giá Vàng, Tỷ Giá USD & Gửi Tiết Kiệm Số Lãi Cao',
                   prompt: 'Phân tích giá vàng, tỷ giá USD hôm nay và so sánh các ngân hàng số (Cake, TPBank, MBBank) gửi tiết kiệm & chi tiêu hoàn tiền tốt nhất',
                 },
               ].map((preset, idx) => (
@@ -1723,7 +1724,7 @@ export default function AdminBlogHub({ onNotification }) {
                   key={idx}
                   type="button"
                   onClick={() => setAiStudioPrompt(preset.prompt)}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-white transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition cursor-pointer"
                 >
                   {preset.label}
                 </button>
@@ -1735,7 +1736,7 @@ export default function AdminBlogHub({ onNotification }) {
                 <label className="block text-xs font-bold text-indigo-200">
                   Yêu cầu chủ đề bài viết / so sánh cho Bot thực hiện:
                 </label>
-                <textarea
+                <textarea aria-label="Yêu cầu chủ đề bài viết / so sánh cho Bot thực hiện"
                   rows={3}
                   required
                   value={aiStudioPrompt}
@@ -1749,26 +1750,26 @@ export default function AdminBlogHub({ onNotification }) {
                 <label className="block text-xs font-bold text-emerald-300">
                   Gắn thêm Link Kết Hợp tùy chỉnh (Tùy chọn - Bot tự nhớ):
                 </label>
-                <textarea
+                <textarea aria-label="Gắn thêm Link Kết Hợp tùy chỉnh (Tùy chọn - Bot tự nhớ)"
                   rows={3}
                   value={aiStudioLinks}
                   onChange={(e) => setAiStudioLinks(e.target.value)}
                   placeholder={`MBBank: https://cashzone.vn/earn?partner=mbbank | Thưởng 150K\nTPBank EVO: https://cashzone.vn/earn?partner=tpbank | Hoàn 10%`}
-                  className="w-full p-3 rounded-xl bg-slate-950/70 border border-emerald-400/30 text-[11px] text-emerald-100 font-mono placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
+                  className="w-full p-3 rounded-xl bg-slate-950/70 border border-emerald-400/30 text-xs text-emerald-100 tabular-nums placeholder:text-slate-500 focus:outline-none focus:border-emerald-400"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="text-[11px] text-slate-300">
-                💡 Bạn cũng có thể nhắn trực tiếp qua <strong>Telegram Bot</strong> (<code>/vietbai &lt;chủ đề&gt;</code>) hoặc <strong>Trợ Lý Admin Ops AI</strong> ở góc phải màn hình.
+              <div className="text-xs text-slate-300">
+                Bạn cũng có thể nhắn trực tiếp qua <strong>Telegram Bot</strong> (<code>/vietbai &lt;chủ đề&gt;</code>) hoặc <strong>Trợ Lý Admin Ops AI</strong> ở góc phải màn hình.
               </div>
               <button
                 type="submit"
                 disabled={generatingSmartPost}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 disabled:opacity-50 text-white font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-600 disabled:opacity-50 text-white font-black text-xs sm:text-sm shadow-lg transition flex items-center gap-2 cursor-pointer"
               >
-                <span>{generatingSmartPost ? '⏳ Bot đang viết bài & chọn ảnh HD...' : '🚀 Cho Bot Viết Bài & Xuất Bản Ngay'}</span>
+                <span>{generatingSmartPost ? 'Bot đang viết bài & chọn ảnh HD...' : 'Cho Bot Viết Bài & Xuất Bản Ngay'}</span>
               </button>
             </div>
 
@@ -1783,10 +1784,10 @@ export default function AdminBlogHub({ onNotification }) {
                     />
                   )}
                   <div className="min-w-0">
-                    <div className="text-[10px] font-black uppercase text-emerald-300">
-                      ✅ Đã xuất bản thành công (ID #{lastGeneratedPost.id}) · Chủ đề ảnh: {lastGeneratedPost.clusterId}
+                    <div className="text-2xs font-black text-emerald-300">
+                      Đã xuất bản thành công (ID #{lastGeneratedPost.id}) · Chủ đề ảnh: {lastGeneratedPost.clusterId}
                     </div>
-                    <div className="text-xs sm:text-sm font-bold text-white truncate">
+                    <div data-cut className="text-xs sm:text-sm font-bold text-white">
                       {lastGeneratedPost.title}
                     </div>
                   </div>
@@ -1809,11 +1810,11 @@ export default function AdminBlogHub({ onNotification }) {
             <div className="p-5 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h5 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>🧠</span>
+                  <h5 className="panel-title">
+                    <span><Icon name="lightbulb" size={16} /></span>
                     <span>Bộ Nhớ Tự Học Của Bot ({botMemory.learnedRules?.length || 0} Quy Tắc)</span>
                   </h5>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Mọi kiến thức bạn dạy tại đây (hoặc qua lệnh <code>/daybot</code> trên Telegram) được Bot ghi nhớ vĩnh viễn khi viết bài.
                   </p>
                 </div>
@@ -1827,7 +1828,7 @@ export default function AdminBlogHub({ onNotification }) {
               </div>
 
               <form onSubmit={handleTeachBotRule} className="space-y-2.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                <label className="field-label">
                   + Dạy thêm quy tắc / kiến thức mới cho Bot:
                 </label>
                 <div className="flex gap-2">
@@ -1858,17 +1859,17 @@ export default function AdminBlogHub({ onNotification }) {
                       <div className="text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
                         {rule.text}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-2xs text-slate-500 dark:text-slate-400">
                         Nguồn: {rule.source || 'admin'} · {rule.learnedAt ? new Date(rule.learnedAt).toLocaleString('vi-VN') : 'Mặc định'}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDeleteMemoryRule(rule.id)}
-                      className="text-slate-400 hover:text-red-600 font-bold text-xs px-1.5 py-0.5 rounded"
+                      className="text-slate-500 dark:text-slate-400 hover:text-red-600 font-bold text-xs px-1.5 py-0.5 rounded"
                       title="Xóa quy tắc này"
                     >
-                      ✕
+                      <Icon name="x" size={18} />
                     </button>
                   </div>
                 ))}
@@ -1878,11 +1879,11 @@ export default function AdminBlogHub({ onNotification }) {
             {/* Cột phải: Kho Link Kết Hợp (Affiliate Links) tự động nhúng vào bài viết */}
             <div className="p-5 rounded-2xl bg-white dark:bg-[#111c18] border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
               <div>
-                <h5 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>🔗</span>
+                <h5 className="panel-title">
+                  <span><Icon name="link" size={16} /></span>
                   <span>Kho Link Kết Hợp Tự Động Nhúng ({Object.keys(botMemory.affiliateLinks || {}).length} Chiến Dịch)</span>
                 </h5>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Khi Bot viết bài so sánh thẻ ngân hàng hoặc sàn TMĐT, các link dưới đây sẽ tự động được gắn vào Bảng so sánh &amp; Nút đăng ký.
                 </p>
               </div>
@@ -1897,7 +1898,7 @@ export default function AdminBlogHub({ onNotification }) {
                     value={newLinkKey}
                     onChange={(e) => setNewLinkKey(e.target.value)}
                     placeholder="Mã định danh (vd: mbbank, tpbank, cake...)"
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
                   />
                   <input
                     type="text"
@@ -1912,7 +1913,7 @@ export default function AdminBlogHub({ onNotification }) {
                   value={newLinkUrl}
                   onChange={(e) => setNewLinkUrl(e.target.value)}
                   placeholder="URL Affiliate / Link kết hợp (https://...)"
-                  className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
+                  className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs tabular-nums"
                 />
                 <div className="flex gap-2">
                   <input
@@ -1945,20 +1946,20 @@ export default function AdminBlogHub({ onNotification }) {
                     className="p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/90 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-800 cursor-pointer transition flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-slate-900 dark:text-white truncate">
-                        <span className="uppercase text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 mr-1.5">
+                      <div data-cut className="font-bold text-ink">
+                        <span className="text-2xs tabular-nums px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 mr-1.5">
                           {key}
                         </span>
                         {item.name}
                       </div>
-                      <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold truncate mt-0.5">
-                        🎁 {item.reward}
+                      <div data-cut className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">
+                        {item.reward}
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono truncate">
+                      <div data-cut className="text-2xs text-slate-500 dark:text-slate-400 tabular-nums">
                         {item.url}
                       </div>
                     </div>
-                    <span className="text-[10px] font-bold text-indigo-600 shrink-0">Sửa</span>
+                    <span className="text-2xs font-bold text-indigo-600 shrink-0">Sửa</span>
                   </div>
                 ))}
               </div>
@@ -1971,7 +1972,7 @@ export default function AdminBlogHub({ onNotification }) {
       {/* MODAL CHỈNH SỬA NHANH (QUICK EDIT) */}
       {/* ========================================================================= */}
       {editModalPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="overlay">
           <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#111c18] dark:border dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h4 className="font-black text-ink dark:text-white text-base">
@@ -1980,16 +1981,16 @@ export default function AdminBlogHub({ onNotification }) {
               <button
                 type="button"
                 onClick={() => setEditModalPost(null)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-600 text-sm font-bold"
               >
-                ✕
+                <Icon name="x" size={18} />
               </button>
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tiêu đề:</label>
-                <input
+                <label className="field-label">Tiêu đề:</label>
+                <input aria-label="Tiêu đề"
                   type="text"
                   required
                   value={editModalPost.title}
@@ -2000,8 +2001,8 @@ export default function AdminBlogHub({ onNotification }) {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Chuyên mục:</label>
-                  <select
+                  <label className="field-label">Chuyên mục:</label>
+                  <select aria-label="Chuyên mục"
                     value={editModalPost.category || 'Mẹo Săn Sale'}
                     onChange={(e) => setEditModalPost({ ...editModalPost, category: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs"
@@ -2013,31 +2014,31 @@ export default function AdminBlogHub({ onNotification }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Trạng thái:</label>
-                  <select
+                  <label className="field-label">Trạng thái:</label>
+                  <select aria-label="Trạng thái"
                     value={editModalPost.published ? 1 : 0}
                     onChange={(e) => setEditModalPost({ ...editModalPost, published: Number(e.target.value) })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold"
                   >
-                    <option value={1}>🟢 Đã xuất bản lên web</option>
-                    <option value={0}>🟡 Bản nháp chờ duyệt</option>
+                    <option value={1}>Đã xuất bản lên web</option>
+                    <option value={0}>Bản nháp chờ duyệt</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ảnh bìa (Cover URL):</label>
-                <input
+                <label className="field-label">Ảnh bìa (Cover URL):</label>
+                <input aria-label="Ảnh bìa (Cover URL)"
                   type="text"
                   value={editModalPost.cover_url || ''}
                   onChange={(e) => setEditModalPost({ ...editModalPost, cover_url: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs tabular-nums"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tóm tắt ngắn:</label>
-                <input
+                <label className="field-label">Tóm tắt ngắn:</label>
+                <input aria-label="Tóm tắt ngắn"
                   type="text"
                   value={editModalPost.excerpt || ''}
                   onChange={(e) => setEditModalPost({ ...editModalPost, excerpt: e.target.value })}
@@ -2046,12 +2047,12 @@ export default function AdminBlogHub({ onNotification }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nội dung HTML:</label>
-                <textarea
+                <label className="field-label">Nội dung HTML:</label>
+                <textarea aria-label="Nội dung HTML"
                   rows={8}
                   value={editModalPost.content || ''}
                   onChange={(e) => setEditModalPost({ ...editModalPost, content: e.target.value })}
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-mono"
+                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs tabular-nums"
                 />
               </div>
 
@@ -2080,11 +2081,9 @@ export default function AdminBlogHub({ onNotification }) {
       {/* MODAL XÁC NHẬN XÓA BÀI VIẾT */}
       {/* ========================================================================= */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="overlay">
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#111c18] dark:border dark:border-slate-800 space-y-4 text-center">
-            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl font-bold">
-              ✕
-            </div>
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto text-xl font-bold"><Icon name="x" size={16} /></div>
             <div>
               <h4 className="font-black text-slate-900 dark:text-white text-base">Xác Nhận Xóa Bài Viết?</h4>
               <p className="text-xs text-slate-500 mt-1">

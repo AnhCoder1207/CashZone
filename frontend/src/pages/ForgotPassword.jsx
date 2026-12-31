@@ -1,66 +1,67 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import AuthShell, { authLink } from '../components/AuthShell';
+import { Field, Notice, Spinner } from '../components/ui';
 import { authApi } from '../lib/api';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
-  const [msg, setMsg] = useState('');
+  const [wrong, setWrong] = useState('');
+  const [sent, setSent] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
     setError('');
-    setMsg('');
-    setLoading(true);
+    setSent('');
+    const mail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(mail)) return setWrong('Nhập email bạn dùng để đăng ký.');
+    setWrong('');
+    setBusy(true);
     try {
-      const d = await authApi.forgotPassword(email);
-      setMsg(d.message || 'Đã gửi hướng dẫn nếu email tồn tại.');
+      const res = await authApi.forgotPassword(mail);
+      return setSent(res.message || 'Nếu email này có tài khoản, thư đặt lại mật khẩu đã được gửi.');
     } catch (err) {
-      setError(err.message);
+      return setError(err.message || 'Chưa gửi được thư. Bạn thử lại nhé.');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
-      <div className="card shadow-soft">
-        <h1 className="text-2xl font-extrabold">Quên mật khẩu</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Nhập email đăng ký — chúng tôi gửi link đặt lại (có hạn 1 giờ).
-        </p>
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium">Email</label>
-            <input
-              className="input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          {error && (
-            <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">
-              {error}
-            </div>
-          )}
-          {msg && (
-            <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-              {msg}
-            </div>
-          )}
-          <button className="btn-primary w-full" disabled={loading}>
-            {loading ? 'Đang gửi...' : 'Gửi link đặt lại'}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-slate-500">
-          <Link to="/login" className="font-semibold text-shopee hover:underline">
-            ← Đăng nhập
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell
+      title="Quên mật khẩu"
+      description="Nhập email đã đăng ký. Link đặt lại mật khẩu trong thư dùng được 1 giờ."
+      footer={
+        <Link to="/login" className={authLink}>
+          Quay lại đăng nhập
+        </Link>
+      }
+    >
+      <form onSubmit={submit} noValidate className="grid gap-4">
+        <Field label="Email" error={wrong}>
+          <input
+            className="input"
+            type="email"
+            autoCapitalize="none"
+            autoComplete="email"
+            value={email}
+            aria-invalid={wrong ? 'true' : undefined}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setWrong('');
+            }}
+          />
+        </Field>
+        <Notice tone="bad">{error}</Notice>
+        <Notice tone="good">{sent && `${sent} Không thấy thì xem mục thư rác.`}</Notice>
+        <button type="submit" className="btn-primary btn-tall w-full" disabled={busy}>
+          {busy && <Spinner />}
+          {busy ? 'Đang gửi' : sent ? 'Gửi lại thư' : 'Gửi thư đặt lại'}
+        </button>
+      </form>
+      <p className="mt-4 text-sm soft">Đăng ký bằng số điện thoại? Nhắn hỗ trợ để được xác minh và cấp lại.</p>
+    </AuthShell>
   );
 }

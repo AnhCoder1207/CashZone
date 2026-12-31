@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { adminApi, formatVnd } from '../lib/api';
 import Icon from './Icon';
+import { ask, askText, say } from './ui';
 
 export default function AdminReferrals() {
   const [tab, setTab] = useState('pending'); // pending, history, tree, settings
@@ -16,7 +17,7 @@ export default function AdminReferrals() {
       const res = await adminApi.referrals();
       setReferrals(res.data || []);
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     } finally {
       setLoading(false);
     }
@@ -28,7 +29,7 @@ export default function AdminReferrals() {
       const res = await adminApi.referralTree();
       setTreeList(res.data || []);
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     } finally {
       setLoading(false);
     }
@@ -52,23 +53,23 @@ export default function AdminReferrals() {
   }, [tab]);
 
   const handleApprove = async (id) => {
-    if (!confirm('Duyệt thưởng giới thiệu này?')) return;
+    if (!(await ask('Duyệt khoản thưởng giới thiệu này?', 'Duyệt', 'Chưa'))) return;
     try {
       await adminApi.approveReferral(id);
       fetchReferrals();
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     }
   };
 
   const handleReject = async (id) => {
-    const note = prompt('Lý do từ chối (Vd: Gian lận tự giới thiệu):');
+    const note = await askText('Lý do từ chối khoản thưởng này', { yes: 'Từ chối' });
     if (note === null) return;
     try {
       await adminApi.rejectReferral(id, note);
       fetchReferrals();
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     }
   };
 
@@ -77,9 +78,9 @@ export default function AdminReferrals() {
     setSavingSettings(true);
     try {
       await adminApi.updateSettings(settings);
-      alert('Đã lưu cấu hình Referral!');
+      say('Đã lưu cài đặt giới thiệu');
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     } finally {
       setSavingSettings(false);
     }
@@ -120,7 +121,7 @@ export default function AdminReferrals() {
       {(tab === 'pending' || tab === 'history') && (
         <div className="card overflow-x-auto !p-0">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/50">
+            <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:bg-slate-800/50">
               <tr>
                 <th className="px-4 py-3">Loại thưởng</th>
                 <th className="px-4 py-3">Người nhận</th>
@@ -131,7 +132,7 @@ export default function AdminReferrals() {
                 {tab === 'pending' && <th className="px-4 py-3 text-right">Thao tác</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divided">
               {(tab === 'pending' ? pendingList : historyList).map((r) => (
                 <tr key={r.id}>
                   <td className="px-4 py-3">
@@ -192,7 +193,7 @@ export default function AdminReferrals() {
       {tab === 'tree' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm soft">
               Danh sách toàn bộ thành viên đã đăng ký tài khoản qua liên kết giới thiệu (F1).
             </p>
             <span className="rounded-full bg-shopee/10 px-3 py-1 text-xs font-bold text-shopee">
@@ -202,7 +203,7 @@ export default function AdminReferrals() {
 
           <div className="card overflow-x-auto !p-0">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-800/50">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:bg-slate-800/50">
                 <tr>
                   <th className="px-4 py-3">Thành viên mới (F1)</th>
                   <th className="px-4 py-3">Người giới thiệu</th>
@@ -211,22 +212,22 @@ export default function AdminReferrals() {
                   <th className="px-4 py-3">Trạng thái thưởng</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divided">
                 {treeList.map((item) => (
                   <tr key={item.user_id}>
                     <td className="px-4 py-3">
                       <div>
-                        <span className="font-mono text-xs font-bold text-shopee">#{item.user_id}</span> - <span className="font-semibold">{item.user_name}</span>
+                        <span className="tabular-nums text-xs font-bold text-shopee">#{item.user_id}</span> - <span className="font-semibold">{item.user_name}</span>
                       </div>
                       <div className="text-xs text-slate-500">{item.user_email}</div>
-                      {item.user_phone && <div className="text-xs text-slate-400">{item.user_phone}</div>}
+                      {item.user_phone && <div className="text-xs text-slate-500 dark:text-slate-400">{item.user_phone}</div>}
                     </td>
                     <td className="px-4 py-3">
                       <div>
-                        <span className="font-mono text-xs font-bold text-sky-600">#{item.referrer_id}</span> - <span className="font-semibold text-slate-800 dark:text-slate-200">{item.referrer_name}</span>
+                        <span className="tabular-nums text-xs font-bold text-sky-600">#{item.referrer_id}</span> - <span className="font-semibold text-slate-800 dark:text-slate-200">{item.referrer_name}</span>
                       </div>
                       <div className="text-xs text-slate-500">{item.referrer_email}</div>
-                      <div className="mt-0.5 text-xs text-slate-400">Mã ref: <b className="font-mono text-shopee">{item.ref_code}</b></div>
+                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Mã ref: <b className="tabular-nums text-shopee">{item.ref_code}</b></div>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-500">
                       {item.registered_at}
@@ -235,7 +236,7 @@ export default function AdminReferrals() {
                       <div className="font-medium text-slate-700 dark:text-slate-300">
                         {item.qualified_orders} đơn hợp lệ
                       </div>
-                      <div className="text-xs text-slate-400">Tổng: {item.total_orders} đơn</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">Tổng: {item.total_orders} đơn</div>
                     </td>
                     <td className="px-4 py-3">
                       {item.qualified_orders > 0 ? (
@@ -269,7 +270,7 @@ export default function AdminReferrals() {
             <h3 className="mb-4 font-semibold text-slate-800 dark:text-slate-200">Cấu hình Thưởng Chào Mừng (Welcome Bonus)</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-slate-600">Trạng thái Chương trình</span>
+                <span className="field-label">Trạng thái Chương trình</span>
                 <select
                   value={settings.growth_f1_enabled || '1'}
                   onChange={(e) => setSettings({ ...settings, growth_f1_enabled: e.target.value })}
@@ -281,7 +282,7 @@ export default function AdminReferrals() {
               </label>
               <div />
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-slate-600">Thưởng Người giới thiệu (VNĐ)</span>
+                <span className="field-label">Thưởng Người giới thiệu (VNĐ)</span>
                 <input
                   type="number"
                   value={settings.growth_f1_referrer_bonus || '15000'}
@@ -290,7 +291,7 @@ export default function AdminReferrals() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-slate-600">Thưởng Người mới (VNĐ)</span>
+                <span className="field-label">Thưởng Người mới (VNĐ)</span>
                 <input
                   type="number"
                   value={settings.growth_f1_newuser_bonus || '10000'}
@@ -308,7 +309,7 @@ export default function AdminReferrals() {
             <h3 className="mb-4 font-semibold text-slate-800 dark:text-slate-200">Hoa hồng vĩnh viễn (Phần trăm chia sẻ)</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-slate-600">Hoa hồng F1 (vd: 0.20 = 20%)</span>
+                <span className="field-label">Hoa hồng F1 (vd: 0.20 = 20%)</span>
                 <input
                   type="number"
                   step="0.01"
@@ -318,7 +319,7 @@ export default function AdminReferrals() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-sm font-medium text-slate-600">Hoa hồng F2 (vd: 0.10 = 10%)</span>
+                <span className="field-label">Hoa hồng F2 (vd: 0.10 = 10%)</span>
                 <input
                   type="number"
                   step="0.01"

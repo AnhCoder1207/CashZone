@@ -69,6 +69,7 @@ router.post('/bind-code', requireAuth, async (req, res) => {
     code,
     command: `/lienket ${code}`,
     deepLink,
+    startLink: deepLink ? `${deepLink}?start=BIND_${code}` : null,
     instruction: deepLink
       ? `Mở ${deepLink} → gõ: /lienket ${code}`
       : `Mở bot Telegram → gõ: /lienket ${code}`,

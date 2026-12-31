@@ -251,72 +251,18 @@ export async function getShopeePromotionalCampaigns() {
   const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
   const month = vnNow.getUTCMonth() + 1;
   const doubleDayStr = `${month}.${month}`;
-  const isDec = month === 12;
-
+  // Chỉ là lối vào các trang có sẵn của sàn: không hứa mức giảm hay mức hoàn mà hệ thống không biết chắc
+  const hub = (id, title, subtitle, targetUrl) => ({ id, title, subtitle, badge: '', commissionLabel: '', targetUrl });
   const defaultHubs = [
-    {
-      id: `hub_mega_${doubleDayStr}`,
-      title: isDec
-        ? `🎂 Siêu Sale Sinh Nhật 12.12 — Voucher Xtra 50%`
-        : `🔥 Siêu Sale Sộp Pe ${doubleDayStr} — Săn Voucher Kép`,
-      subtitle: 'Tung mã toàn sàn tới 1 Triệu · Ghép hoàn tiền CashZone tới 15%',
-      badge: `HOT ${doubleDayStr}`,
-      commissionLabel: 'Hoàn tới 15%',
-      themeKey: 'flame',
-      icon: '🎉',
-      targetUrl: `https://shopee.vn/m/${month}-${month}`,
-    },
-    {
-      id: 'hub_voucher_station',
-      title: '🎟️ Trạm Mã Giảm Giá Toàn Sàn Sộp Pe',
-      subtitle: 'Lưu trước mã khung giờ 0h · 9h · 12h · 15h · 20h · 21h',
-      badge: 'LƯU MÃ NGAY',
-      commissionLabel: 'Cộng dồn hoàn tiền',
-      themeKey: 'emerald',
-      icon: '🏷️',
-      targetUrl: 'https://shopee.vn/m/ma-giam-gia',
-    },
-    {
-      id: 'hub_freeship_xtra',
-      title: '🚚 Trạm Miễn Phí Vận Chuyển — Freeship Xtra',
-      subtitle: 'Mã Freeship 0Đ mọi đơn + Trợ giá phí ship hỏa tốc toàn quốc',
-      badge: 'FREESHIP 0Đ',
-      commissionLabel: 'Áp mọi đơn hàng',
-      themeKey: 'ocean',
-      icon: '🚚',
-      targetUrl: 'https://shopee.vn/m/mien-phi-van-chuyen',
-    },
-    {
-      id: 'hub_shopee_mall',
-      title: '👑 Sộp Pe Mall Chính Hãng — Bảo Hành 100%',
-      subtitle: 'Săn deal thương hiệu lớn Apple, Unilever, L’Oréal hoa hồng Xtra cao nhất',
-      badge: 'MALL XTRA',
-      commissionLabel: 'Hoa hồng cao nhất',
-      themeKey: 'crimson',
-      icon: '👑',
-      targetUrl: 'https://shopee.vn/mall',
-    },
-    {
-      id: 'hub_flash_sale',
-      title: '⚡ Khung Giờ Săn Flash Sale — Giảm Tới 90%',
-      subtitle: 'Cập nhật deal chớp nhoáng theo khung giờ vàng · Áp hoàn tiền kép CashZone',
-      badge: 'FLASH SALE',
-      commissionLabel: 'Hoàn tiền Xtra',
-      themeKey: 'violet',
-      icon: '⚡',
-      targetUrl: 'https://shopee.vn/flash_sale',
-    },
-    {
-      id: 'hub_cheap_freeship',
-      title: '🔥 Sale Gì Cũng Rẻ — Đồng Giá Từ 1K & Freeship',
-      subtitle: 'Săn combo giá xưởng từ 1K/9K + Miễn phí vận chuyển toàn quốc',
-      badge: 'GIÁ RẺ VÔ ĐỊCH',
-      commissionLabel: 'Hoàn tiền mọi món',
-      themeKey: 'amber',
-      icon: '🛍️',
-      targetUrl: 'https://shopee.vn/m/gi-cung-re-freeship',
-    },
-  ];
+    // Ngày đôi trong tháng đã qua thì thôi nhắc tới
+    vnNow.getUTCDate() <= month + 1 &&
+      hub(`hub_mega_${doubleDayStr}`, `Đợt sale ${doubleDayStr}`, `Trang sự kiện ngày ${doubleDayStr} của Sộp Pe`, `https://shopee.vn/m/${month}-${month}`),
+    hub('hub_voucher_station', 'Kho mã toàn sàn', 'Lưu mã trước các khung 0h, 9h, 12h, 15h, 20h, 21h', 'https://shopee.vn/m/ma-giam-gia'),
+    hub('hub_freeship_xtra', 'Miễn phí vận chuyển', 'Mã giảm phí giao hàng của Sộp Pe', 'https://shopee.vn/m/mien-phi-van-chuyen'),
+    hub('hub_shopee_mall', 'Sộp Pe Mall', 'Gian hàng chính hãng của các thương hiệu', 'https://shopee.vn/mall'),
+    hub('hub_flash_sale', 'Flash sale theo giờ', 'Món giảm giá trong từng khung giờ', 'https://shopee.vn/flash_sale'),
+    hub('hub_cheap_freeship', 'Đồng giá rẻ', 'Món nhỏ từ vài nghìn đồng', 'https://shopee.vn/m/gi-cung-re-freeship'),
+  ].filter(Boolean);
 
   // Đọc thêm các chiến dịch đồng bộ trực tiếp từ Shopee Affiliate Portal (nếu Extension vừa đẩy lên)
   let syncedCampaigns = [];

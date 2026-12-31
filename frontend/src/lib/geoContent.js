@@ -1,48 +1,3 @@
-/**
- * GEO / Information Gain modules — câu trả lời “snippet-ready” (~50–150 từ)
- * Nguồn phân tích khoảng trống vs Top SERP (ShopBack, app CashBack, help Sộp Pe trả hàng,
- * affiliate seller guides): tập trung giải thích đối soát, bot 1–1 và voucher + link.
- */
-
-export const GEO_CITATION_MODULES = [
-  {
-    id: 'cashback-vs-refund',
-    h2: 'Hoàn tiền Sộp Pe cashback khác gì “trả hàng hoàn tiền” của Sộp Pe?',
-    answer:
-      'Hai khái niệm này khác nhau. “Trả hàng/hoàn tiền” trên Sộp Pe là khoản sàn hoàn lại khi bạn trả đơn. Cashback trên CashZone đến từ hoa hồng affiliate: bạn mua qua link hoàn tiền, Sộp Pe xác nhận đơn hợp lệ rồi một phần hoa hồng được cộng vào số dư có thể rút. Dịch vụ này không thay thế chính sách trả hàng của Shopee.',
-  },
-  {
-    id: 'how-percent',
-    h2: 'Hoàn tiền Sộp Pe trên CashZone được bao nhiêu?',
-    answer:
-      'Mức hoàn phụ thuộc hoa hồng thực tế của ngành hàng và tỷ lệ chia sẻ đang áp dụng. Con số hiển thị khi tạo link chỉ là ước tính. Khoản chính thức được cập nhật theo báo cáo Sộp Pe Affiliate sau đối soát, nên mỗi sản phẩm hoặc từng thời điểm có thể khác nhau.',
-  },
-  {
-    id: 'hold-why',
-    h2: 'Vì sao tiền hoàn cần thời gian đối soát?',
-    answer:
-      'Sộp Pe có thể hủy hoa hồng nếu đơn bị hủy, trả hàng hoặc không đủ điều kiện. Vì vậy tiền hoàn cần một khoảng thời gian chờ trước khi chuyển sang số dư có thể rút. Thời gian đối soát và mức rút tối thiểu được hiển thị trong tài khoản CashZone.',
-  },
-  {
-    id: 'tracking-link',
-    h2: 'Link hoàn tiền được gắn với tài khoản thế nào?',
-    answer:
-      'Mỗi link hoàn tiền có một mã theo dõi riêng gắn với tài khoản CashZone đã đăng nhập. Khi Sộp Pe gửi báo cáo, hệ thống dùng mã này để đưa đơn về đúng người. Vì vậy bạn nên tạo link mới, mở Sộp Pe từ link đó rồi thanh toán mà không chuyển qua link quảng cáo khác.',
-  },
-  {
-    id: 'voucher-combo',
-    h2: 'Có dùng mã giảm giá Sộp Pe + hoàn tiền cùng lúc được không?',
-    answer:
-      'Thường được: tạo link hoàn tiền trước, mở sản phẩm từ link đó, áp voucher hoặc freeship rồi thanh toán trong 20–30 phút. Một số chương trình đặc biệt có thể không tính affiliate. Mở link quảng cáo khác, dùng trình chặn quảng cáo hoặc đổi luồng mua giữa chừng có thể làm đơn không được ghi nhận.',
-  },
-  {
-    id: 'vs-shopback',
-    h2: 'CashZone khác các ứng dụng cashback khác thế nào?',
-    answer:
-      'CashZone hoạt động trực tiếp trên web, không bắt buộc cài ứng dụng. Bạn dán từng link sản phẩm Sộp Pe để tạo link hoàn tiền riêng, có thể dùng thêm bot Telegram hoặc Zalo, theo dõi trạng thái đơn và rút số dư qua ngân hàng hoặc MoMo khi đủ điều kiện.',
-  },
-];
-
 /** FAQ mở rộng cho schema + UI (gồm information gain) */
 export const GEO_FAQ_ITEMS = [
   {
@@ -71,7 +26,7 @@ export const GEO_FAQ_ITEMS = [
   },
   {
     q: 'Bot Telegram/Zalo dùng thế nào?',
-    a: 'Đăng nhập web, mở trang Tổng quan và tạo mã liên kết 8 số. Gửi mã đó cho bot Telegram hoặc Zalo để bot dùng chung tài khoản CashZone.',
+    a: 'Đăng nhập web, mở Hồ sơ rồi bấm Nối để tạo mã liên kết 8 số. Gửi mã đó cho bot Telegram hoặc Zalo để bot dùng chung tài khoản CashZone.',
   },
   {
     q: 'Rút tiền cashback về đâu?',

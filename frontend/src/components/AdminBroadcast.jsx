@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { adminApi } from '../lib/api';
-
-const Send = ({ className = 'w-5 h-5' }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-);
+import Icon from './Icon';
+import { ask } from './ui';
 
 export default function AdminBroadcast() {
   const [form, setForm] = useState({ title: '', message: '', url: '' });
@@ -12,7 +10,7 @@ export default function AdminBroadcast() {
 
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!confirm('Hành động này sẽ gửi thông báo đến TẤT CẢ người dùng. Tiếp tục?')) return;
+    if (!(await ask('Gửi thông báo này tới tất cả thành viên?', 'Gửi', 'Chưa'))) return;
     
     setSubmitting(true);
     try {
@@ -30,7 +28,7 @@ export default function AdminBroadcast() {
     <div className="card max-w-2xl">
       <div className="mb-6">
         <h3 className="text-lg font-bold flex items-center gap-2 mb-2">
-          <Send className="text-brand-600" /> Phát thông báo toàn hệ thống (Broadcast)
+          <Icon name="send" size={20} className="shrink-0 leaf" /> Gửi thông báo cho mọi thành viên
         </h3>
         <p className="text-sm text-slate-500">
           Gửi thông báo đẩy vào biểu tượng chuông (Notifications) của tất cả người dùng.
@@ -40,8 +38,8 @@ export default function AdminBroadcast() {
 
       <form onSubmit={handleSend} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium mb-1">Tiêu đề thông báo *</label>
-          <input 
+          <label className="field-label">Tiêu đề thông báo *</label>
+          <input aria-label="Tiêu đề thông báo" 
             required
             type="text" 
             className="input" 
@@ -52,8 +50,8 @@ export default function AdminBroadcast() {
         </div>
         
         <div>
-          <label className="block text-sm font-medium mb-1">Nội dung chi tiết *</label>
-          <textarea 
+          <label className="field-label">Nội dung chi tiết *</label>
+          <textarea aria-label="Nội dung chi tiết" 
             required
             className="input min-h-[100px]" 
             placeholder="Nội dung sẽ hiển thị khi người dùng mở thông báo..."
@@ -63,8 +61,8 @@ export default function AdminBroadcast() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Đường dẫn đính kèm (URL)</label>
-          <input 
+          <label className="field-label">Đường dẫn đính kèm (URL)</label>
+          <input aria-label="Đường dẫn đính kèm (URL)" 
             type="text" 
             className="input" 
             placeholder="https://... (Không bắt buộc)"

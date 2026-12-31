@@ -78,11 +78,11 @@ export function verifyMathCaptcha(token, answer) {
     return { ok: false, error: 'Captcha không hợp lệ' };
   }
   if (Date.now() > exp) {
-    return { ok: false, error: 'Captcha hết hạn. Bấm làm mới.' };
+    return { ok: false, error: 'Phép tính đã hết hạn. Bấm Đổi câu khác.' };
   }
   const ans = Number(String(answer ?? '').trim());
   if (!Number.isFinite(ans) || ans !== a + b) {
-    return { ok: false, error: 'Sai kết quả captcha' };
+    return { ok: false, error: 'Kết quả phép tính chưa đúng' };
   }
   return { ok: true };
 }

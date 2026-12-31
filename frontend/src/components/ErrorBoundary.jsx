@@ -62,42 +62,30 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-brand-50 dark:bg-brand-950/40 text-brand-600 flex items-center justify-center mb-4 text-2xl font-bold">
-            🔄
-          </div>
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white">
-            Hệ Thống Đã Tự Động Ghi Nhận &amp; Báo Cáo Lỗi!
-          </h2>
-          <p className="mt-2 text-sm text-slate-500 max-w-md leading-relaxed">
-            Chi tiết kỹ thuật đã được gửi tự động về Telegram Admin &amp; hàng đợi AI Fix. Vui lòng bấm nút bên dưới để tải lại phiên bản mới nhất.
-          </p>
-
-          {this.state.errorDetails && (
-            <div className="mt-3 p-3 text-left font-mono text-[11px] bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 rounded-xl border border-rose-200 dark:border-rose-800 max-w-xl overflow-x-auto max-h-40">
-              {this.state.errorDetails}
-            </div>
-          )}
-
+        <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-4 text-center">
+          <h1 className="text-2xl font-bold">Trang này gặp lỗi</h1>
+          <p className="mt-2 soft">Lỗi đã được báo cho người quản trị. Bạn tải lại trang để dùng tiếp, ví và đơn hàng không bị ảnh hưởng.</p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
+              type="button"
+              className="btn-primary"
               onClick={() => {
                 sessionStorage.removeItem('last_chunk_reload_time');
-                this.setState({ hasError: false, errorDetails: '' });
-                window.location.href = window.location.pathname + '?v=' + Date.now();
+                window.location.href = `${window.location.pathname}?v=${Date.now()}`;
               }}
-              className="rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-95 px-6 py-3 text-sm font-black text-white shadow-lg transition-all cursor-pointer"
             >
-              Tải lại trang ngay ⚡
+              Tải lại trang
             </button>
-
-            <button
-              onClick={this.handleCopyAiPrompt}
-              className="rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-5 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 shadow-sm transition-all cursor-pointer"
-            >
-              {this.state.copied ? '✅ Đã Copy Prompt cho AI!' : '📋 Copy Lỗi Gửi AI Fix'}
+            <button type="button" className="btn-secondary" onClick={this.handleCopyAiPrompt}>
+              {this.state.copied ? 'Đã chép' : 'Chép chi tiết lỗi'}
             </button>
           </div>
+          {this.state.errorDetails && (
+            <details className="mt-6 w-full text-left">
+              <summary className="cursor-pointer text-center text-sm">Xem chi tiết lỗi</summary>
+              <pre className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800">{this.state.errorDetails}</pre>
+            </details>
+          )}
         </div>
       );
     }

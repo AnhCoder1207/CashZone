@@ -60,7 +60,7 @@ export function buildShopeeAnRedir({ originLink, affiliateId, subId }) {
   const id = String(affiliateId || '').trim();
   if (!id) {
     throw new Error(
-      'Chưa cấu hình SHOPEE_AFFILIATE_ID (Admin → Cấu hình hoặc file .env)'
+      'Sàn này chưa bật hoàn tiền vì còn thiếu mã đối tác trong Admin, mục Cài đặt. Bạn nhắn hỗ trợ giúp nhé.'
     );
   }
   if (!originLink) throw new Error('Thiếu origin_link sản phẩm');

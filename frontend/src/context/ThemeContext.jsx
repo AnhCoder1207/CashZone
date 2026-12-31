@@ -5,36 +5,36 @@ const ThemeContext = createContext(null);
 
 export const THEMES = [
   {
-    id: 'noel',
-    name: '🎄 Giáng Sinh Mùa Đông',
-    tag: 'Noel 2026',
-    primary: '#DC2626',
-    bg: '#fcfaf7',
-    desc: 'Không khí lễ hội Giáng Sinh ấm áp, tuyết rơi & săn quà mùa đông',
-  },
-  {
     id: 'emerald',
-    name: 'Xanh Lục',
-    tag: 'Emerald',
-    primary: '#10B981',
-    bg: '#f6f8f4',
-    desc: 'Bản sắc CashZone thanh lịch & uy tín',
+    name: 'Xanh lá CashZone',
+    tag: 'Mặc định',
+    primary: '#067F55',
+    bg: '#ffffff',
+    desc: 'Màu của logo',
   },
   {
     id: 'sapphire',
-    name: 'Xanh Lam',
-    tag: 'Sapphire',
-    primary: '#2563EB',
-    bg: '#f4f7fb',
-    desc: 'Hiện đại, công nghệ sắc nét & tin cậy',
+    name: 'Xanh dương',
+    tag: '',
+    primary: '#2258BE',
+    bg: '#ffffff',
+    desc: 'Mát và điềm tĩnh',
   },
   {
     id: 'sunset',
-    name: 'Cam Săn Deal',
-    tag: 'Orange',
-    primary: '#EA580C',
-    bg: '#fff9f5',
-    desc: 'Năng động, rực rỡ, đậm chất mua sắm',
+    name: 'Cam',
+    tag: '',
+    primary: '#B84B09',
+    bg: '#ffffff',
+    desc: 'Ấm và nổi bật',
+  },
+  {
+    id: 'noel',
+    name: 'Giáng sinh',
+    tag: 'Mùa lễ',
+    primary: '#C42E28',
+    bg: '#ffffff',
+    desc: 'Màu CashZone, thêm tuyết rơi',
   },
 ];
 
@@ -42,8 +42,8 @@ const VALID_IDS = THEMES.map((t) => t.id);
 
 export function ThemeProvider({ children }) {
   const [themeMode, setThemeMode] = useState(() => {
-    const saved = localStorage.getItem('theme_mode_noel_v1');
-    return VALID_IDS.includes(saved) ? saved : 'noel';
+    const saved = localStorage.getItem('theme_mode_v2');
+    return VALID_IDS.includes(saved) ? saved : 'emerald';
   });
 
   const [isDark, setIsDark] = useState(() => {
@@ -72,7 +72,7 @@ export function ThemeProvider({ children }) {
         } else if (rawAdminTheme === '#2563eb') {
           serverTheme = 'sapphire';
         } else if (rawAdminTheme === '#ea580c' || rawAdminTheme === '#ee4d2d') {
-          serverTheme = 'noel';
+          serverTheme = 'sunset';
         }
 
         if (serverTheme) {
@@ -115,7 +115,7 @@ export function ThemeProvider({ children }) {
       root.classList.remove('dark');
     }
 
-    localStorage.setItem('theme_mode_noel_v1', themeMode);
+    localStorage.setItem('theme_mode_v2', themeMode);
     localStorage.setItem('theme_mode', themeMode);
     localStorage.setItem('theme_dark', isDark ? 'true' : 'false');
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
@@ -170,7 +170,7 @@ export function useTheme() {
     return {
       dark: false,
       isDark: false,
-      themeMode: 'noel',
+      themeMode: 'emerald',
       changeTheme: () => {},
       toggleDark: () => {},
       toggle: () => {},

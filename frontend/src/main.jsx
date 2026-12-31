@@ -1,3 +1,4 @@
+import './lib/safeStorage';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -5,6 +6,9 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { initSentry } from './sentry';
 import App from './App';
+import './kit/kit.css';
+import './kit/kit.js';
+import './kit/reactDates.js';
 import './index.css';
 
 initSentry();

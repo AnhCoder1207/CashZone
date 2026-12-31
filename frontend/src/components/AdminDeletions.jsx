@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Icon from './Icon';
 import StatusPill from './StatusPill';
 import { apiFetch } from '../lib/api';
+import { ask, askText } from './ui';
 
 export default function AdminDeletions() {
   const [items, setItems] = useState([]);
@@ -26,7 +27,7 @@ export default function AdminDeletions() {
   }, []);
 
   async function handleApprove(id, identifier) {
-    if (!window.confirm(`XÁC NHẬN PHÊ DUYỆT XÓA: Bạn có chắc chắn muốn duyệt xóa vĩnh viễn và ẩn danh dữ liệu của tài khoản "${identifier}"? Hành động này không thể hoàn tác.`)) {
+    if (!(await ask(`Xóa hẳn tài khoản ${identifier}? Dữ liệu sẽ được ẩn danh và không khôi phục lại được.`, 'Xóa tài khoản', 'Giữ lại'))) {
       return;
     }
     setProcessingId(id);
@@ -43,7 +44,7 @@ export default function AdminDeletions() {
   }
 
   async function handleReject(id) {
-    const reason = window.prompt('Nhập lý do từ chối yêu cầu xóa tài khoản:');
+    const reason = await askText('Lý do từ chối yêu cầu xóa tài khoản', { yes: 'Từ chối yêu cầu' });
     if (reason === null) return;
 
     setProcessingId(id);
@@ -66,19 +67,19 @@ export default function AdminDeletions() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-6 shadow-sm dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-6 shadow-sm dark:bg-slate-900 border hair">
         <div>
           <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
             <Icon name="shield" size={24} className="text-rose-500" />
             Quản Lý Yêu Cầu Xóa Tài Khoản (Store Compliance)
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs soft mt-1">
             Quy trình phê duyệt xóa dữ liệu cá nhân theo tiêu chuẩn tuân thủ của Apple App Store & Google Play Store
           </p>
         </div>
         <div className="flex items-center gap-3">
           <span className="rounded-full bg-rose-50 px-3.5 py-1.5 text-xs font-black text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900">
-            🔥 {pendingCount} yêu cầu chờ duyệt
+            {pendingCount} yêu cầu chờ duyệt
           </span>
           <button
             type="button"
@@ -98,15 +99,15 @@ export default function AdminDeletions() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {loading ? (
-          <div className="p-12 text-center text-sm text-slate-400">Đang tải danh sách yêu cầu...</div>
+          <div className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">Đang tải danh sách yêu cầu...</div>
         ) : items.length === 0 ? (
-          <div className="p-12 text-center text-sm text-slate-400">
+          <div className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">
             Chưa có yêu cầu xóa tài khoản nào.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-black uppercase text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-black text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Mã Đơn</th>
                   <th className="px-4 py-3">Email / SĐT Target</th>
@@ -117,30 +118,30 @@ export default function AdminDeletions() {
                   <th className="px-4 py-3 text-right">Thao Tác Duyệt</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divided">
                 {items.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                    <td className="px-4 py-3 font-mono font-bold">#{item.id}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-rose-600 dark:text-rose-400">
+                    <td className="px-4 py-3 tabular-nums font-bold">#{item.id}</td>
+                    <td className="px-4 py-3 tabular-nums font-bold text-rose-600 dark:text-rose-400">
                       {item.target_identifier}
                     </td>
                     <td className="px-4 py-3">
                       {item.user_name ? (
                         <div>
-                          <div className="font-bold text-slate-900 dark:text-white">{item.user_name}</div>
-                          <div className="text-[10px] text-slate-400">ID: #{item.user_id}</div>
+                          <div className="font-bold text-ink">{item.user_name}</div>
+                          <div className="text-2xs text-slate-500 dark:text-slate-400">ID: #{item.user_id}</div>
                         </div>
                       ) : (
-                        <span className="text-slate-400 italic">Vô danh / Không khớp</span>
+                        <span className="text-slate-500 dark:text-slate-400 italic">Vô danh / Không khớp</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 max-w-xs truncate text-slate-600 dark:text-slate-300">
-                      {item.reason || <span className="text-slate-400">Không có lý do</span>}
+                    <td data-cut className="px-4 py-3 max-w-xs soft">
+                      {item.reason || <span className="text-slate-500 dark:text-slate-400">Không có lý do</span>}
                     </td>
                     <td className="px-4 py-3">
                       <StatusPill status={item.status} />
                     </td>
-                    <td className="px-4 py-3 text-[11px] text-slate-400 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {new Date(item.created_at).toLocaleString('vi-VN')}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -152,7 +153,7 @@ export default function AdminDeletions() {
                             onClick={() => handleApprove(item.id, item.target_identifier)}
                             className="rounded-lg bg-rose-600 px-3 py-1.5 font-bold text-white hover:bg-rose-700 disabled:opacity-50 transition"
                           >
-                            {processingId === item.id ? 'Đang duyệt...' : '✓ Phê Duyệt Xóa'}
+                            {processingId === item.id ? 'Đang duyệt...' : 'Phê Duyệt Xóa'}
                           </button>
                           <button
                             type="button"
@@ -160,11 +161,11 @@ export default function AdminDeletions() {
                             onClick={() => handleReject(item.id)}
                             className="rounded-lg bg-slate-200 px-3 py-1.5 font-bold text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition"
                           >
-                            ✕ Từ Chối
+                            Từ Chối
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-400 font-semibold">Đã xử lý</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Đã xử lý</span>
                       )}
                     </td>
                   </tr>

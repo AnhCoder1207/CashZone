@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { adminApi } from '../lib/api';
 import Icon from './Icon';
+import { ask, say } from './ui';
 
 export default function AdminBanners() {
   const [banners, setBanners] = useState([]);
@@ -41,19 +42,19 @@ export default function AdminBanners() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Bạn có chắc chắn muốn xoá banner quảng cáo này?')) return;
+    if (!(await ask('Xóa banner này?', 'Xóa', 'Giữ lại'))) return;
     try {
       await adminApi.deleteBanner(id);
       fetchBanners();
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Form Thêm Banner ProMax */}
-      <div className="card border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
+      <div className="card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
           <div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
@@ -67,17 +68,17 @@ export default function AdminBanners() {
             </p>
           </div>
           <span className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 font-extrabold text-xs shrink-0">
-            🖼️ {banners.length} Banner
+            {banners.length} Banner
           </span>
         </div>
 
         <form onSubmit={handleAdd} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="field-label">
                 Đường Dẫn Ảnh Banner (Image URL) *
               </label>
-              <input
+              <input aria-label="Đường Dẫn Ảnh Banner (Image URL)"
                 required
                 type="text"
                 className="input text-sm font-medium"
@@ -88,10 +89,10 @@ export default function AdminBanners() {
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="field-label">
                 Đích Đến Khi Người Dùng Bấm Vào (Target URL)
               </label>
-              <input
+              <input aria-label="Đích Đến Khi Người Dùng Bấm Vào (Target URL)"
                 type="text"
                 className="input text-sm font-medium"
                 placeholder="https://cashzone.vn/vouchers (Không bắt buộc)"
@@ -103,14 +104,14 @@ export default function AdminBanners() {
 
           {/* Live Preview Ảnh Banner */}
           {form.image_url && (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 space-y-2">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                🔍 Xem trước ảnh Banner Live:
+            <div className="rounded-2xl border hair bg-slate-50 dark:bg-slate-950 p-3 space-y-2">
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                Xem trước ảnh Banner Live:
               </div>
               <img
                 src={form.image_url}
                 alt="Banner Live Preview"
-                className="h-32 w-full rounded-xl object-cover border border-slate-200 dark:border-slate-800 shadow-sm"
+                className="h-32 w-full rounded-xl object-cover border hair shadow-sm"
                 onError={(e) => {
                   e.target.onerror = null;
                   e.target.src = 'https://placehold.co/800x300?text=L%E1%BB%97i+Link+%E1%BA%A2nh';
@@ -128,7 +129,7 @@ export default function AdminBanners() {
                 onChange={(e) => setForm({ ...form, active: e.target.checked ? 1 : 0 })}
               />
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {form.active === 1 ? '🟢 Hiển thị Banner này trên Trang chủ' : '⚪ Tạm ẩn Banner'}
+                {form.active === 1 ? 'Hiển thị Banner này trên Trang chủ' : 'Tạm ẩn Banner'}
               </span>
             </label>
 
@@ -137,7 +138,7 @@ export default function AdminBanners() {
               disabled={submitting}
               className="btn-primary !py-2.5 !px-6 text-sm font-bold shadow-md"
             >
-              {submitting ? '⏳ Đang đăng tải...' : '➕ Đăng Banner Mới'}
+              {submitting ? 'Đang đăng tải...' : 'Đăng Banner Mới'}
             </button>
           </div>
 
@@ -156,17 +157,17 @@ export default function AdminBanners() {
       </div>
 
       {/* Grid Danh Sách Banner Showcase */}
-      <div className="card border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
-        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+      <div className="card space-y-4">
+        <h3 className="panel-title">
           <span>Danh Sách Banner Đang Hoạt Động</span>
         </h3>
 
         {loading ? (
-          <div className="py-12 text-center text-slate-400 font-semibold">
-            ⏳ Đang tải danh sách banner...
+          <div className="py-12 text-center text-slate-500 dark:text-slate-400 font-semibold">
+            Đang tải danh sách banner...
           </div>
         ) : banners.length === 0 ? (
-          <div className="py-12 text-center text-slate-400">
+          <div className="py-12 text-center text-slate-500 dark:text-slate-400">
             Chưa có banner quảng cáo nào được tải lên.
           </div>
         ) : (
@@ -174,7 +175,7 @@ export default function AdminBanners() {
             {banners.map((b) => (
               <div
                 key={b.id}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/40 p-3 transition-all hover:shadow-md"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/40 p-3 transition-colors hover:shadow-md"
               >
                 <div className="space-y-3">
                   {/* Container Ảnh Banner */}
@@ -182,7 +183,7 @@ export default function AdminBanners() {
                     <img
                       src={b.image_url}
                       alt="Banner"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-300"
                       onError={(e) => {
                         e.target.onerror = null;
                         e.target.src = 'https://placehold.co/800x350?text=Banner';
@@ -190,13 +191,13 @@ export default function AdminBanners() {
                     />
                     <div className="absolute top-2 left-2">
                       <span
-                        className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                        className={`inline-block px-2.5 py-1 rounded-full text-2xs font-black   ${
                           b.active
                             ? 'bg-emerald-500 text-white shadow-sm'
-                            : 'bg-slate-900/80 text-slate-300 backdrop-blur-sm'
+                            : 'bg-slate-900/80 text-slate-300 '
                         }`}
                       >
-                        {b.active ? '🟢 Đang chạy' : '⚪ Đã ẩn'}
+                        {b.active ? 'Đang chạy' : 'Đã ẩn'}
                       </span>
                     </div>
                   </div>
@@ -207,13 +208,13 @@ export default function AdminBanners() {
                       href={b.target_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="block text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline truncate"
+                      data-cut className="block text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline"
                       title={b.target_url}
                     >
-                      🔗 {b.target_url}
+                      {b.target_url}
                     </a>
                   ) : (
-                    <span className="block text-xs text-slate-400 italic">
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 italic">
                       Không gắn đường dẫn bấm
                     </span>
                   )}
@@ -221,13 +222,13 @@ export default function AdminBanners() {
 
                 {/* Thao Tác Xóa */}
                 <div className="mt-4 flex items-center justify-between border-t border-slate-200/60 dark:border-slate-700/60 pt-3">
-                  <span className="text-[11px] font-mono text-slate-400">ID: #{b.id}</span>
+                  <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">ID: #{b.id}</span>
                   <button
                     type="button"
                     onClick={() => handleDelete(b.id)}
                     className="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/30 dark:hover:bg-rose-900/40 text-xs font-extrabold transition"
                   >
-                    🗑️ Xóa Banner
+                    Xóa Banner
                   </button>
                 </div>
               </div>

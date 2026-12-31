@@ -104,6 +104,55 @@ test('từ chối sau approved hoàn lại tiền đúng một lần', async () 
   assert.equal(Number(user.balance), 100000);
 });
 
+const TEST_BANK = { bankName: 'Test Bank', bankAccount: '123456789', bankHolder: 'TEST USER' };
+
+test('khách tự hủy lệnh đang chờ: tiền về ví đúng một lần', async () => {
+  const userId = await createUser(100000);
+  const id = await wallet.requestWithdraw(userId, 50000, 'bank', TEST_BANK);
+  const results = await Promise.allSettled([
+    wallet.cancelWithdrawByUser(id, userId),
+    wallet.cancelWithdrawByUser(id, userId),
+  ]);
+  assert.equal(results.filter((item) => item.status === 'fulfilled').length, 1);
+  await assert.rejects(wallet.processWithdrawRequest(id, 'rejected', 'từ chối lần nữa'));
+  await assert.rejects(wallet.processWithdrawRequest(id, 'paid', 'chuyển nhầm'));
+  await assert.rejects(wallet.lockWithdrawForPayout(id));
+
+  const user = await db.one('SELECT balance FROM users WHERE id = ?', [userId]);
+  assert.equal(Number(user.balance), 100000);
+  const request = await db.one('SELECT status FROM withdraw_requests WHERE id = ?', [id]);
+  assert.equal(request.status, 'cancelled');
+});
+
+test('không hủy được lệnh của người khác, lệnh đã giữ để chuyển, hoặc lệnh quá hạn', async () => {
+  const owner = await createUser(200000);
+  const stranger = await createUser(0);
+  const locked = await wallet.requestWithdraw(owner, 50000, 'bank', TEST_BANK);
+  await assert.rejects(wallet.cancelWithdrawByUser(locked, stranger));
+  await wallet.lockWithdrawForPayout(locked);
+  await assert.rejects(wallet.cancelWithdrawByUser(locked, owner));
+
+  const late = await wallet.requestWithdraw(owner, 50000, 'bank', TEST_BANK);
+  await db.run("UPDATE withdraw_requests SET created_at = '2020-01-01 00:00:00' WHERE id = ?", [late]);
+  await assert.rejects(wallet.cancelWithdrawByUser(late, owner));
+
+  const user = await db.one('SELECT balance FROM users WHERE id = ?', [owner]);
+  assert.equal(Number(user.balance), 100000);
+  await wallet.processWithdrawRequest(locked, 'paid', 'đã chuyển');
+});
+
+test('khách hủy và Admin giữ lệnh cùng lúc: chỉ một bên thắng', async () => {
+  const userId = await createUser(100000);
+  const id = await wallet.requestWithdraw(userId, 50000, 'bank', TEST_BANK);
+  const [cancelled, held] = await Promise.allSettled([
+    wallet.cancelWithdrawByUser(id, userId),
+    wallet.lockWithdrawForPayout(id),
+  ]);
+  assert.notEqual(cancelled.status, held.status);
+  const user = await db.one('SELECT balance FROM users WHERE id = ?', [userId]);
+  assert.equal(Number(user.balance), cancelled.status === 'fulfilled' ? 100000 : 50000);
+});
+
 test('hai lệnh gửi cùng campaign chỉ một lệnh được quyền chạy', async () => {
   await createUser(0);
   const campaign = await marketing.createCampaign({

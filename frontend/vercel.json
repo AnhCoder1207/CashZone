@@ -1,10 +1,10 @@
 {
   "redirects": [
-    { "source": "/r/:path*", "destination": "https://api.cashzone.vn/r/:path*", "permanent": false },
-    { "source": "/api/:path*", "destination": "https://api.cashzone.vn/api/:path*", "permanent": false }
+    { "source": "/r/:path*", "destination": "https://cashzone.onrender.com/r/:path*", "permanent": false },
+    { "source": "/api/:path*", "destination": "https://cashzone.onrender.com/api/:path*", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "https://api.cashzone.vn/sitemap.xml" },
+    { "source": "/sitemap.xml", "destination": "https://cashzone.onrender.com/sitemap.xml" },
     {
       "source": "/((?!assets/).*)",
       "destination": "/index.html"

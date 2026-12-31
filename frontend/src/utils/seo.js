@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
+import { DEFAULT_SEO } from '../lib/seo';
 
-const DEFAULT_TITLE = 'CashZone.vn | Hoàn Tiền Sộp Pe & Tóp Tóp Sốp Đến 25.8% - Rút Tiền Thật Về Bank/MoMo';
-const DEFAULT_DESCRIPTION = 'CashZone.vn là nền tảng hoàn tiền mua sắm hàng đầu Việt Nam. Tự động nhận hoàn tiền Sộp Pe, Tóp Tóp Sốp, Highlands Coffee đến 25.8%. Rút tiền về Ngân hàng hoặc MoMo dễ dàng, miễn phí 100%.';
+const DEFAULT_TITLE = DEFAULT_SEO.title;
+const DEFAULT_DESCRIPTION = DEFAULT_SEO.description;
 const DEFAULT_IMAGE = 'https://cashzone.vn/social-cover.jpg';
 const SITE_URL = 'https://cashzone.vn';
 

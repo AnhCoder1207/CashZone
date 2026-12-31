@@ -10,14 +10,13 @@ import Layout from './components/Layout';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import AppWelcomeGate, { isRunningInAppMode } from './components/AppWelcomeGate';
+import { isRunningInAppMode } from './lib/appMode';
 import SeoHead from './components/SeoHead';
 import FloatingSupport from './components/FloatingSupport';
-import MobileBottomNav from './components/MobileBottomNav';
-import PwaInstall from './components/PwaInstall';
 import OnboardingModal from './components/OnboardingModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
+import { Empty, Spinner } from './components/ui';
 import { initAttributionTracking } from './utils/attributionTracker';
 
 function lazyWithRetry(importFn) {
@@ -53,18 +52,11 @@ function lazyWithRetry(importFn) {
       return {
         default: function ChunkFallbackView() {
           return (
-            <div className="py-16 px-4 text-center">
-              <p className="text-sm text-slate-500 mb-3">
-                Kết nối mạng không ổn định hoặc trang vừa có bản cập nhật mới.
-              </p>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
-              >
-                Tải lại trang ngay
+            <Empty icon="refresh" title="Chưa mở được trang này" text="Mạng chập chờn hoặc trang vừa có bản mới. Tải lại là được.">
+              <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
+                Tải lại trang
               </button>
-            </div>
+            </Empty>
           );
         },
       };
@@ -90,7 +82,6 @@ const Membership = lazyWithRetry(() => import('./pages/Membership'));
 const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'));
 const Links = lazyWithRetry(() => import('./pages/Links'));
 const Orders = lazyWithRetry(() => import('./pages/Orders'));
-const Wallet = lazyWithRetry(() => import('./pages/Wallet'));
 const Referrals = lazyWithRetry(() => import('./pages/Referrals'));
 const Withdraw = lazyWithRetry(() => import('./pages/Withdraw'));
 const Claim = lazyWithRetry(() => import('./pages/Claim'));
@@ -107,12 +98,13 @@ const SavedProducts = lazyWithRetry(() => import('./pages/SavedProducts'));
 
 function Private({ children }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading && !user) {
     return (
-      <div className="py-20 text-center text-slate-400">Đang tải phiên đăng nhập...</div>
+      <PageLoader />
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }
 
@@ -144,7 +136,7 @@ export default function App() {
                 )
                 .catch(() => {});
             }
-            toast.success(`Đã tự động cập nhật lên phiên bản v${data.version} mới nhất!`, { icon: '🚀', duration: 4000 });
+            toast.success(`CashZone đã cập nhật lên bản ${data.version}`);
           } else if (!prevVer) {
             localStorage.setItem('cz_app_ota_version', data.version);
           }
@@ -402,11 +394,8 @@ export default function App() {
       <>
         <SeoHead />
         <ErrorBoundary>
-          <AppWelcomeGate
-            initialStep="welcome"
-            initialMode={location.pathname === '/register' ? 'register' : 'login'}
-          />
-          <Toaster position="top-center" />
+          {location.pathname === '/register' ? <Register /> : <Login from={location.pathname + location.search} />}
+          <Toaster position="top-center" toastOptions={{ className: 'toast' }} />
         </ErrorBoundary>
       </>
     );
@@ -422,14 +411,14 @@ export default function App() {
             <Route index element={user ? <Navigate to="/dashboard" replace /> : <Home />} />
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
-            <Route path="verify-email" element={<LazyPage label="Đang xác thực email..."><VerifyEmail /></LazyPage>} />
-            <Route path="auth/callback" element={<LazyPage label="Đang xử lý đăng nhập..."><AuthCallback /></LazyPage>} />
-            <Route path="forgot-password" element={<LazyPage label="Đang mở trang khôi phục..."><ForgotPassword /></LazyPage>} />
-            <Route path="reset-password" element={<LazyPage label="Đang mở đặt lại mật khẩu..."><ResetPassword /></LazyPage>} />
+            <Route path="verify-email" element={<LazyPage><VerifyEmail /></LazyPage>} />
+            <Route path="auth/callback" element={<LazyPage><AuthCallback /></LazyPage>} />
+            <Route path="forgot-password" element={<LazyPage><ForgotPassword /></LazyPage>} />
+            <Route path="reset-password" element={<LazyPage><ResetPassword /></LazyPage>} />
             <Route
               path="guide"
               element={
-                <LazyPage label="Đang mở hướng dẫn...">
+                <LazyPage>
                   <Guide />
                 </LazyPage>
               }
@@ -437,7 +426,7 @@ export default function App() {
             <Route
               path="vouchers"
               element={
-                <LazyPage label="Đang tải voucher...">
+                <LazyPage>
                   <Vouchers />
                 </LazyPage>
               }
@@ -445,7 +434,7 @@ export default function App() {
             <Route
               path="highlands"
               element={
-                <LazyPage label="Đang nạp kho voucher Highlands...">
+                <LazyPage>
                   <HighlandsVouchers />
                 </LazyPage>
               }
@@ -453,17 +442,17 @@ export default function App() {
             <Route
               path="highlands-vouchers"
               element={
-                <LazyPage label="Đang nạp kho voucher Highlands...">
+                <LazyPage>
                   <HighlandsVouchers />
                 </LazyPage>
               }
             />
-            <Route path="deals" element={<LazyPage label="Đang tải Flash Sale & Deals..."><Deals /></LazyPage>} />
-            <Route path="membership" element={<LazyPage label="Đang tải quyền lợi thành viên..."><Membership /></LazyPage>} />
+            <Route path="deals" element={<LazyPage><Deals /></LazyPage>} />
+            <Route path="membership" element={<LazyPage><Membership /></LazyPage>} />
             <Route
               path="rewards"
               element={
-                <LazyPage label="Đang tải trang điểm danh nhận quà...">
+                <LazyPage>
                   <Rewards />
                 </LazyPage>
               }
@@ -471,7 +460,7 @@ export default function App() {
             <Route
               path="diem-danh"
               element={
-                <LazyPage label="Đang tải trang điểm danh nhận quà...">
+                <LazyPage>
                   <Rewards />
                 </LazyPage>
               }
@@ -479,7 +468,7 @@ export default function App() {
             <Route
               path="checkin"
               element={
-                <LazyPage label="Đang tải trang điểm danh nhận quà...">
+                <LazyPage>
                   <Rewards />
                 </LazyPage>
               }
@@ -487,7 +476,7 @@ export default function App() {
             <Route
               path="missions"
               element={
-                <LazyPage label="Đang tải trung tâm nhiệm vụ...">
+                <LazyPage>
                   <Missions />
                 </LazyPage>
               }
@@ -495,7 +484,7 @@ export default function App() {
             <Route
               path="earn"
               element={
-                <LazyPage label="Đang tải trung tâm chiến dịch & tải app...">
+                <LazyPage>
                   <EarnCampaigns />
                 </LazyPage>
               }
@@ -503,7 +492,7 @@ export default function App() {
             <Route
               path="campaigns"
               element={
-                <LazyPage label="Đang tải trung tâm chiến dịch & tải app...">
+                <LazyPage>
                   <EarnCampaigns />
                 </LazyPage>
               }
@@ -511,7 +500,7 @@ export default function App() {
             <Route
               path="app"
               element={
-                <LazyPage label="Đang tải trang cài đặt ứng dụng CashZone...">
+                <LazyPage>
                   <EarnCampaigns />
                 </LazyPage>
               }
@@ -519,23 +508,23 @@ export default function App() {
             <Route
               path="tai-app"
               element={
-                <LazyPage label="Đang tải trang cài đặt ứng dụng CashZone...">
+                <LazyPage>
                   <EarnCampaigns />
                 </LazyPage>
               }
             />
-            <Route path="terms" element={<LazyPage label="Đang tải điều khoản..."><Terms /></LazyPage>} />
-            <Route path="privacy" element={<LazyPage label="Đang tải chính sách..."><Privacy /></LazyPage>} />
-            <Route path="about" element={<LazyPage label="Đang tải giới thiệu..."><About /></LazyPage>} />
-            <Route path="cookies" element={<LazyPage label="Đang tải chính sách cookies..."><Cookies /></LazyPage>} />
-            <Route path="payment-policy" element={<LazyPage label="Đang tải chính sách..."><PaymentPolicy /></LazyPage>} />
-            <Route path="shipping-policy" element={<LazyPage label="Đang tải chính sách..."><ShippingPolicy /></LazyPage>} />
-            <Route path="return-policy" element={<LazyPage label="Đang tải chính sách..."><ReturnPolicy /></LazyPage>} />
-            <Route path="delete-account" element={<LazyPage label="Đang mở trang xóa tài khoản..."><DeleteAccount /></LazyPage>} />
+            <Route path="terms" element={<LazyPage><Terms /></LazyPage>} />
+            <Route path="privacy" element={<LazyPage><Privacy /></LazyPage>} />
+            <Route path="about" element={<LazyPage><About /></LazyPage>} />
+            <Route path="cookies" element={<LazyPage><Cookies /></LazyPage>} />
+            <Route path="payment-policy" element={<LazyPage><PaymentPolicy /></LazyPage>} />
+            <Route path="shipping-policy" element={<LazyPage><ShippingPolicy /></LazyPage>} />
+            <Route path="return-policy" element={<LazyPage><ReturnPolicy /></LazyPage>} />
+            <Route path="delete-account" element={<LazyPage><DeleteAccount /></LazyPage>} />
             <Route
               path="blog"
               element={
-                <LazyPage label="Đang mở cẩm nang...">
+                <LazyPage>
                   <Blog />
                 </LazyPage>
               }
@@ -543,7 +532,7 @@ export default function App() {
             <Route
               path="blog/:slug"
               element={
-                <LazyPage label="Đang mở bài viết...">
+                <LazyPage>
                   <Blog />
                 </LazyPage>
               }
@@ -552,7 +541,7 @@ export default function App() {
               path="dashboard"
               element={
                 <Private>
-                  <LazyPage label="Đang mở tài khoản...">
+                  <LazyPage>
                     <Dashboard />
                   </LazyPage>
                 </Private>
@@ -562,7 +551,7 @@ export default function App() {
               path="links"
               element={
                 <Private>
-                  <LazyPage label="Đang mở danh sách link hoàn tiền...">
+                  <LazyPage>
                     <Links />
                   </LazyPage>
                 </Private>
@@ -572,7 +561,7 @@ export default function App() {
               path="saved"
               element={
                 <Private>
-                  <LazyPage label="Đang tải sản phẩm đã lưu...">
+                  <LazyPage>
                     <SavedProducts />
                   </LazyPage>
                 </Private>
@@ -582,7 +571,7 @@ export default function App() {
               path="orders"
               element={
                 <Private>
-                  <LazyPage label="Đang mở đơn cashback...">
+                  <LazyPage>
                     <Orders />
                   </LazyPage>
                 </Private>
@@ -596,7 +585,7 @@ export default function App() {
               path="referrals"
               element={
                 <Private>
-                  <LazyPage label="Đang mở trang giới thiệu...">
+                  <LazyPage>
                     <Referrals />
                   </LazyPage>
                 </Private>
@@ -606,7 +595,7 @@ export default function App() {
               path="withdraw"
               element={
                 <Private>
-                  <LazyPage label="Đang mở rút tiền...">
+                  <LazyPage>
                     <Withdraw />
                   </LazyPage>
                 </Private>
@@ -616,7 +605,7 @@ export default function App() {
               path="claim"
               element={
                 <Private>
-                  <LazyPage label="Đang mở hỗ trợ đơn...">
+                  <LazyPage>
                     <Claim />
                   </LazyPage>
                 </Private>
@@ -626,7 +615,7 @@ export default function App() {
               path="profile"
               element={
                 <Private>
-                  <LazyPage label="Đang mở tài khoản...">
+                  <LazyPage>
                     <Profile />
                   </LazyPage>
                 </Private>
@@ -636,7 +625,7 @@ export default function App() {
               path="admin"
               element={
                 <Private>
-                  <Suspense fallback={<PageLoader label="Đang mở khu vực quản trị..." />}>
+                  <Suspense fallback={<PageLoader />}>
                     <Admin />
                   </Suspense>
                 </Private>
@@ -647,25 +636,21 @@ export default function App() {
         </Routes>
       </ErrorBoundary>
       <FloatingSupport />
-      <MobileBottomNav />
-      <PwaInstall />
       <OnboardingModal />
-      <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 4000 }} />
+      <Toaster position="top-center" toastOptions={{ duration: 4500, className: 'toast' }} />
     </>
   );
 }
 
-function LazyPage({ children, label }) {
-  return <Suspense fallback={<PageLoader label={label} />}>{children}</Suspense>;
+function LazyPage({ children }) {
+  return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
 }
 
-function PageLoader({ label }) {
+function PageLoader() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4">
-      <div className="text-center">
-        <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
-        <p className="mt-3 text-sm font-bold text-slate-500">{label}</p>
-      </div>
+    <div className="grid min-h-[60vh] place-items-center leaf" role="status">
+      <Spinner size={32} />
+      <span className="sr-only">Đang tải</span>
     </div>
   );
 }

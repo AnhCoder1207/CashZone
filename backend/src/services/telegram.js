@@ -5,6 +5,14 @@
  */
 import { getSetting, many } from '../db/schema.js';
 
+function clockVn(iso) {
+  return new Date(iso).toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  });
+}
+
 export function getTelegramToken() {
   return (
     getSetting('telegram_bot_token', '') ||
@@ -138,6 +146,13 @@ export async function notifyWithdraw(payload) {
     );
   }
 
+  if (payload.cancelUntil) {
+    lines.push(
+      ``,
+      `⏳ Khách còn tự hủy được đến <b>${clockVn(payload.cancelUntil)}</b>. Hãy chuyển sau giờ đó, hoặc bấm <b>Giữ lệnh</b> trước khi chuyển.`
+    );
+  }
+
   const inline_keyboard = [];
   const actionRow = [];
 
@@ -147,6 +162,11 @@ export async function notifyWithdraw(payload) {
   actionRow.push({ text: '✅ Duyệt Chuyển Tiền', callback_data: `wd_manual:${payload.id}` });
   actionRow.push({ text: '❌ Từ Chối', callback_data: `wd_reject:${payload.id}` });
   inline_keyboard.push(actionRow);
+  if (payload.cancelUntil) {
+    inline_keyboard.unshift([
+      { text: '🔒 Giữ lệnh để chuyển ngay', callback_data: `wd_lock:${payload.id}` },
+    ]);
+  }
 
   // Nếu là Ngân hàng -> Tạo ảnh QR VietQR chuẩn dựa trên getBankBin
   if (payload.method === 'bank' && payload.bankName && payload.bankAccount) {
@@ -185,8 +205,11 @@ export async function notifyPendingWithdrawalsReminder() {
     return { ok: false, skipped: true, reason: 'Telegram bot disabled' };
   }
 
-  const rows = await many(
+  // Lệnh khách còn tự hủy được thì chưa nhắc chuyển tiền
+  const { withdrawCancelUntil } = await import('./wallet.js');
+  const pendingRows = await many(
     `SELECT w.id, w.user_id, w.amount, w.fee, w.method, w.bank_name, w.bank_account, w.bank_holder, w.momo_phone, w.created_at,
+            w.status, w.external_payout_ref,
             u.name as user_name, u.email as user_email
      FROM withdraw_requests w
      LEFT JOIN users u ON w.user_id = u.id
@@ -194,6 +217,7 @@ export async function notifyPendingWithdrawalsReminder() {
      ORDER BY w.id ASC
      LIMIT 15`
   );
+  const rows = pendingRows.filter((row) => !withdrawCancelUntil(row));
 
   if (!rows || rows.length === 0) {
     return { ok: true, count: 0, skipped: true };

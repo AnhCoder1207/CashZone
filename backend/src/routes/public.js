@@ -177,11 +177,15 @@ router.get('/config', async (_req, res) => {
         minWithdraw: parseFloat(getSetting('min_withdraw', '20000')),
         autoPayoutMin: parseFloat(getSetting('auto_payout_min', '50000')),
         autoPayoutFee: parseFloat(getSetting('auto_payout_fee', '4200')),
-        autoPayoutEnabled: getSetting('auto_payout_enabled', '1') !== '0',
+        // Khớp với điều kiện máy chủ dùng khi nhận lệnh rút: phải bật và có hạn mức thì khách mới chọn được
+        autoPayoutLimit: parseInt(getSetting('auto_payout_limit', '0'), 10) || 0,
+        autoPayoutEnabled:
+          getSetting('auto_payout_enabled', '0') === '1' &&
+          (parseInt(getSetting('auto_payout_limit', '0'), 10) || 0) > 0,
         emailVerifyWithdrawEnabled: getSetting('email_verify_withdraw_enabled', '1') !== '0',
         leaderboard_enabled: getSetting('leaderboard_enabled', '0') === '1',
         membershipVipTheme: getSetting('membership_vip_theme', 'theme1_galaxy'),
-        themeColor: getSetting('theme_color', 'noel'),
+        themeColor: getSetting('theme_color', 'emerald'),
         defaultTheme: getSetting('default_theme', 'light'),
         f1Rate: parseFloat(getSetting('f1_rate', '0.20')),
         f2Rate: parseFloat(getSetting('f2_rate', '0.10')),
@@ -337,11 +341,41 @@ function publicFomoStats() {
   };
 }
 
+/** Đếm từ dữ liệu thật. Bật ở Admin → Cấu hình (public_stats_real). */
+async function publicRealStats() {
+  const [members, links, paid, held] = await Promise.all([
+    one("SELECT COUNT(*) as c FROM users WHERE COALESCE(status, 'active') != 'banned'"),
+    one('SELECT COUNT(*) as c FROM cashback_links'),
+    one(
+      `SELECT COALESCE(SUM(cashback_amount), 0) as total FROM orders
+       WHERE status = 'paid' AND COALESCE(source, '') NOT IN ('demo', 'demo_marketing', 'seed')`
+    ),
+    one(
+      `SELECT COALESCE(SUM(cashback_amount), 0) as total FROM orders
+       WHERE status = 'held' AND COALESCE(source, '') NOT IN ('demo', 'demo_marketing', 'seed')`
+    ),
+  ]);
+  const paidCashback = Math.round(Number(paid?.total || 0));
+  const heldCashback = Math.round(Number(held?.total || 0));
+  return {
+    clicks: Number(links?.c || 0),
+    members: Number(members?.c || 0),
+    paidCashback,
+    heldCashback,
+    totalCashback: paidCashback + heldCashback,
+    displayOnly: false,
+  };
+}
+
 router.get('/stats', async (_req, res) => {
+  if (getSetting('public_stats_real', '0') !== '1') {
+    return res.json(publicFomoStats());
+  }
   try {
-    res.json(publicFomoStats());
+    res.json(await cached('public:stats:real', publicRealStats, TTL.MEDIUM));
   } catch (e) {
-    res.json(publicFomoStats());
+    console.error('[public stats]', e.message);
+    res.status(503).json({ error: 'Chưa đọc được số liệu' });
   }
 });
 
