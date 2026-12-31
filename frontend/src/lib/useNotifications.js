@@ -21,6 +21,15 @@ export default function useNotifications(user) {
   const [permission, setPermission] = useState(() => (pushSupported() ? Notification.permission : 'unsupported'));
   const bannerTimer = useRef(null);
   const userId = user?.id;
+  const lastWithdrawal = useRef(0);
+
+  // Mỗi tab theo dõi riêng, kể cả khi một tab khác đã đọc thông báo.
+  useEffect(() => {
+    const changes = list.filter((item) => item.type === 'withdraw' && Number(item.id) > lastWithdrawal.current);
+    if (!changes.length) return;
+    lastWithdrawal.current = Math.max(...changes.map((item) => Number(item.id)));
+    window.dispatchEvent(new CustomEvent('withdrawals-updated', { detail: changes }));
+  }, [list]);
 
   useEffect(() => {
     if (!userId) {

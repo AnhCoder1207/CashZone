@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import Journey from '../components/Journey';
+import CashbackArt from '../components/CashbackArt';
+import './Home.css';
 import LinkConverter from '../components/LinkConverter';
 import MerchantGrid from '../components/MerchantGrid';
 import { Fold } from '../components/ui';
@@ -37,7 +39,7 @@ export default function Home() {
       description: 'Dán link sản phẩm, mua như bình thường trên sàn và nhận lại một phần tiền vào ví. Rút về ngân hàng hoặc MoMo.',
       canonical: '/',
     });
-    publicApi.stats().then(setStats).catch(() => {});
+    publicApi.stats().then(setStats).catch(() => setStats(false));
   }, []);
 
   const steps = [
@@ -66,79 +68,106 @@ export default function Home() {
 
   return (
     <>
-      <section className="scene">
-        <div data-frame className="pb-14 pt-10 sm:pb-16 sm:pt-16">
-          <div className="mx-auto max-w-4xl text-center">
-            <h1 className="text-[2.1rem] font-bold leading-[1.15] sm:text-[3.4rem]">Dán link trước khi mua, nhận lại một phần tiền</h1>
-            <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-700 dark:text-slate-200">
-              Dùng được với Sộp Pe, Tóp Tóp Sốp, Là Zá Đà, Agoda. Chưa cần tài khoản.
-            </p>
+      <section className="scene home-hero">
+        <div data-frame>
+          <div className="hero-layout">
+            <div className="hero-heading">
+              <h1>
+                Mua sắm online,<br />
+                <span>nhận tiền hoàn
+                  <svg aria-hidden="true" viewBox="0 0 240 15" fill="currentColor" preserveAspectRatio="none">
+                    <path d="M2 12Q94 -8 232 7Q245 11 234 13Q120 6 5 15Q-2 15 2 12" />
+                  </svg>
+                </span>
+              </h1>
+              <p className="soft">Dán link sản phẩm để xem số tiền được hoàn. Mua hàng trên sàn như bình thường và nhận tiền về ví CashZone.</p>
+            </div>
+            <CashbackArt />
+            <div id="tao-link">
+              <LinkConverter />
+              <p className="mt-4 flex items-center gap-2 text-sm soft max-md:justify-center">
+                <Icon name="shield-check" size={18} className="leaf" />
+                Không cần đăng nhập để xem tiền hoàn
+              </p>
+            </div>
           </div>
-          <div id="tao-link" className="mx-auto mt-8 max-w-4xl">
-            <LinkConverter />
-          </div>
-          <Journey steps={steps} className="mt-12 sm:mt-16" />
+          {stats === false ? (
+            <nav className="home-shortcuts" aria-label="Mua sắm cùng CashZone">
+              {[{ to: '/guide', icon: 'guide', title: 'Hướng dẫn' }, ...MORE.slice(0, 2)].map((item) => (
+                <Link key={item.to} to={item.to}>
+                  <span><Icon name={item.icon} size={24} /></span>
+                  {item.title}
+                  <Icon name="chevron-right" size={17} className="hidden soft md:block" />
+                </Link>
+              ))}
+            </nav>
+          ) : (
+            <dl className="home-totals" aria-label="CashZone đến nay">
+              {[
+                ['users', 'Thành viên', stats && Number(stats.members || 0).toLocaleString('vi-VN')],
+                ['link', 'Lượt tạo link', stats && Number(stats.clicks || 0).toLocaleString('vi-VN')],
+                ['wallet', 'Đã hoàn tiền', stats && compactMoney(stats.paidCashback)],
+              ].map(([icon, label, value]) => (
+                <div key={icon}>
+                  <dt><span><Icon name={icon} size={26} /></span>{label}</dt>
+                  <dd className="money">{value ?? '–'}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {stats?.displayOnly && <p className="sample-note mt-3 text-center text-xs soft">Số liệu minh họa</p>}
         </div>
       </section>
 
-      <section className="bg-brand-950 text-white" aria-label="CashZone đến nay">
-        <dl data-frame className="grid divide-white/15 py-8 max-sm:divide-y sm:grid-cols-3 sm:divide-x sm:py-12">
-          {[
-            ['Thành viên', stats ? Number(stats.members || 0).toLocaleString('vi-VN') : '–'],
-            ['Lượt tạo link', stats ? Number(stats.clicks || 0).toLocaleString('vi-VN') : '–'],
-            ['Đã hoàn tiền', stats ? compactMoney(stats.paidCashback) : '–'],
-          ].map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 py-3 sm:flex-col-reverse sm:justify-start sm:gap-1 sm:px-8 sm:py-0 sm:first:pl-0">
-              <dt className="text-brand-200">{label}</dt>
-              <dd className="money text-2xl sm:text-4xl">{value}</dd>
-            </div>
-          ))}
-        </dl>
+      <section data-frame className="py-10 lg:py-14">
+        <MerchantGrid />
       </section>
 
-      <section data-frame className="grid gap-x-16 gap-y-8 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-24">
-        <div>
-          <h2 className="text-2xl font-bold sm:text-3xl">Biết trước điều kiện, rồi mới mua</h2>
-          <p className="mt-3 soft">
-            CashZone không giữ tiền của bạn, không bán gói thành viên và không hỏi mật khẩu sàn. Bốn con số bên cạnh là tất cả những gì cần nhớ.
-          </p>
-          <Link to="/payment-policy" className="mt-4 inline-block font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300">
-            Đọc chính sách thanh toán
+      <section className="bg-[var(--page-ground)]">
+        <div data-frame className="py-12 lg:py-16">
+          <h2 className="home-title">Từ đơn hàng đến ví CashZone</h2>
+          <Journey steps={steps} className="mt-8" />
+        </div>
+      </section>
+
+      <section data-frame className="py-12 lg:py-16">
+        <div className="spread">
+          <h2 className="home-title">Điều kiện rút tiền</h2>
+          <Link to="/payment-policy" className="reach inline-flex items-center gap-2 font-semibold leaf">
+            Chính sách thanh toán <Icon name="arrow-right" size={18} />
           </Link>
         </div>
-        <dl className="grid content-start sm:grid-cols-2">
+        <dl className="scene mt-6 grid gap-6 rounded-3xl p-6 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none lg:p-8">
           {rules.map((rule) => (
-            <div key={rule.label} className="border-t border-slate-300 py-5 dark:border-slate-700 sm:mr-8">
-              <dt className="soft">{rule.label}</dt>
+            <div key={rule.label}>
+              <dt className="text-sm font-semibold soft">{rule.label}</dt>
               <dd>
-                <span className="money mt-1 block text-3xl leaf">{rule.value}</span>
-                <span className="mt-1 block soft">{rule.text}</span>
+                <span className="money my-1.5 block text-2xl leaf sm:text-3xl">{rule.value}</span>
+                <span className="text-sm soft">{rule.text}</span>
               </dd>
             </div>
           ))}
         </dl>
+        <p className="mt-4 flex items-start gap-2 text-sm soft">
+          <Icon name="shield-check" size={18} className="leaf" />
+          CashZone không yêu cầu nạp tiền, mua gói thành viên hay cung cấp mật khẩu sàn.
+        </p>
       </section>
 
-      <section className="border-t border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-950 lg:py-20">
-        <div data-frame>
-          <h2 className="text-2xl font-bold sm:text-3xl">Mua ở đâu thì được hoàn tiền</h2>
-          <p className="mb-6 mt-2 soft">Mức hoàn khác nhau theo từng món, dán link là thấy số dự kiến.</p>
-          <MerchantGrid />
-        </div>
-      </section>
-
-      <section data-frame className="py-16 lg:py-20">
-        <h2 className="text-2xl font-bold sm:text-3xl">Giảm thêm trước khi được hoàn</h2>
-        <ul className="mt-6 grid gap-x-12 md:grid-cols-2">
+      <section data-frame className="pb-14 lg:pb-20">
+        <h2 className="home-title">Ưu đãi và tiện ích</h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {MORE.map((item) => (
-            <li key={item.to} className="border-t hair">
-              <Link to={item.to} className="group flex items-center gap-4 py-5 no-underline">
-                <Icon name={item.icon} size={26} className="shrink-0 leaf" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg font-semibold group-hover:text-brand-700 dark:group-hover:text-brand-300">{item.title}</span>
-                  <span className="block soft">{item.text}</span>
+            <li key={item.to}>
+              <Link to={item.to} className="card group block h-full no-underline transition hover:border-brand-400 hover:shadow-soft">
+                <span className="spread">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--soft)] leaf">
+                    <Icon name={item.icon} size={24} />
+                  </span>
+                  <Icon name="arrow-right" size={20} className="soft group-hover:translate-x-1" />
                 </span>
-                <Icon name="chevron-right" size={22} className="shrink-0 text-slate-500" />
+                <span className="mb-2 mt-4 block text-lg font-bold">{item.title}</span>
+                <span className="text-sm soft">{item.text}</span>
               </Link>
             </li>
           ))}
@@ -148,10 +177,10 @@ export default function Home() {
       <section className="border-t hair">
         <div data-frame className="grid gap-x-16 gap-y-8 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-20">
           <div>
-            <h2 className="text-2xl font-bold sm:text-3xl">Hỏi trước khi thử</h2>
+            <h2 className="home-title">Câu hỏi thường gặp</h2>
             {channels.length > 0 && (
               <>
-                <p className="mt-3 soft">Chưa thấy câu của bạn? Nhắn cho CashZone:</p>
+                <p className="mt-3 soft">Bạn cũng có thể nhắn trực tiếp cho CashZone.</p>
                 <ul className="mt-2">
                   {channels.map((channel) => (
                     <li key={channel.id}>

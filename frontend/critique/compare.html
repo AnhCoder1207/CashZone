@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CashZone · Trước và sau</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:3vw 4vw;background:#f2f7f6;color:#112133;font:16px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,42px);letter-spacing:-.04em}
+h1 span{color:#00835c}
+h2{font-size:clamp(20px,2vw,30px);margin-top:1.5em;letter-spacing:-.03em}
+p{max-width:88ch;color:#445667;margin-block:.4em 1em}
+label{cursor:pointer;border-radius:14px;background:white;padding:.75rem 1rem}
+input{accent-color:#00835c}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2vw}
+figure{margin:0;min-width:0}
+figcaption{font-size:.85em;font-weight:bold;margin:0 0 .6em;color:#546574}
+figure+figure figcaption{color:#006d4f}
+a{display:block;color:inherit}
+img{display:block;width:100%;border-radius:12px;box-shadow:0 5px 18px #22394212}
+.old{position:relative;overflow:clip;aspect-ratio:1440/900;border-radius:12px;box-shadow:0 5px 18px #22394212}
+.old img{position:absolute;top:-5.89%;left:-.97%;width:129.58%;border-radius:0}
+.old.mobile{aspect-ratio:390/844}
+.old.mobile img{top:-6.28%;left:-374.87%;width:478.46%}
+body:has(:checked) section a{filter:blur(6px)}
+.phones{grid-template-columns:repeat(3, minmax(0,1fr));max-width:1150px}
+@media(max-width:720px){body{font-size:14px}.phones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><h1><span>Cash</span>Zone · Trước và sau</h1><label><input type="checkbox"> Làm mờ để so bố cục</label></header>
+<h2>Trang chủ</h2>
+<p>Ô dán link đứng cạnh túi mua sắm. Danh sách sàn lên ngay sau phần mở đầu. Hành trình đơn và điều kiện rút tiền nằm ngay sau danh sách sàn. Các con số trên ảnh là dữ liệu minh họa.</p>
+<section>
+<figure><figcaption>Trước</figcaption><a class="old" href="../before/look/1-first.jpg"><img src="../before/look/1-first.jpg" alt="Trang chủ cũ"></a></figure>
+<figure><figcaption>Sau</figcaption><a href="hero1440.png"><img src="hero1440.png" alt="Trang chủ mới"></a></figure>
+</section>
+<h2>Quản trị</h2>
+<p>Hai ảnh sử dụng cùng dữ liệu thử. Thanh bên nhóm các mục theo công việc. Ba hàng chờ dẫn tới danh sách đã lọc. Trợ lý AI nằm cạnh Sao lưu ngay.</p>
+<section>
+<figure><figcaption>Trước</figcaption><a href="../before/look/admin.png"><img src="../before/look/admin.png" alt="Quản trị cũ"></a></figure>
+<figure><figcaption>Sau</figcaption><a href="admin1440.png"><img src="admin1440.png" alt="Quản trị mới"></a></figure>
+</section>
+<h2>Điện thoại và nền tối</h2>
+<p>Ảnh chụp bằng dữ liệu thử, bao gồm tình huống máy chủ trả về số liệu minh họa. Chọn ảnh để xem ở kích thước gốc.</p>
+<section class="phones">
+<figure><figcaption>Trước</figcaption><a class="old mobile" href="../before/look/1-first.jpg"><img src="../before/look/1-first.jpg" alt="Trang chủ cũ trên điện thoại"></a></figure>
+<figure><figcaption>Sau</figcaption><a href="hero390.png"><img src="hero390.png" alt="Trang chủ trên điện thoại"></a></figure>
+<figure><figcaption>Quản trị</figcaption><a href="admin390.png"><img src="admin390.png" alt="Quản trị trên điện thoại"></a></figure>
+</section>
+<h2>Nền tối</h2>
+<section><figure><figcaption>Trang chủ</figcaption><a href="dark.jpg"><img src="dark.jpg" alt="Giao diện nền tối"></a></figure>
+<figure><figcaption>Khi thống kê không tải được (mô phỏng)</figcaption><a href="offline.jpg"><img src="offline.jpg" alt="Lối tắt thay thống kê"></a></figure>
+</section>
+</html>

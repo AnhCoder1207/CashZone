@@ -14,6 +14,12 @@ const LABEL = {
   cancelled: 'Đã hủy',
 };
 
+const CANCEL_REASON = {
+  expired: 'Đã hết thời gian tự hủy lệnh.',
+  locked: 'Lệnh đã được giữ để chuyển tiền nên bạn không thể tự hủy.',
+  disabled: 'Tính năng tự hủy lệnh đang tắt.',
+};
+
 const minutesLeft = (until) => Math.ceil((new Date(until).getTime() - Date.now()) / 60_000);
 
 function whereTo(item) {
@@ -25,6 +31,7 @@ function whereTo(item) {
 function Row({ item, busy, onCancel }) {
   const net = Math.max(0, Number(item.amount || 0) - Number(item.fee || 0));
   const left = item.cancelUntil ? minutesLeft(item.cancelUntil) : 0;
+  const reason = item.cancelReason || (item.cancelUntil && left <= 0 ? 'expired' : '');
   return (
     <li className="py-4">
       <div className="flex items-start justify-between gap-4">
@@ -41,6 +48,9 @@ function Row({ item, busy, onCancel }) {
         </div>
         <StatusPill status={item.status} label={LABEL[item.status]} />
       </div>
+      {item.status === 'pending' && CANCEL_REASON[reason] && (
+        <p className="mt-2 text-sm soft">{CANCEL_REASON[reason]}</p>
+      )}
       {left > 0 && (
         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-slate-50 py-1.5 pl-3 pr-1.5 dark:bg-slate-800/60">
           <span className="min-w-0 text-sm text-slate-700 dark:text-slate-200">Tự hủy được trong {left} phút nữa</span>
@@ -63,15 +73,20 @@ export default function WithdrawalList({ items, onChanged }) {
   const { refresh } = useAuth();
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
-  const [, tick] = useState(0);
-  const waiting = items.some((item) => item.cancelUntil);
+  const [tick, setTick] = useState(0);
 
-  // Số phút còn lại tự giảm khi khách để trang mở
+  // Cập nhật ngay khi số phút hiển thị thay đổi, kể cả lúc vừa hết hạn.
   useEffect(() => {
-    if (!waiting) return undefined;
-    const timer = setInterval(() => tick((n) => n + 1), 15_000);
-    return () => clearInterval(timer);
-  }, [waiting]);
+    const now = Date.now();
+    const delays = items
+      .filter((item) => item.cancelUntil)
+      .map((item) => Date.parse(item.cancelUntil) - now)
+      .filter((ms) => ms > 0)
+      .map((ms) => ms % 60_000 || 60_000);
+    if (!delays.length) return undefined;
+    const timer = setTimeout(() => setTick((n) => n + 1), Math.min(...delays));
+    return () => clearTimeout(timer);
+  }, [items, tick]);
 
   async function cancel(item) {
     const sure = await ask(`Hủy lệnh rút ${formatVnd(item.amount)}? Tiền về lại ví ngay, bạn rút lại lúc nào cũng được.`, 'Hủy lệnh rút', 'Giữ lệnh');

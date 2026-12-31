@@ -100,8 +100,13 @@ export default function Withdraw() {
   const fast = canFast && mode === 'auto';
   const least = fast ? fastMin : minWithdraw;
   const fee = fast ? fastFee : 0;
-  const whole = Math.floor(balance / 1000) * 1000;
-  const presets = [minWithdraw, 100_000, 200_000].filter((n, i, all) => n >= minWithdraw && n < whole && all.indexOf(n) === i);
+  const whole = Math.floor(fast && fastMax ? Math.min(balance, fastMax) : balance);
+  const presets = [least, 100_000, 200_000].filter((n, i, all) => n >= least && n < whole && all.indexOf(n) === i);
+
+  function chooseAmount(n) {
+    setAmount(String(n));
+    setWrong((now) => ({ ...now, amount: '' }));
+  }
 
   function check() {
     const next = {};
@@ -198,13 +203,13 @@ export default function Withdraw() {
             <Problem>{wrong.amount}</Problem>
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto pb-1">
               {presets.map((n) => (
-                <button key={n} type="button" className="chip" aria-pressed={value === n} onClick={() => setAmount(String(n))}>
+                <button key={n} type="button" className="chip" aria-pressed={value === n} onClick={() => chooseAmount(n)}>
                   {formatVnd(n)}
                 </button>
               ))}
-              {whole >= minWithdraw && (
-                <button type="button" className="chip" aria-pressed={value === whole} onClick={() => setAmount(String(whole))}>
-                  Tất cả, {formatVnd(whole)}
+              {whole >= least && (
+                <button type="button" className="chip" aria-pressed={value === whole} onClick={() => chooseAmount(whole)}>
+                  {whole < Math.floor(balance) ? 'Tối đa' : 'Tất cả'}, {formatVnd(whole)}
                 </button>
               )}
             </div>

@@ -112,7 +112,7 @@ export default function AdminAttributionPanel() {
       {/* 6-Channel Funnel Table */}
       <div className="rounded-2xl border hair bg-white dark:bg-slate-900 overflow-hidden">
         <div className="px-5 py-3.5 border-b hair flex items-center justify-between">
-          <h4 className="text-sm font-black text-slate-900 dark:text-white">
+          <h4 className="admin-summary-title">
             Bảng Phễu Chuyển Đổi 6 Kênh (Visitors → Đăng ký → Tạo link → Đơn hàng)
           </h4>
           {loading && <span className="text-xs soft">Đang cập nhật...</span>}
@@ -178,7 +178,7 @@ export default function AdminAttributionPanel() {
       {/* Top Blog SEO Landing Pages + Wallet Ledger Audit */}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border hair bg-white dark:bg-slate-900 p-5">
-          <h4 className="text-sm font-black text-slate-900 dark:text-white mb-3">
+          <h4 className="admin-summary-title mb-3">
             Top Bài Viết Blog SEO Kéo Traffic Tự Nhiên
           </h4>
           {topBlogPaths.length === 0 ? (
@@ -203,7 +203,7 @@ export default function AdminAttributionPanel() {
         {/* Ledger Integrity Auditor */}
         <div className="rounded-2xl border hair bg-white dark:bg-slate-900 p-5">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-black text-slate-900 dark:text-white">
+            <h4 className="admin-summary-title">
               Kiểm Toán Toàn Vẹn Sổ Cái Ví (Ledger Auditor)
             </h4>
             <span

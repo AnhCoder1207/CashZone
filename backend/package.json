@@ -16,7 +16,7 @@
     "test:bind": "node scripts/test-bind-cases.mjs",
     "test:tiktok-live": "node scripts/test-tiktok-live.mjs",
     "test:addlivetag-live": "node scripts/test-addlivetag-live.mjs",
-    "test": "node --test src/services/tiktok.test.js src/services/importOrders.test.js src/services/addLiveTagSync.test.js src/db/schema.addLiveTagMigration.test.js src/utils/security.test.js src/services/wallet.security.test.js src/services/emailVerification.test.js src/routes/auth.emailVerification.test.js src/services/pushNotifications.test.js src/services/shopeeVoucherFeed.test.js"
+    "test": "node --test src/services/tiktok.test.js src/services/importOrders.test.js src/services/addLiveTagSync.test.js src/db/schema.addLiveTagMigration.test.js src/utils/security.test.js src/utils/birthDate.test.js src/services/wallet.security.test.js src/services/emailVerification.test.js src/routes/auth.emailVerification.test.js src/services/pushNotifications.test.js src/services/shopeeVoucherFeed.test.js"
   },
   "dependencies": {
     "@payos/node": "^2.0.5",

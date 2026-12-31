@@ -8,7 +8,7 @@ import { isStaff } from '../components/nav';
 import { CopyButton, Field, Modal, Notice, Page, Spinner, ask, say } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, authApi, facebookApi, formatVnd, setToken, telegramApi, zaloApi } from '../lib/api';
-import { ymd } from '../lib/format';
+import { birthDateError, todayInVietnam } from '../lib/birthDate';
 import { quickSignInOn, turnOffQuickSignIn, turnOnQuickSignIn } from '../lib/quickSignIn';
 
 const FIELDS = [
@@ -442,6 +442,8 @@ export default function Profile() {
     if (form.momoPhone && !PHONE.test(digits(form.momoPhone))) next.momoPhone = 'Số MoMo cần đủ 10 số.';
     if (form.bankAccount && !/^\d{5,30}$/.test(digits(form.bankAccount))) next.bankAccount = 'Số tài khoản chỉ gồm chữ số, ít nhất 5 số.';
     if (form.bankAccount && !form.bankHolder.trim()) next.bankHolder = 'Nhập tên chủ tài khoản.';
+    const dateError = birthDateError(form.dateOfBirth);
+    if (dateError) next.dateOfBirth = dateError;
     setWrong(next);
     if (Object.keys(next).length) return setNote({ tone: 'bad', text: 'Có ô cần sửa, xem dòng đỏ bên dưới từng ô.' });
     setBusy(true);
@@ -492,8 +494,8 @@ export default function Profile() {
             <Field label="Số điện thoại" error={wrong.phone}>
               <input className="input" type="tel" autoComplete="tel" value={form.phone} aria-invalid={wrong.phone ? 'true' : undefined} onChange={(event) => set('phone', event.target.value)} />
             </Field>
-            <Field label="Ngày sinh">
-              <input className="input" type="date" value={String(form.dateOfBirth).slice(0, 10)} max={ymd(new Date())} onChange={(event) => set('dateOfBirth', event.target.value)} />
+            <Field label="Ngày sinh" error={wrong.dateOfBirth}>
+              <input className="input" type="date" value={String(form.dateOfBirth).slice(0, 10)} max={todayInVietnam()} aria-invalid={wrong.dateOfBirth ? true : undefined} onChange={(event) => set('dateOfBirth', event.target.value)} />
             </Field>
           </fieldset>
           <fieldset className="grid gap-4 sm:grid-cols-2">

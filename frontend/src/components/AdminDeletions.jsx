@@ -129,7 +129,7 @@ export default function AdminDeletions() {
                       {item.user_name ? (
                         <div>
                           <div className="font-bold text-ink">{item.user_name}</div>
-                          <div className="text-2xs text-slate-500 dark:text-slate-400">ID: #{item.user_id}</div>
+                          <div className="admin-note-small">ID: #{item.user_id}</div>
                         </div>
                       ) : (
                         <span className="text-slate-500 dark:text-slate-400 italic">Vô danh / Không khớp</span>
@@ -141,7 +141,7 @@ export default function AdminDeletions() {
                     <td className="px-4 py-3">
                       <StatusPill status={item.status} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <td className="px-4 py-3 admin-note whitespace-nowrap">
                       {new Date(item.created_at).toLocaleString('vi-VN')}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -165,7 +165,7 @@ export default function AdminDeletions() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Đã xử lý</span>
+                        <span className="admin-note font-semibold">Đã xử lý</span>
                       )}
                     </td>
                   </tr>

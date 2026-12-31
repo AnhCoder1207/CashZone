@@ -7,29 +7,32 @@
 :root {
   font-synthesis: none;
 
-  --brand-50: 238 249 243;
-  --brand-100: 215 242 228;
-  --brand-200: 176 228 203;
-  --brand-300: 122 207 167;
-  --brand-400: 58 182 131;
-  --brand-500: 16 158 107;
-  --brand-600: 6 127 85;
-  --brand-700: 5 104 71;
-  --brand-800: 7 82 58;
-  --brand-900: 8 66 48;
-  --brand-950: 4 38 28;
+  --brand-50: 236 252 246;
+  --brand-100: 208 247 231;
+  --brand-200: 158 237 208;
+  --brand-300: 105 220 184;
+  --brand-400: 51 201 156;
+  --brand-500: 0 172 124;
+  --brand-600: 0 131 92;
+  --brand-700: 0 109 79;
+  --brand-800: 4 85 68;
+  --brand-900: 6 65 54;
+  --brand-950: 5 44 39;
 
-  --neutral-50: 245 248 246;
-  --neutral-100: 236 241 238;
-  --neutral-200: 219 227 222;
-  --neutral-300: 188 201 193;
-  --neutral-400: 98 113 105;
-  --neutral-500: 83 98 90;
-  --neutral-600: 67 81 74;
-  --neutral-700: 50 63 57;
-  --neutral-800: 34 48 42;
-  --neutral-900: 20 32 27;
-  --neutral-950: 11 20 16;
+  --neutral-50: 246 249 250;
+  --neutral-100: 239 243 246;
+  --neutral-200: 224 231 235;
+  --neutral-300: 198 210 218;
+  --neutral-400: 99 115 130;
+  --neutral-500: 84 101 116;
+  --neutral-600: 68 86 103;
+  --neutral-700: 49 66 84;
+  --neutral-800: 32 48 65;
+  --neutral-900: 17 33 51;
+  --neutral-950: 10 22 37;
+  --sun: #ffb937;
+  --lift: 0 12px 32px -12px rgb(var(--shade) / .17);
+  --panel-radius: 1.25rem;
 
   --accent-50: 255 247 237;
   --accent-100: 255 236 213;
@@ -75,8 +78,8 @@
   --on-accent: #fff;
   --line: rgb(var(--neutral-200));
   --soft: rgb(var(--brand-50));
-  --radius: 0.625rem;
-  --control: 2.5rem;
+  --radius: 0.875rem;
+  --control: 2.75rem;
   --bar: 5rem;
   --sidebar: 16.5rem;
 
@@ -117,8 +120,8 @@ html.theme-sunset {
 }
 
 html.dark {
-  --neutral-400: 156 173 164;
-  --neutral-500: 143 160 151;
+  --neutral-400: 156 170 186;
+  --neutral-500: 143 158 174;
   --ink: rgb(236 243 239);
   --ground: rgb(var(--neutral-900));
   --page-ground: rgb(var(--neutral-950));
@@ -254,11 +257,12 @@ summary::-webkit-details-marker {
   .btn-secondary,
   .btn-quiet,
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius)] px-4 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55;
     min-height: var(--control);
   }
   .btn-primary {
     @apply bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
+    box-shadow: 0 3px 7px rgb(var(--brand-700) / .12);
   }
   .btn-secondary {
     @apply border border-slate-300 bg-white text-slate-800 hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-brand-400 dark:hover:text-brand-300;
@@ -275,7 +279,7 @@ summary::-webkit-details-marker {
   }
 
   .card {
-    @apply box-border w-full min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5;
+    @apply box-border w-full min-w-0 max-w-full rounded-[var(--panel-radius)] border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5;
   }
 
   .input {
@@ -324,11 +328,11 @@ summary::-webkit-details-marker {
 
   /* Lựa chọn nhỏ đứng cạnh nhau (bộ lọc, ngân hàng) */
   .chip {
-    @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200;
+    @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-500 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200;
     min-height: 2.25rem;
   }
   .chip[aria-pressed='true'] {
-    @apply border-brand-600 bg-brand-50 text-brand-800 dark:border-brand-400 dark:bg-brand-900/40 dark:text-brand-200;
+    @apply border-brand-100 bg-brand-100 text-brand-800 dark:border-brand-400 dark:bg-brand-900/40 dark:text-brand-200;
   }
 
   /* Lời báo ngắn sau một thao tác */
@@ -351,18 +355,23 @@ summary::-webkit-details-marker {
     transform: rotate(90deg);
   }
 
-  /* ---------- Quản trị: giữ cách sắp xếp, đổi màu và nút ---------- */
-  .admin-tab-button {
-    @apply flex shrink-0 items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-left font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white xl:w-full;
+  .admin-summary-title {
+    @apply text-sm font-black text-slate-900 dark:text-white;
   }
-  .admin-tab-button.is-active {
-    @apply bg-brand-50 text-brand-800 hover:bg-brand-50 hover:text-brand-800 dark:bg-brand-900/40 dark:text-brand-200;
+  .admin-summary-line {
+    @apply mb-1 flex items-center justify-between soft;
   }
-  .admin-tab-icon {
-    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400;
+  .admin-note-small {
+    @apply text-2xs text-slate-500 dark:text-slate-400;
   }
-  .admin-tab-button.is-active .admin-tab-icon {
-    @apply text-brand-700 dark:text-brand-300;
+  .admin-note {
+    @apply text-xs text-slate-500 dark:text-slate-400;
+  }
+  .admin-date-label {
+    @apply text-xs text-slate-500 whitespace-nowrap;
+  }
+  .admin-empty {
+    @apply p-6 text-center text-slate-500 dark:text-slate-400;
   }
 
   /* Ngón tay cần chỗ rộng hơn con trỏ chuột */
@@ -372,8 +381,7 @@ summary::-webkit-details-marker {
     .btn-quiet,
     .btn-danger,
     .chip,
-    .tab,
-    .admin-tab-button {
+    .tab {
       min-height: 2.75rem !important;
     }
     .icon-button {
@@ -433,18 +441,80 @@ summary::-webkit-details-marker {
   }
 }
 
-/* ---------- Màn đầu trang chủ: ánh sáng từ góc trái trên ---------- */
+/* Nền cho các khu vực giới thiệu và tóm tắt ví */
 .scene {
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(60rem 34rem at 12% -12%, #fff 0%, rgb(255 255 255 / 0) 70%),
-    linear-gradient(180deg, rgb(var(--brand-50)) 0%, rgb(var(--brand-100)) 62%, rgb(var(--brand-50)) 100%);
+  background: radial-gradient(ellipse at 80% 55%, rgb(var(--brand-200) / .56), transparent 54%),
+    linear-gradient(115deg, var(--ground), rgb(var(--brand-50)) 45%, rgb(var(--brand-100)));
 }
 .dark .scene {
-  background:
-    radial-gradient(60rem 34rem at 12% -12%, rgb(var(--brand-800) / 0.55) 0%, transparent 70%),
-    linear-gradient(180deg, rgb(var(--neutral-900)) 0%, rgb(var(--brand-950)) 62%, rgb(var(--neutral-950)) 100%);
+  background: radial-gradient(ellipse at 80% 55%, rgb(var(--brand-800) / .6), transparent 55%),
+    linear-gradient(115deg, var(--ground), rgb(var(--brand-950)));
+}
+
+.cashback-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: rgb(var(--brand-500));
+  aspect-ratio: 1.3;
+  width: 100%;
+  max-width: 39rem;
+  margin-inline: auto;
+}
+.cashback-art::before {
+  content: '';
+  position: absolute;
+  bottom: 1%;
+  width: 66%;
+  height: 7%;
+  background: radial-gradient(ellipse, rgb(var(--brand-800) / .26), transparent 68%);
+  filter: blur(6px);
+}
+.cashback-art img {
+  position: relative;
+  width: 85%;
+  filter: drop-shadow(0 16px 14px rgb(var(--brand-800) / .16));
+}
+
+.link-form {
+  display: flex;
+  align-items: center;
+  padding: .5rem;
+  gap: .5rem;
+  border: 1px solid rgb(var(--brand-500) / .28);
+  border-radius: var(--panel-radius);
+  background: var(--ground);
+  box-shadow: var(--lift);
+}
+.link-form input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: .6rem;
+}
+.link-form:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid rgb(var(--brand-500) / .2);
+}
+.link-box { container-type: inline-size; }
+@container (max-width: 33rem) {
+  .link-form { flex-direction: column; align-items: stretch; }
+}
+.site-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: clamp(.45rem, .85vw, 1rem);
+  font-size: .94rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+.site-link:hover, .site-link[aria-current] {
+  background: var(--soft);
+  color: var(--accent);
 }
 
 /* Đường đi của đơn: một nét chạy sau các vật, mỗi vật đứng trên một chặng */
@@ -502,25 +572,14 @@ summary::-webkit-details-marker {
 }
 .no-scrollbar,
 .scrollbar-hide,
-.scrollbar-none,
-.admin-sidebar {
+.scrollbar-none {
   scrollbar-width: none;
 }
 .no-scrollbar::-webkit-scrollbar,
 .scrollbar-hide::-webkit-scrollbar,
-.scrollbar-none::-webkit-scrollbar,
-.admin-sidebar::-webkit-scrollbar {
+.scrollbar-none::-webkit-scrollbar {
   display: none;
 }
-@media (max-width: 1279px) {
-  .admin-sidebar-group {
-    display: contents;
-  }
-  .admin-sidebar-group-label {
-    display: none;
-  }
-}
-
 /* Bảng kê hàng ngày */
 .admin-workspace table tbody tr:hover {
   background: rgb(var(--brand-50) / 0.6);

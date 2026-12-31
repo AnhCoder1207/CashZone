@@ -71,10 +71,13 @@ export async function syncHighlandsVouchersFromGoogleSheet() {
     const banner = String(r[7] || '').trim();
 
     if (title && posCode && posCode.toUpperCase() !== 'MÃ POS CODE') {
+      // Mã mua theo hộp ghi sai đơn vị ở tiêu đề, ưu tiên điều kiện của hãng.
+      const byBox = posCode === 'NWDC.AFF_Giam5%.Box.Mooncake' && /hộp\s+bánh trung thu/i.test(tc);
+      const display = (text) => byBox ? text.replace(/cái(?=\s+bánh trung thu)/gi, 'hộp') : text;
       parsedDeals.push({
         code: posCode,
-        title,
-        tagline,
+        title: display(title),
+        tagline: display(tagline),
         tc,
         commission,
         banner,
@@ -95,7 +98,7 @@ export async function syncHighlandsVouchersFromGoogleSheet() {
 
     const isExist = existing && existing.length > 0;
     const titleText = `[Highlands Coffee] ${deal.title}`;
-    const descText = `${deal.tagline || deal.title}\n\nĐIỀU KIỆN ÁP DỤNG:\n${deal.tc.slice(0, 400)}`;
+    const descText = `${deal.tagline || deal.title}\n\nĐIỀU KIỆN ÁP DỤNG:\n${deal.tc}`;
     const discountLabel = `Hoàn ${deal.commission || '9,000đ'}/đơn`;
 
     if (isExist) {

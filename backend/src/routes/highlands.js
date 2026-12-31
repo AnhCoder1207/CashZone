@@ -5,6 +5,9 @@ import { syncHighlandsVouchersFromGoogleSheet } from '../services/highlandsSync.
 import { nanoid } from 'nanoid';
 
 const router = Router();
+// Bản đồng bộ cũ chỉ lưu tối đa 400 ký tự điều kiện.
+let retryLegacyAfter = 0;
+const legacyTerms = (row) => row.description?.split('ĐIỀU KIỆN ÁP DỤNG:\n')[1]?.length === 400;
 const HIGHLANDS_ZALO_URL = 'https://zalo.me/s/327411629127312067/games/affiliate';
 
 /**
@@ -20,7 +23,8 @@ router.get('/vouchers', async (req, res) => {
        ORDER BY id ASC`
     );
 
-    if (!rows || rows.length === 0) {
+    if (!rows?.length || (Date.now() >= retryLegacyAfter && rows.some(legacyTerms))) {
+      retryLegacyAfter = Date.now() + 15 * 60_000;
       try {
         await syncHighlandsVouchersFromGoogleSheet();
         rows = await many(

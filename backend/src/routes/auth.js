@@ -1,3 +1,4 @@
+import { birthDateError } from '../utils/birthDate.js';
 import crypto from 'crypto';
 import { Router } from 'express';
 import multer from 'multer';
@@ -887,15 +888,8 @@ router.put('/profile', requireAuth, async (req, res) => {
     const { name, phone, bankName, bankAccount, bankHolder, momoPhone, dateOfBirth, avatarUrl } =
       req.body;
 
-    // Validate dateOfBirth format YYYY-MM-DD
-    let dobNorm = null;
-    if (dateOfBirth != null && dateOfBirth !== '') {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
-        dobNorm = dateOfBirth;
-      } else {
-        return res.status(400).json({ error: 'Ngày sinh không hợp lệ (YYYY-MM-DD)' });
-      }
-    }
+    const dateError = birthDateError(dateOfBirth);
+    if (dateError) return res.status(400).json({ error: dateError });
 
     // Validate avatarUrl — allow https URL, /api/avatars/... or compressed data:image/... base64
     let avatarNorm = null;
@@ -969,7 +963,7 @@ router.put('/profile', requireAuth, async (req, res) => {
         bank_account = COALESCE(?, bank_account),
         bank_holder = COALESCE(?, bank_holder),
         momo_phone = COALESCE(?, momo_phone),
-        date_of_birth = COALESCE(?, date_of_birth),
+        date_of_birth = CASE WHEN ? = 1 THEN ? ELSE date_of_birth END,
         avatar_url = COALESCE(?, avatar_url)
        WHERE id = ?`,
       [
@@ -979,7 +973,8 @@ router.put('/profile', requireAuth, async (req, res) => {
         fields.bankAccount,
         fields.bankHolder,
         fields.momoPhone,
-        dobNorm,
+        dateOfBirth === undefined ? 0 : 1,
+        dateOfBirth || null,
         avatarNorm,
         req.user.id,
       ]

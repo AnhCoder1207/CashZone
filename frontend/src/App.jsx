@@ -648,7 +648,7 @@ function LazyPage({ children }) {
 
 function PageLoader() {
   return (
-    <div className="grid min-h-[60vh] place-items-center leaf" role="status">
+    <div className="grid min-h-[calc(100dvh-var(--bar))] place-items-center leaf" role="status">
       <Spinner size={32} />
       <span className="sr-only">Đang tải</span>
     </div>

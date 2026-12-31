@@ -23,33 +23,41 @@ const BLOG_TIME_RANGES = [
   { id: 'custom', label: 'Tùy chỉnh' }
 ];
 
-function StatCard({ title, value, subtext, icon, colorClass, bgClass, iconColorClass, trend, trendUp }) {
+function CustomDates({ from, to, onFrom, onTo }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl border hair bg-white p-3.5 sm:p-4 dark:bg-slate-900 w-full min-w-0 max-w-full ${bgClass || ''}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p data-cut="2" className="mb-1.5 text-xs font-semibold soft">{title}</p>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 data-whole className={`text-lg sm:text-xl lg:text-2xl font-bold tabular-nums ${colorClass || 'text-ink dark:text-white'}`}>
-              {value}
-            </h3>
-            {trend && (
-              <span className={`text-2xs sm:text-xs font-bold flex items-center px-1.5 py-0.5 rounded-full shrink-0 ${trendUp ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : (trendUp === false ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400')}`}>
-                {trendUp ? <Icon name="arrowUp" size={10} className="mr-0.5" /> : (trendUp === false ? <Icon name="arrowDown" size={10} className="mr-0.5" /> : null)}
-                {trend}
-              </span>
-            )}
-          </div>
-          {subtext && (
-            <p data-cut className="mt-1 text-xs sm:text-xs font-medium text-slate-500 dark:text-slate-400">
-              {subtext}
-            </p>
-          )}
-        </div>
-        <div className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg ${iconColorClass || 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}>
-          <Icon name={icon} size={18} />
-        </div>
+    <div className="grid max-w-full gap-3 min-[480px]:grid-cols-2">
+      {[
+        ['Từ ngày', from, onFrom, { max: to || undefined }],
+        ['Đến ngày', to, onTo, { min: from || undefined }],
+      ].map(([label, value, update, limits]) => (
+        <label key={label} className="text-sm soft">
+          {label}
+          <input type="date" className="input mt-1" value={value} {...limits} onChange={(event) => update(event.target.value)} />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function StatCard({ title, value, subtext, icon, colorClass, iconColorClass, trend, trendUp }) {
+  return (
+    <div className="admin-stat">
+      <div className="flex items-center gap-2">
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${iconColorClass}`}>
+          <Icon name={icon} size={17} />
+        </span>
+        <h3 className="text-sm font-semibold soft">{title}</h3>
       </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <strong className={`money ${colorClass || ''}`}>{value}</strong>
+        {trend && (
+          <span className={`flex items-center text-xs font-bold ${trendUp ? 'leaf' : trendUp === false ? 'text-red-700 dark:text-red-300' : 'soft'}`}>
+            {trendUp != null && <Icon name={trendUp ? 'arrowUp' : 'arrowDown'} size={13} />}
+            {trend}
+          </span>
+        )}
+      </div>
+      {subtext && <p className="mt-1 text-xs soft">{subtext}</p>}
     </div>
   );
 }
@@ -275,21 +283,18 @@ export default function AdminDashboard({
 
   return (
     <div className="space-y-6">
-      {/* Header & Date Filter */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-black text-ink dark:text-white">Bảng Điều Khiển Tổng Quan</h2>
-          <p className="text-sm text-slate-500">Giám sát các chỉ số vận hành và tài chính của CashZone (Đơn hàng thật 100%).</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex bg-white dark:bg-slate-800 rounded-lg p-1 shadow-sm border border-slate-200 dark:border-slate-700 overflow-x-auto hide-scrollbar">
+      <div className="spread">
+        <h2 className="text-lg font-bold">Kết quả kinh doanh</h2>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+          <div className="flex bg-white dark:bg-slate-800 rounded-xl p-1 border hair flex-wrap gap-1">
             {DATE_RANGES.map(r => (
               <button
                 key={r.id}
                 onClick={() => onDateRangeChange(r.id)}
+                aria-pressed={dateRange === r.id}
                 className={`whitespace-nowrap px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors ${
-                  dateRange === r.id 
-                    ? 'bg-shopee text-white shadow-sm' 
+                  dateRange === r.id
+                    ? 'bg-brand-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/50'
                 }`}
               >
@@ -299,61 +304,41 @@ export default function AdminDashboard({
           </div>
 
           {dateRange === 'custom' && (
-            <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs">
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Từ:</span>
-                <input
-                  type="date"
-                  value={customStartDate || ''}
-                  onChange={(e) => onCustomStartDateChange(e.target.value)}
-                  className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-shopee"
-                />
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Đến:</span>
-                <input
-                  type="date"
-                  value={customEndDate || ''}
-                  onChange={(e) => onCustomEndDateChange(e.target.value)}
-                  className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-shopee"
-                />
-              </div>
-            </div>
+            <CustomDates from={customStartDate} to={customEndDate} onFrom={onCustomStartDateChange} onTo={onCustomEndDateChange} />
           )}
         </div>
       </div>
 
-      {/* Dense Grid of Stats Cards */}
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-        <StatCard 
-          title="Tổng Thành Viên" 
-          value={stats.users?.toLocaleString('vi-VN') || 0} 
+      <div className="admin-metrics">
+        <StatCard
+          title="Tổng thành viên"
+          value={stats.users?.toLocaleString('vi-VN') || 0}
           subtext={stats.newUsersPeriod > 0 ? `+${stats.newUsersPeriod} mới trong kỳ` : 'Toàn hệ thống'}
           icon="users"
           iconColorClass="bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400"
           {...getGrowth(stats.newUsersPeriod ?? stats.users, stats.prevStats?.users)}
         />
-        <StatCard 
-          title="Tổng Đơn Hàng" 
-          value={stats.orders?.toLocaleString('vi-VN') || 0} 
+        <StatCard
+          title="Tổng đơn hàng"
+          value={stats.orders?.toLocaleString('vi-VN') || 0}
           icon="orders"
           iconColorClass="bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400"
           {...getGrowth(stats.orders, stats.prevStats?.orders)}
         />
-        <StatCard 
-          title="Doanh Thu GMV" 
-          value={formatVnd(stats.gmv)} 
+        <StatCard
+          title="Doanh thu GMV"
+          value={formatVnd(stats.gmv)}
           colorClass="text-emerald-600 dark:text-emerald-400"
           icon="chart"
           iconColorClass="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
           {...getGrowth(stats.gmv, stats.prevStats?.gmv)}
         />
-        <StatCard 
-          title="Hoa Hồng Ước Tính" 
-          value={formatVnd(stats.commissionEst)} 
+        <StatCard
+          title="Hoa hồng ước tính"
+          value={formatVnd(stats.commissionEst)}
           subtext={
             stats.commissionEst > 0
-              ? `Hoàn User: ${formatVnd(stats.userCashbackEst || 0)} · Lãi: +${formatVnd(stats.platformProfitEst || 0)}`
+              ? `Hoàn khách ${formatVnd(stats.userCashbackEst || 0)} · Lãi +${formatVnd(stats.platformProfitEst || 0)}`
               : undefined
           }
           colorClass="text-shopee"
@@ -362,54 +347,131 @@ export default function AdminDashboard({
           {...getGrowth(stats.commissionEst, stats.prevStats?.commissionEst)}
         />
 
-        <StatCard 
-          title="Tiền Mặt Đã Chi (Paid)" 
-          value={formatVnd(stats.paidCashback)} 
-          icon="wallet"
-          iconColorClass="bg-teal-100 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400"
-          {...getGrowth(stats.paidCashback, stats.prevStats?.paidCashback)}
-        />
-        <StatCard 
-          title="Đang Đối Soát (Tiền)" 
-          value={formatVnd(stats.heldCashback)} 
-          subtext={`${stats.held?.toLocaleString('vi-VN') || 0} đơn đang giữ`}
-          icon="workflow"
-          iconColorClass="bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400"
-        />
-        <StatCard 
-          title="Đơn Chờ Duyệt" 
-          value={stats.pendingReview?.toLocaleString('vi-VN') || 0} 
-          subtext="Hàng đợi cần xử lý"
-          icon="clock"
-          iconColorClass="bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
-        />
-        <StatCard 
-          title="Rút Chờ Xử Lý" 
-          value={stats.pendingWithdraw?.toLocaleString('vi-VN') || 0} 
-          subtext="Lệnh rút đang chờ"
-          icon="withdraw"
-          iconColorClass="bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
-        />
+      </div>
+      <div className="admin-insights">
+        <div className="card">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <Icon name="chart" size={24} className="text-orange-500" />
+              <h3 className="text-lg font-bold text-ink dark:text-white">
+                Doanh thu và chi phí
+              </h3>
+            </div>
+            <div className="flex max-w-full flex-wrap bg-slate-50 dark:bg-slate-800 rounded-lg p-1 text-sm border border-slate-200 dark:border-slate-700">
+              <button onClick={() => onChartRangeChange?.('today')} className={`whitespace-nowrap px-2 sm:px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'today' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>Hôm nay</button>
+              <button onClick={() => onChartRangeChange?.('last7')} className={`whitespace-nowrap px-2 sm:px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last7' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>7 ngày</button>
+              <button onClick={() => onChartRangeChange?.('last30')} className={`whitespace-nowrap px-2 sm:px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last30' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>30 ngày</button>
+              <button onClick={() => onChartRangeChange?.('thisYear')} className={`whitespace-nowrap px-2 sm:px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'thisYear' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>1 năm</button>
+            </div>
+          </div>
+          <div className="h-[405px] sm:h-[360px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--line)" />
+                <XAxis
+                  dataKey="name"
+                  axisLine={{stroke: '#e2e8f0'}}
+                  tickLine={false}
+                  tick={{ fill: 'rgb(var(--neutral-500))', fontSize: 12 }}
+                  dy={10}
+                />
+                <YAxis
+                  axisLine={{stroke: '#e2e8f0'}}
+                  tickLine={false}
+                  tick={{ fill: 'rgb(var(--neutral-500))', fontSize: 12 }}
+                  tickFormatter={(value) => {
+                    if (value >= 1000000) return (value / 1000000) + 'tr';
+                    if (value >= 1000) return (value / 1000) + 'k';
+                    return value;
+                  }}
+                  dx={-10}
+                />
+                <Tooltip
+                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px -2px rgba(0,0,0,0.1)' }}
+                  formatter={(value) => formatVnd(value)}
+                  labelStyle={{ fontWeight: 'bold', color: '#0f172a' }}
+                />
+                <Legend
+                  verticalAlign="top"
+                  content={(props) => {
+                    const { payload } = props;
+                    return (
+                      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs soft pb-3">
+                        {payload.map((entry, index) => (
+                          <li key={`item-${index}`} className="flex items-center gap-1.5">
+                            <span className="block w-4 h-4 rounded-full border-[2.5px] bg-white dark:bg-[#111c18]" style={{ borderColor: entry.color }}></span>
+                            {entry.value}
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  }}
+                />
+                <Line type="monotone" name="Doanh thu hoa hồng Sộp Pe (VNĐ)" dataKey="doanhThuShopee" stroke="#10b981" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} />
+                <Line type="monotone" name="Doanh thu chưa ghi nhận (VNĐ)" dataKey="doanhThuChuaGhiNhan" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                <Line type="monotone" name="Tiền hoàn trả F0 (VNĐ)" dataKey="tienHoanF0" stroke="#ef4444" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                <Line type="monotone" name="Hoa hồng MLM F1+F2 (VNĐ)" dataKey="hoaHongMLM" stroke="#a855f7" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                <Line type="monotone" name="Lợi nhuận đã ghi nhận (VNĐ)" dataKey="loiNhuanDaGhiNhan" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+                <Line type="monotone" name="Lợi nhuận chưa ghi nhận (VNĐ)" dataKey="loiNhuanChuaGhiNhan" stroke="#6366f1" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
 
+        <div className="admin-metrics">
+          <StatCard
+            title="Đã chi trả"
+            value={formatVnd(stats.paidCashback)}
+            icon="wallet"
+            iconColorClass="bg-teal-100 text-teal-600 dark:bg-teal-900/30 dark:text-teal-400"
+            {...getGrowth(stats.paidCashback, stats.prevStats?.paidCashback)}
+          />
+          <StatCard
+            title="Tiền đang đối soát"
+            value={formatVnd(stats.heldCashback)}
+            subtext={`${stats.held?.toLocaleString('vi-VN') || 0} đơn đang giữ`}
+            icon="workflow"
+            iconColorClass="bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400"
+          />
+          <StatCard
+            title="Đơn chờ duyệt"
+            value={stats.pendingReview?.toLocaleString('vi-VN') || 0}
+            subtext="Hàng đợi cần xử lý"
+            icon="clock"
+            iconColorClass="bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400"
+          />
+          <StatCard
+            title="Lệnh rút chờ xử lý"
+            value={stats.pendingWithdraw?.toLocaleString('vi-VN') || 0}
+            subtext="Lệnh rút đang chờ"
+            icon="withdraw"
+            iconColorClass="bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
+          />
+
+        </div>
+      </div>
+
+      <h2 className="text-lg font-bold">Lưu lượng và liên kết</h2>
+      <div className="admin-metrics admin-traffic">
         {/* Clicks, Links & Traffic section */}
-        <StatCard 
-          title={`Lượng Truy Cập Web (${dateRange === 'today' ? 'Hôm nay' : 'Trong kỳ'})`} 
-          value={dateRange === 'today' ? (stats.visitsToday?.toLocaleString() || 0) : (stats.visits?.toLocaleString() || 0)} 
+        <StatCard
+          title={`Lượt truy cập (${dateRange === 'today' ? 'Hôm nay' : 'Trong kỳ'})`}
+          value={dateRange === 'today' ? (stats.visitsToday?.toLocaleString() || 0) : (stats.visits?.toLocaleString() || 0)}
           icon="activity"
           colorClass="text-emerald-600 dark:text-emerald-400"
           iconColorClass="bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400"
           {...getGrowth(dateRange === 'today' ? stats.visitsToday : stats.visits, dateRange === 'today' ? undefined : stats.prevStats?.visits)}
         />
-        <StatCard 
-          title={`Click Affiliate (${dateRange === 'today' ? 'Hôm nay' : 'Trong kỳ'})`} 
-          value={dateRange === 'today' ? (stats.clicksToday?.toLocaleString() || 0) : (stats.clicks?.toLocaleString() || 0)} 
+        <StatCard
+          title={`Lượt nhấp affiliate (${dateRange === 'today' ? 'Hôm nay' : 'Trong kỳ'})`}
+          value={dateRange === 'today' ? (stats.clicksToday?.toLocaleString() || 0) : (stats.clicks?.toLocaleString() || 0)}
           icon="click"
           iconColorClass="bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400"
           {...getGrowth(dateRange === 'today' ? stats.clicksToday : stats.clicks, dateRange === 'today' ? undefined : stats.prevStats?.clicks)}
         />
-        <StatCard 
-          title={`Link Mới (${dateRange === 'today' ? 'Hôm nay' : 'Trong kỳ'})`} 
-          value={dateRange === 'today' ? (stats.linksToday?.toLocaleString() || 0) : (stats.linksTotal?.toLocaleString() || 0)} 
+        <StatCard
+          title={`Link mới (${dateRange === 'today' ? 'Hôm nay' : 'Trong kỳ'})`}
+          value={dateRange === 'today' ? (stats.linksToday?.toLocaleString() || 0) : (stats.linksTotal?.toLocaleString() || 0)}
           icon="link"
           iconColorClass="bg-cyan-100 text-cyan-600 dark:bg-cyan-900/30 dark:text-cyan-400"
           {...getGrowth(dateRange === 'today' ? stats.linksToday : stats.linksTotal, dateRange === 'today' ? undefined : stats.prevStats?.linksTotal)}
@@ -431,76 +493,6 @@ export default function AdminDashboard({
           ))}
         </div>
       )}
-
-      <div className="card">
-        <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Icon name="chart" size={24} className="text-orange-500" />
-            <h3 className="text-lg font-bold text-ink dark:text-white">
-              Biểu Đồ Tăng Trưởng Doanh Thu & Chi Phí 
-            </h3>
-          </div>
-          <div className="flex bg-slate-50 dark:bg-slate-800 rounded-lg p-1 text-sm border border-slate-200 dark:border-slate-700">
-            <button onClick={() => onChartRangeChange?.('today')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'today' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>Hôm nay</button>
-            <button onClick={() => onChartRangeChange?.('last7')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last7' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>7 ngày</button>
-            <button onClick={() => onChartRangeChange?.('last30')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last30' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>30 ngày</button>
-            <button onClick={() => onChartRangeChange?.('thisYear')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'thisYear' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>1 năm</button>
-          </div>
-        </div>
-        <div className="h-[400px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={true} stroke="#e2e8f0" dark:stroke="#1e293b" />
-              <XAxis 
-                dataKey="name" 
-                axisLine={{stroke: '#e2e8f0'}} 
-                tickLine={false} 
-                tick={{ fill: '#94a3b8', fontSize: 12 }} 
-                dy={10} 
-              />
-              <YAxis 
-                axisLine={{stroke: '#e2e8f0'}} 
-                tickLine={false} 
-                tick={{ fill: '#94a3b8', fontSize: 12 }} 
-                tickFormatter={(value) => {
-                  if (value >= 1000000) return (value / 1000000) + 'tr';
-                  if (value >= 1000) return (value / 1000) + 'k';
-                  return value;
-                }}
-                dx={-10}
-              />
-              <Tooltip 
-                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px -2px rgba(0,0,0,0.1)' }}
-                formatter={(value) => formatVnd(value)}
-                labelStyle={{ fontWeight: 'bold', color: '#0f172a' }}
-              />
-              <Legend 
-                verticalAlign="top" 
-                height={60}
-                content={(props) => {
-                  const { payload } = props;
-                  return (
-                    <ul className="flex flex-wrap justify-center gap-4 text-xs text-slate-500 mb-8">
-                      {payload.map((entry, index) => (
-                        <li key={`item-${index}`} className="flex items-center gap-1.5">
-                          <span className="block w-4 h-4 rounded-full border-[2.5px] bg-white dark:bg-[#111c18]" style={{ borderColor: entry.color }}></span>
-                          {entry.value}
-                        </li>
-                      ))}
-                    </ul>
-                  );
-                }}
-              />
-              <Line type="monotone" name="Doanh thu hoa hồng Sộp Pe (VNĐ)" dataKey="doanhThuShopee" stroke="#10b981" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} activeDot={{ r: 6 }} />
-              <Line type="monotone" name="Doanh thu chưa ghi nhận (VNĐ)" dataKey="doanhThuChuaGhiNhan" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-              <Line type="monotone" name="Tiền hoàn trả F0 (VNĐ)" dataKey="tienHoanF0" stroke="#ef4444" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-              <Line type="monotone" name="Hoa hồng MLM F1+F2 (VNĐ)" dataKey="hoaHongMLM" stroke="#a855f7" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-              <Line type="monotone" name="Lợi nhuận đã ghi nhận (VNĐ)" dataKey="loiNhuanDaGhiNhan" stroke="#3b82f6" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-              <Line type="monotone" name="Lợi nhuận chưa ghi nhận (VNĐ)" dataKey="loiNhuanChuaGhiNhan" stroke="#6366f1" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, fill: '#fff' }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
 
       {/* Blog & SEO Traffic Analytics Widget */}
       <div className="card">
@@ -564,7 +556,7 @@ export default function AdminDashboard({
 
         {/* Dedicated Blog Time Filter */}
         <div className="my-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/60 p-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
-          <div className="flex items-center gap-1 overflow-x-auto py-0.5 max-w-full">
+          <div className="flex flex-wrap items-center gap-1 py-0.5 max-w-full">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 px-2 shrink-0 flex items-center gap-1">
               <Icon name="activity" size={13} className="text-emerald-500" />
               Lọc theo:
@@ -585,26 +577,7 @@ export default function AdminDashboard({
           </div>
 
           {blogRange === 'custom' && (
-            <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs shadow-sm">
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Từ:</span>
-                <input
-                  type="date"
-                  value={blogCustomStart}
-                  onChange={(e) => setBlogCustomStart(e.target.value)}
-                  className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Đến:</span>
-                <input
-                  type="date"
-                  value={blogCustomEnd}
-                  onChange={(e) => setBlogCustomEnd(e.target.value)}
-                  className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded px-2 py-0.5 text-xs text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-            </div>
+            <CustomDates from={blogCustomStart} to={blogCustomEnd} onFrom={setBlogCustomStart} onTo={setBlogCustomEnd} />
           )}
 
           {blogLoading && (
@@ -637,7 +610,7 @@ export default function AdminDashboard({
             <h4 className="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400">
               {activeBlogData.totalPosts || 136}
             </h4>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">Đã tối ưu chuẩn SEO Mega</span>
+            <span className="admin-note-small">Đã tối ưu chuẩn SEO Mega</span>
           </div>
 
           <div className="well">
@@ -647,7 +620,7 @@ export default function AdminDashboard({
             <h4 className="mt-1 text-xl font-black text-blue-600 dark:text-blue-400">
               {(activeBlogData.periodViews || 0).toLocaleString('vi-VN')}
             </h4>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">
+            <span className="admin-note-small">
               {activeBlogData.uniqueVisitors ? `${activeBlogData.uniqueVisitors.toLocaleString('vi-VN')} độc giả riêng` : 'Lượt xem theo bộ lọc'}
             </span>
           </div>
@@ -659,7 +632,7 @@ export default function AdminDashboard({
             <h4 className="mt-1 text-xl font-black text-amber-600 dark:text-amber-400">
               {(activeBlogData.periodClicks || 0).toLocaleString('vi-VN')}
             </h4>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">Từ box sản phẩm trong bài</span>
+            <span className="admin-note-small">Từ box sản phẩm trong bài</span>
           </div>
 
           <div className="well">
@@ -668,7 +641,7 @@ export default function AdminDashboard({
               <span><Icon name="target" size={16} /></span>
               <span>{activeBlogData.ctr || 0}%</span>
             </h4>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">
+            <span className="admin-note-small">
               {activeBlogData.ctr >= 3 ? 'Hiệu quả chuyển đổi cao' : 'Tỷ lệ bấm link mua hàng'}
             </span>
           </div>
@@ -678,7 +651,7 @@ export default function AdminDashboard({
             <h4 className="mt-1 text-xl font-black text-ink dark:text-white">
               {(activeBlogData.totalViewsAllTime || 0).toLocaleString('vi-VN')}
             </h4>
-            <span className="text-2xs text-slate-500 dark:text-slate-400">Lượt xem tích lũy toàn bộ bài</span>
+            <span className="admin-note-small">Lượt xem tích lũy toàn bộ bài</span>
           </div>
         </div>
 
@@ -735,7 +708,7 @@ export default function AdminDashboard({
               <span className="flex items-center gap-1.5">
                 <span><Icon name="flame" size={16} /></span> Top Bài Đọc Nhiều Nhất
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
+              <span className="admin-note font-normal">
                 {activeBlogData.periodViews > 0 ? activeBlogRangeLabel : 'Sắp xếp theo view'}
               </span>
             </h4>
@@ -765,7 +738,7 @@ export default function AdminDashboard({
                         >
                           {post.title}
                         </a>
-                        <span className="text-2xs text-slate-500 dark:text-slate-400">
+                        <span className="admin-note-small">
                           {post.category || 'Tin tức'}
                         </span>
                       </div>
@@ -778,7 +751,7 @@ export default function AdminDashboard({
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Chưa có dữ liệu bài viết</p>
+                <p className="admin-note py-4 text-center">Chưa có dữ liệu bài viết</p>
               )}
             </div>
           </div>
@@ -789,7 +762,7 @@ export default function AdminDashboard({
               <span className="flex items-center gap-1.5">
                 <span><Icon name="cart" size={16} /></span> Top Sản Phẩm Được Click
               </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
+              <span className="admin-note font-normal">
                 {activeBlogRangeLabel}
               </span>
             </h4>
@@ -821,9 +794,9 @@ export default function AdminDashboard({
                   </div>
                 ))
               ) : (
-                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                <div className="py-6 text-center admin-note">
                   <p>Chưa có lượt click sản phẩm trong kỳ này</p>
-                  <span className="text-2xs text-slate-500 dark:text-slate-400 block mt-1">Khi khách bấm vào box sản phẩm Sộp Pe/Agoda, deal sẽ hiện tại đây</span>
+                  <span className="admin-note-small block mt-1">Khi khách bấm vào box sản phẩm Sộp Pe/Agoda, deal sẽ hiện tại đây</span>
                 </div>
               )}
             </div>
@@ -845,7 +818,7 @@ export default function AdminDashboard({
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 py-1">Chưa có dữ liệu nguồn truy cập trong kỳ</p>
+                  <p className="admin-note py-1">Chưa có dữ liệu nguồn truy cập trong kỳ</p>
                 )}
               </div>
             </div>
@@ -856,7 +829,7 @@ export default function AdminDashboard({
                 <span className="flex items-center gap-1.5">
                   <span></span> Chuyên Mục Nổi Bật
                 </span>
-                <span className="text-2xs text-slate-500 dark:text-slate-400 font-normal">Tỷ lệ quan tâm</span>
+                <span className="admin-note-small font-normal">Tỷ lệ quan tâm</span>
               </h4>
               <div className="space-y-2">
                 {(activeBlogData.categories || []).length > 0 ? (
@@ -879,7 +852,7 @@ export default function AdminDashboard({
                     );
                   })
                 ) : (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center">Chưa có dữ liệu</p>
+                  <p className="admin-note text-center">Chưa có dữ liệu</p>
                 )}
               </div>
             </div>
@@ -890,20 +863,20 @@ export default function AdminDashboard({
       <div className="grid gap-6 xl:grid-cols-2">
         {/* Recent Orders */}
         <div className="card">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-black text-ink dark:text-white">Đơn Chờ Xử Lý</h3>
-            <button 
+          <div className="mb-4 spread">
+            <h3 className="text-lg font-black text-ink dark:text-white">Đơn chờ xử lý</h3>
+            <button
               onClick={() => onTabChange('orders')}
               className="text-xs font-bold text-brand-600 hover:underline dark:text-brand-400"
             >
               Xem tất cả
             </button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
+          <div className="admin-recent">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left admin-note dark:bg-slate-800">
                 <tr>
-                  <th className="whitespace-nowrap px-3 py-2 rounded-l-lg">User</th>
+                  <th className="whitespace-nowrap px-3 py-2 rounded-l-lg">Thành viên</th>
                   <th className="whitespace-nowrap px-3 py-2">Mã Đơn</th>
                   <th className="whitespace-nowrap px-3 py-2">Tiền Hoàn</th>
                   <th className="whitespace-nowrap px-3 py-2 rounded-r-lg text-right">Trạng thái</th>
@@ -915,7 +888,7 @@ export default function AdminDashboard({
                     <tr key={o.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
                       <td className="px-3 py-2">
                         <div className="font-medium text-ink dark:text-white">{o.userName}</div>
-                        <div className="text-2xs text-slate-500 dark:text-slate-400">{o.userEmail}</div>
+                        <div className="admin-note-small">{o.userEmail}</div>
                       </td>
                       <td className="px-3 py-2 tabular-nums text-xs text-slate-500">{o.orderId}</td>
                       <td className="px-3 py-2 font-bold text-emerald-600">{formatVnd(o.cashbackAmount)}</td>
@@ -936,20 +909,20 @@ export default function AdminDashboard({
 
         {/* Recent Withdrawals */}
         <div className="card">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-black text-ink dark:text-white">Lệnh Rút Tiền Mới</h3>
-            <button 
+          <div className="mb-4 spread">
+            <h3 className="text-lg font-black text-ink dark:text-white">Lệnh rút tiền mới</h3>
+            <button
               onClick={() => onTabChange('withdraw')}
               className="text-xs font-bold text-brand-600 hover:underline dark:text-brand-400"
             >
               Xử lý rút tiền
             </button>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
+          <div className="admin-recent">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left admin-note dark:bg-slate-800">
                 <tr>
-                  <th className="whitespace-nowrap px-3 py-2 rounded-l-lg">User</th>
+                  <th className="whitespace-nowrap px-3 py-2 rounded-l-lg">Thành viên</th>
                   <th className="whitespace-nowrap px-3 py-2">Số Tiền</th>
                   <th className="whitespace-nowrap px-3 py-2">Phương thức</th>
                   <th className="whitespace-nowrap px-3 py-2 rounded-r-lg text-right">Trạng thái</th>

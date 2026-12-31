@@ -22,7 +22,8 @@ function parts(voucher) {
   const at = lines.findIndex((line) => /^điều kiện/i.test(line));
   const title = tidy(voucher.title).toLowerCase();
   const intro = (at < 0 ? lines : lines.slice(0, at)).filter((line) => line.toLowerCase() !== title);
-  return { intro: intro[0] || '', rules: at < 0 ? lines : lines.slice(at + 1) };
+  const incomplete = voucher.description?.split('ĐIỀU KIỆN ÁP DỤNG:\n')[1]?.length === 400;
+  return { incomplete, intro: intro[0] || '', rules: at < 0 ? lines : lines.slice(at + 1) };
 }
 
 export default function HighlandsVouchers() {
@@ -89,13 +90,13 @@ export default function HighlandsVouchers() {
         <Notice tone="bad" className="mt-4">{error}</Notice>
         <div className="mt-4">
           {!vouchers ? (
-            <Loading rows={4} />
+            <div className="min-h-[100svh]"><Loading rows={4} /></div>
           ) : rows.length ? (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {rows.map((voucher) => (
                 <li key={voucher.id} className="card flex flex-col">
-                  <h2 data-cut="2" className="text-lg font-bold">{tidy(voucher.title)}</h2>
-                  {parts(voucher).intro && <p data-cut="2" className="mt-1.5 soft">{parts(voucher).intro}</p>}
+                  <h2 className="text-lg font-bold leading-normal">{tidy(voucher.title)}</h2>
+                  {parts(voucher).intro && <p className="mt-1.5 soft">{parts(voucher).intro}</p>}
                   <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                     <button type="button" className="btn-quiet !px-0 hover:!bg-transparent hover:underline" onClick={() => setReading(voucher)}>
                       Xem điều kiện
@@ -126,6 +127,9 @@ export default function HighlandsVouchers() {
         {reading && (
           <>
             <p className="font-semibold">{tidy(reading.title)}</p>
+            {parts(reading).incomplete && (
+              <Notice tone="bad" className="mt-3">Điều kiện chưa tải đủ. Hãy xác nhận số lượng và cửa hàng áp dụng với Highlands trước khi lấy mã.</Notice>
+            )}
             <ul className="mt-3 list-disc space-y-2 pl-5 text-slate-700 dark:text-slate-200">
               {parts(reading).rules.map((line) => (
                 <li key={line}>{line}</li>

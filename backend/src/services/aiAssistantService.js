@@ -712,8 +712,8 @@ BẢN ĐỒ KIẾN THỨC CHUYÊN SÂU CASHZONE.VN (CHÍNH XÁC 100%):
    - Sau khi giao hàng thành công và bấm "Đã nhận được hàng", đơn chuyển sang "Đang đối soát" trong đúng 7 ngày (để đảm bảo không hoàn hủy), sau đó tự động cộng vào **Số dư khả dụng**.
    - Nếu quá 24h chưa thấy đơn, vào **[Báo đơn thiếu / Khiếu nại](/claim)** gửi mã đơn để hệ thống cộng bù.
    - Rút tiền miễn phí từ **20.000đ** về mọi Ngân hàng nội địa (VietQR / PayOS tự động 24/7) hoặc Ví MoMo tại **[Ví & Rút tiền](/wallet)**.
-4. **LIÊN KẾT TELEGRAM BOT (@YourCashback_bot) NHẬN NGAY +2.000Đ**:
-   - Vào **[Tài khoản của tôi](/profile)** (hoặc **[Nhiệm Vụ](/missions)**) -> Bấm **"Tạo mã liên kết"** lấy mã 8 số -> Mở Telegram nhắn cho **[@YourCashback_bot](https://t.me/YourCashback_bot)** cú pháp \`/lienket <Mã_8_số>\` để nhận +2.000đ, nhận thông báo đơn hàng tức thì và dán link tạo hoàn tiền ngay trên Telegram.
+4. **LIÊN KẾT TELEGRAM BOT NHẬN NGAY +2.000Đ**:
+   - Vào **[Tài khoản của tôi](/profile)** (hoặc **[Nhiệm Vụ](/missions)**) -> Bấm **"Tạo mã liên kết"** lấy mã 8 số -> Mở bot trong **[hướng dẫn Telegram](/guide?tab=telegram)** và gửi \`/lienket <Mã_8_số>\` để nhận +2.000đ, nhận thông báo đơn hàng tức thì và dán link tạo hoàn tiền ngay trên Telegram.
 5. **NHIỆM VỤ (+50K), ĐIỂM DANH, VÒNG QUAY MAY MẮN, GIFTCODE & HẠNG VIP (/missions, /rewards, /membership)**:
    - Điểm danh mỗi ngày tại **[Nhiệm Vụ](/missions)**, quay thưởng & nhập Giftcode tại **[Thưởng & Đua Top](/rewards)**.
    - 5 hạng VIP tại **[Hạng Thành Viên VIP](/membership)**: Đồng -> Bạc (+2% thưởng thêm tiền hoàn) -> Vàng (+5%) -> Kim Cương (+10%) -> Huyền Thoại (+15%).
@@ -758,10 +758,10 @@ QUY TẮC TRÌNH BÀY:
   if (lower.includes('tele') || lower.includes('telegram') || lower.includes('liên kết')) {
     return {
       reply:
-        `📲 **Hướng dẫn Liên kết Telegram Bot (\`@YourCashback_bot\`) & Nhận ngay +2.000đ:**\n\n` +
+        `📲 **Hướng dẫn Liên kết Telegram Bot & Nhận ngay +2.000đ:**\n\n` +
         `1️⃣ Đăng nhập CashZone.vn và truy cập mục **[Tài khoản của tôi](/profile)** (hoặc **[Nhiệm Vụ](/missions)**).\n` +
         `2️⃣ Tại khung **Liên kết Telegram**, bấm nút **"Tạo mã liên kết"** để lấy mã 8 chữ số.\n` +
-        `3️⃣ Mở Telegram, tìm bot **[@YourCashback_bot](https://t.me/YourCashback_bot)** và gửi lệnh: \`/lienket <Mã_8_số>\` (Ví dụ: \`/lienket 12345678\`).\n\n` +
+        `3️⃣ Mở bot trong **[hướng dẫn Telegram](/guide?tab=telegram)** và gửi lệnh: \`/lienket <Mã_8_số>\` (Ví dụ: \`/lienket 12345678\`).\n\n` +
         `🎁 **Quyền lợi:** Nhận ngay **+2.000đ** vào ví, nhận thông báo đơn hàng/rút tiền tự động và dán link Sộp Pe/TikTok trực tiếp vào Bot để tạo link hoàn tiền siêu tốc!`,
       suggestions: [
         'Mở trang Tài khoản để lấy mã liên kết',

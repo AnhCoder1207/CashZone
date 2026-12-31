@@ -1,0 +1,164 @@
+/* The form can be narrower on a laptop with the main Admin sidebar open. */
+.settings-layout {
+  --settings-top: calc(var(--admin-top) + 3rem + 1px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.settings-nav.card {
+  display: none;
+  position: sticky;
+  top: calc(var(--settings-top) + .75rem);
+  max-height: calc(100dvh - var(--settings-top) - 1.5rem - var(--safe-bottom));
+  overflow-y: auto;
+  padding: .75rem;
+  scrollbar-width: thin;
+  scroll-padding-block: .75rem;
+}
+
+.settings-nav h2 {
+  margin: .5rem .75rem;
+  font-weight: 700;
+  font-size: .72rem;
+  color: rgb(var(--neutral-500));
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.settings-nav > div + div {
+  margin-top: .75rem;
+  border-top: 1px solid var(--line);
+  padding-top: .5rem;
+}
+
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: .7rem;
+  width: 100%;
+  padding: .5rem .75rem;
+  min-height: 2.625rem;
+  border-radius: .7rem;
+  font-size: .875rem;
+  font-weight: 500;
+}
+
+.settings-nav svg { flex: none; color: rgb(var(--neutral-500)); }
+.settings-nav button:hover { background: var(--page-ground); }
+.settings-nav button[aria-current] {
+  font-weight: 700;
+  background: var(--soft);
+  color: var(--accent);
+}
+.settings-nav [aria-current] svg { color: inherit; }
+
+.settings-panel.card {
+  container: settings / inline-size;
+  padding: 0;
+  scroll-margin-top: calc(var(--settings-top) + .75rem);
+  --inset: clamp(1rem, 2vw, 1.75rem);
+}
+
+.settings-bar {
+  display: flex;
+  position: sticky;
+  top: var(--settings-top);
+  z-index: 5;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1rem var(--inset);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  background: var(--ground);
+}
+.settings-bar h2 { display: none; }
+.settings-picker.btn-secondary { min-width: 0; padding-inline: .75rem; }
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--inset);
+  gap: 1.25rem 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-fields > * { min-width: 0; }
+.settings-fields > .settings-toggle,
+.settings-section { grid-column: 1 / -1; }
+.settings-section {
+  margin-top: .25rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1.4rem;
+}
+.settings-section h3, h3.settings-section { font-size: 1.05rem; font-weight: 700; }
+.settings-fields :is(input, select, button, textarea) {
+  scroll-margin-top: calc(var(--settings-top) + 6rem);
+}
+.settings-themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1rem;
+}
+.settings-themes button {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 3.5rem;
+  padding: .625rem .875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: .875rem;
+}
+.settings-themes span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 50%;
+  color: white;
+}
+.settings-themes button:hover { border-color: var(--accent); }
+.settings-themes [aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.settings-mode { margin-top: 1rem; }
+@container settings (min-width: 39rem) {
+  .settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-mode > div { flex-direction: row; align-items: center; justify-content: space-between; }
+  .settings-mode select { width: calc(50% - .375rem); }
+}
+@container settings (min-width: 44rem) {
+  .settings-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container settings (max-width: 25rem) {
+  .settings-fields { gap: 1rem; }
+  .settings-actions button { width: 100%; }
+  .settings-bar { gap: .5rem; padding: .75rem; }
+  .settings-bar button { gap: .4rem; padding-inline: .65rem; font-size: .8125rem; }
+  .settings-picker { flex: 1; }
+  .settings-themes { gap: .5rem; }
+  .settings-themes button { padding-inline: .55rem; gap: .4rem; font-size: .8125rem; }
+  .settings-themes span { width: 1.2rem; height: 1.2rem; }
+}
+@container settings (max-width: 21rem) {
+  .settings-picker svg:first-child, .settings-bar .btn-primary svg { display: none; }
+}
+@media (min-width: 60rem) {
+  .settings-layout { grid-template-columns: 15rem minmax(0, 1fr); }
+  .settings-nav.card { display: block; }
+  .settings-picker.btn-secondary { display: none; }
+  .settings-bar h2 { display: block; }
+}
+@media (min-width: 80rem) {
+  .settings-layout { --settings-top: var(--admin-top); }
+}

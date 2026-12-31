@@ -37,7 +37,7 @@ export default function MerchantGrid() {
   const [opening, setOpening] = useState('');
   const [error, setError] = useState('');
 
-  const shown = SHOPS.filter((shop) => (kind === 'all' || shop.kind === kind) && (!query.trim() || window.kit.has(shop.name, query)));
+  const shown = SHOPS.filter((shop) => (kind === 'all' || shop.kind === kind) && (!query.trim() || window.kit.has(shop.name, query) || window.kit.has(shop.id, query)));
 
   async function open(shop) {
     setError('');
@@ -63,8 +63,9 @@ export default function MerchantGrid() {
   return (
     <div>
       <div className="spread">
+        <h2 className="home-title">Sàn hoàn tiền</h2>
         <Chips label="Loại nơi mua" value={kind} onChange={setKind} items={KINDS} />
-        <SearchBox className="w-full sm:w-64" value={query} onChange={setQuery} placeholder="Tìm tên sàn" />
+        <SearchBox className="w-full sm:w-60" value={query} onChange={setQuery} placeholder="Tìm tên sàn" />
       </div>
       {error && (
         <p role="alert" className="mt-3 text-rose-700 dark:text-rose-300">
@@ -76,18 +77,18 @@ export default function MerchantGrid() {
           Chưa có sàn này trong danh sách. Bạn cứ dán link vào ô phía trên, CashZone sẽ báo ngay có hoàn tiền hay không.
         </p>
       ) : (
-        <ul className="mt-5 grid grid-cols-2 border-l border-t hair sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 xl:gap-4">
           {shown.map((shop) => (
-            <li key={shop.id} className="border-b border-r hair">
+            <li key={shop.id}>
               <button
                 type="button"
                 onClick={() => open(shop)}
                 disabled={Boolean(opening)}
-                className="group flex h-full w-full flex-col items-center justify-center gap-2 !rounded-none px-3 py-6 text-center transition-colors hover:bg-brand-50 dark:hover:bg-slate-900"
+                className="group flex h-full w-full flex-col items-center justify-center gap-2 rounded-2xl border hair px-2 py-5 text-center transition hover:border-brand-400 hover:shadow-soft dark:hover:border-brand-500"
               >
-                <img src={shop.logoUrl} alt="" loading="lazy" className="h-12 w-12 rounded-lg bg-white object-contain" />
+                <img src={shop.logoUrl} alt="" width="48" height="48" className="h-12 w-12 rounded-lg bg-white object-contain" />
                 <span className="font-semibold">{shop.name}</span>
-                <span className="inline-flex items-center gap-1 text-sm text-slate-600 group-hover:text-brand-700 dark:text-slate-300 dark:group-hover:text-brand-300">
+                <span className="inline-flex items-center gap-1 text-xs text-slate-600 group-hover:text-brand-700 dark:text-slate-300 dark:group-hover:text-brand-300">
                   {opening === shop.id ? <Spinner size={14} /> : null}
                   {shop.does || (user ? 'Mở qua CashZone' : 'Đăng nhập để mở')}
                   {!shop.does && user && <Icon name="external-link" size={14} />}

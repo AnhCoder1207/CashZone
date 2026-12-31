@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminApi, formatVnd } from '../lib/api';
+import { birthDateError, todayInVietnam } from '../lib/birthDate';
 import Icon from './Icon';
 import StatusPill from './StatusPill';
 import UserAvatar from './UserAvatar';
@@ -71,8 +72,10 @@ export default function AdminUserModal({ userDetail, onClose, onRefresh }) {
     }
   };
 
+  const dateError = birthDateError(form.dateOfBirth);
   const handleSaveInfo = async (e) => {
     e.preventDefault();
+    if (dateError) return setMsg('');
     setLoading(true);
     setMsg('');
     try {
@@ -219,7 +222,8 @@ export default function AdminUserModal({ userDetail, onClose, onRefresh }) {
 
                 <label className="block">
                   <span className="field-label">Ngày sinh (Date of birth)</span>
-                  <input type="date" value={form.dateOfBirth} onChange={e => setForm({...form, dateOfBirth: e.target.value})} className="input text-sm" />
+                  <input type="date" max={todayInVietnam()} aria-invalid={dateError ? true : undefined} value={form.dateOfBirth} onChange={e => setForm({...form, dateOfBirth: e.target.value})} className="input text-sm" />
+                  {dateError && <p role="alert" className="mt-1 text-sm text-red-600">{dateError}</p>}
                 </label>
 
                 <div className="block sm:col-span-2">
@@ -339,7 +343,7 @@ export default function AdminUserModal({ userDetail, onClose, onRefresh }) {
                 </span>
               </div>
               {orders.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Chưa có đơn hàng nào.</p>
+                <p className="admin-note py-4 text-center">Chưa có đơn hàng nào.</p>
               ) : (
                 <div className="overflow-x-auto rounded-2xl border hair">
                   <table className="w-full text-left text-xs">
@@ -421,7 +425,7 @@ export default function AdminUserModal({ userDetail, onClose, onRefresh }) {
                                 +{formatVnd(o.cashbackAmount || 0)}
                               </div>
                               {Number(o.totalCommission || 0) > 0 && (
-                                <div className="text-2xs text-slate-500 dark:text-slate-400">
+                                <div className="admin-note-small">
                                   HH sàn: {formatVnd(o.totalCommission)}
                                 </div>
                               )}

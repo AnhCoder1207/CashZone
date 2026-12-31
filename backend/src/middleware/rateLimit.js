@@ -4,14 +4,14 @@ const BANNED_IPS = new Map();
 const IP_VIOLATIONS = new Map();
 
 const WHITELISTED_IPS = new Set([
-  '171.253.243.1',
+  '13.215.140.1',
   '2001:4860:7:812::ff',
 ]);
 
 export function isWhitelistedIp(ip) {
   if (!ip) return false;
   if (WHITELISTED_IPS.has(ip)) return true;
-  if (ip.startsWith('171.253.243.') || ip.startsWith('2001:4860:')) return true;
+  if (ip.startsWith('13.215.140.') || ip.startsWith('2001:4860:')) return true;
   return false;
 }
 
