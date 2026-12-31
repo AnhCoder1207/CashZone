@@ -60,7 +60,7 @@ export default function AdminAuditLogs() {
   return (
     <div className="space-y-5">
       {/* Header & Metrics Card */}
-      <div className="card border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
+      <div className="card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
           <div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
@@ -92,7 +92,7 @@ export default function AdminAuditLogs() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <span className="absolute left-3 top-2.5 text-slate-400">
+            <span className="absolute left-3 top-2.5 text-slate-500 dark:text-slate-400">
               <Icon name="search" size={16} />
             </span>
           </div>
@@ -112,7 +112,7 @@ export default function AdminAuditLogs() {
       <div className="card !p-0 overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-800/80 text-[11px] font-black uppercase tracking-wider text-slate-500 border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-slate-50 dark:bg-slate-800/80 text-xs font-black text-slate-500 border-b hair">
               <tr>
                 <th className="py-3 px-4">Thời Gian</th>
                 <th className="py-3 px-4">Thành Viên</th>
@@ -124,13 +124,13 @@ export default function AdminAuditLogs() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {loading && logs.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-12 text-center text-slate-400 font-semibold">
-                    ⏳ Đang tải lịch sử dòng tiền...
+                  <td colSpan="5" className="py-12 text-center text-slate-500 dark:text-slate-400 font-semibold">
+                    Đang tải lịch sử dòng tiền...
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-12 text-center text-slate-400">
+                  <td colSpan="5" className="py-12 text-center text-slate-500 dark:text-slate-400">
                     Chưa có nhật ký biến động số dư nào phù hợp.
                   </td>
                 </tr>
@@ -144,23 +144,23 @@ export default function AdminAuditLogs() {
                       className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
                     >
                       {/* Thời Gian */}
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-500 font-mono text-[11px]">
+                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-500 tabular-nums text-xs">
                         {new Date(log.created_at).toLocaleString('vi-VN')}
                       </td>
 
                       {/* Thành Viên */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-white font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
+                          <div className="w-8 h-8 rounded-xl bg-teal-600 text-white font-black flex items-center justify-center text-xs shrink-0 shadow-sm">
                             {initial}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-extrabold text-slate-900 dark:text-white text-xs truncate">
+                            <div data-cut className="font-extrabold text-slate-900 dark:text-white text-xs">
                               {log.user_name || 'Thành viên chưa đặt tên'}
                             </div>
-                            <div className="text-[10px] font-mono text-slate-400 flex items-center gap-1">
+                            <div className="text-2xs tabular-nums text-slate-500 dark:text-slate-400 flex items-center gap-1">
                               <span>ID: #{log.user_id}</span>
-                              {log.user_phone && <span>· 📱 {log.user_phone}</span>}
+                              {log.user_phone && <span>· {log.user_phone}</span>}
                             </div>
                           </div>
                         </div>
@@ -172,14 +172,14 @@ export default function AdminAuditLogs() {
                       </td>
 
                       {/* Số Dư Sau GD */}
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-700 dark:text-slate-300">
+                      <td className="py-3.5 px-4 text-right tabular-nums font-bold text-slate-700 dark:text-slate-300">
                         {formatVnd(log.balance_after)}
                       </td>
 
                       {/* Ghi Chú */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
-                          <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${getLogTypeBadge(log)}`}>
+                          <span className={`inline-block px-2 py-0.5 rounded-md text-2xs font-bold border ${getLogTypeBadge(log)}`}>
                             {log.type || 'transaction'}
                           </span>
                           <div className="text-slate-700 dark:text-slate-300 font-medium text-xs line-clamp-1" title={log.description}>

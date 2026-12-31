@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { adminApi } from '../lib/api';
 import Icon from './Icon';
+import { ask, say } from './ui';
 
 export default function AdminGiftcodes() {
   const [giftcodes, setGiftcodes] = useState([]);
@@ -11,7 +12,8 @@ export default function AdminGiftcodes() {
     code: '',
     amount: '',
     quantity: '',
-    exp_date: ''
+    exp_date: '',
+    exp_time: '23:59'
   });
 
   const loadData = async () => {
@@ -21,7 +23,7 @@ export default function AdminGiftcodes() {
       setGiftcodes(data || []);
     } catch (e) {
       console.error(e);
-      alert('Lỗi tải danh sách mã thưởng: ' + e.message);
+      say(`Chưa tải được danh sách mã thưởng: ${e.message}`);
     } finally {
       setLoading(false);
     }
@@ -34,48 +36,51 @@ export default function AdminGiftcodes() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.code || !form.amount || !form.quantity) {
-      return alert('Vui lòng điền đủ thông tin bắt buộc');
+      return say('Điền mã, số tiền và số lượt trước khi lưu');
     }
+    if (form.exp_date && !/^([01]\d|2[0-3]):[0-5]\d$/.test(form.exp_time)) return say('Giờ hết hạn viết như 23:59');
     setSaving(true);
     try {
-      await adminApi.addGiftcode(form);
-      setForm({ code: '', amount: '', quantity: '', exp_date: '' });
+      const { exp_time: time, exp_date: date, ...rest } = form;
+      // Ghi rõ giờ Việt Nam: máy chủ có thể chạy ở múi giờ khác
+      await adminApi.addGiftcode({ ...rest, exp_date: date ? `${date}T${time}:00+07:00` : '' });
+      setForm({ code: '', amount: '', quantity: '', exp_date: '', exp_time: '23:59' });
       await loadData();
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Bạn có chắc muốn xoá mã này?')) return;
+    if (!(await ask('Xóa mã thưởng này?', 'Xóa', 'Giữ lại'))) return;
     try {
       await adminApi.deleteGiftcode(id);
       await loadData();
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     }
   };
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="card">
+      <form noValidate onSubmit={handleSubmit} className="card">
         <h3 className="font-bold text-lg mb-4">Tạo mã khuyến mãi mới (Giftcode)</h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">Mã code (Ví dụ: TANTHU)</label>
-            <input
+            <label className="field-label">Mã code (Ví dụ: TANTHU)</label>
+            <input aria-label="Mã code (Ví dụ: TANTHU)"
               required
-              className="input uppercase"
+              className="input"
               placeholder="Nhập mã code"
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value })}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Tiền thưởng (VNĐ)</label>
-            <input
+            <label className="field-label">Tiền thưởng (VNĐ)</label>
+            <input aria-label="Tiền thưởng (VNĐ)"
               required
               type="number"
               className="input"
@@ -85,8 +90,8 @@ export default function AdminGiftcodes() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Số lượng giới hạn</label>
-            <input
+            <label className="field-label">Số lượng giới hạn</label>
+            <input aria-label="Số lượng giới hạn"
               required
               type="number"
               className="input"
@@ -96,13 +101,11 @@ export default function AdminGiftcodes() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Ngày hết hạn (Tuỳ chọn)</label>
-            <input
-              type="datetime-local"
-              className="input"
-              value={form.exp_date}
-              onChange={(e) => setForm({ ...form, exp_date: e.target.value })}
-            />
+            <label htmlFor="gift-exp" className="field-label">Hết hạn, nếu có</label>
+            <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
+              <input id="gift-exp" type="date" className="input" value={form.exp_date} onChange={(e) => setForm({ ...form, exp_date: e.target.value })} />
+              <input className="input" aria-label="Giờ hết hạn" inputMode="numeric" value={form.exp_time} onChange={(e) => setForm({ ...form, exp_time: e.target.value })} />
+            </div>
           </div>
         </div>
         <div className="mt-4 flex justify-end">
@@ -115,7 +118,7 @@ export default function AdminGiftcodes() {
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+            <thead className="bg-slate-50 dark:bg-slate-900 border-b hair">
               <tr>
                 <th className="p-4 font-semibold">Mã Code</th>
                 <th className="p-4 font-semibold text-right">Mệnh giá</th>
@@ -138,7 +141,7 @@ export default function AdminGiftcodes() {
                 giftcodes.map((gc) => (
                   <tr key={gc.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                     <td className="p-4">
-                      <span className="font-mono font-bold bg-primary/10 text-primary px-2 py-1 rounded">
+                      <span className="tabular-nums font-bold bg-primary/10 text-primary px-2 py-1 rounded">
                         {gc.code}
                       </span>
                     </td>

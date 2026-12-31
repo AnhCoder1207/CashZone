@@ -25,7 +25,8 @@ export function buildUserPayoutQr(withdraw) {
     return null; // Không map được ngân hàng hoặc không có số TK, không thể tự tạo QR cho user
   }
   return buildVietQrUrl({
-    amount: withdraw.amount,
+    // Rút nhanh có phí: khách nhận phần còn lại sau phí, giống lệnh chi tự động
+    amount: Number(withdraw.amount) - Number(withdraw.fee || 0),
     addInfo: `HTVN${withdraw.id}`,
     account: withdraw.bank_account,
     bin,

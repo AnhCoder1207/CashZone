@@ -330,27 +330,23 @@ export async function generateCopilotReply({ message = '', history = [], user = 
         const prodName = product.productName || product.name || `Sản phẩm ${platformLabel}`;
         const shortUrl = product.shortUrl || null;
 
+        // Chỉ nói về giá cũ khi hệ thống đã tự ghi được ít nhất hai lần
+        const recorded = (bench?.history || []).map((row) => Number(row.price)).filter((price) => price > 0);
+        const lowest = recorded.length >= 2 ? Math.min(...recorded) : 0;
         const priceSection =
           currentPrice > 0
-            ? `💰 Giá niêm yết: **${currentPrice.toLocaleString('vi-VN')}đ**\n` +
-            `📉 Vùng giá 90 ngày: Đáy **${Number(bench?.minPrice || currentPrice).toLocaleString('vi-VN')}đ** · Đỉnh **${Number(bench?.maxPrice || currentPrice).toLocaleString('vi-VN')}đ**\n` +
-            `💸 Hoàn tiền dự kiến: **+${cashback.toLocaleString('vi-VN')}đ** (Tới **${cashbackPercent}%**${product.isXtra ? ' · 🔥 Có Hoa Hồng Xtra' : ''})\n` +
-            `🎯 **Giá thực trả sau hoàn: ~${netBestPrice.toLocaleString('vi-VN')}đ**\n\n` +
-            `💡 **Đánh giá vùng giá:** ${bench?.verdictLabel || bench?.verdict || 'Giá hợp lý'} — ${bench?.recommendation || bench?.advice || ''}\n`
-            : `💸 Tỷ lệ hoàn tiền dự kiến: **Tới ${cashbackPercent}%**${product.isXtra ? ' (🔥 Shop có Hoa Hồng Xtra)' : ''}\n` +
-            `💡 *(Sàn ẩn giá công khai — tiền hoàn thực nhận sẽ tự động tính chuẩn theo giá thanh toán cuối cùng của đơn hàng)*\n`;
+            ? `Giá hiện tại: **${currentPrice.toLocaleString('vi-VN')}đ**\n` +
+            `Hoàn dự kiến: **${cashback.toLocaleString('vi-VN')}đ**\n` +
+            `Giá sau hoàn: khoảng **${netBestPrice.toLocaleString('vi-VN')}đ**\n` +
+            (lowest ? `Thấp nhất trong ${recorded.length} lần CashZone ghi nhận: ${lowest.toLocaleString('vi-VN')}đ\n` : '')
+            : `Sàn đang ẩn giá món này. Tiền hoàn sẽ tính theo số bạn thanh toán.\n`;
 
         const actionSection = shortUrl
-          ? `✅ **Cashi AI đã tạo sẵn Link Hoàn Tiền cá nhân cho bạn!** Bấm nút **"🛒 Mở Mua Nhận Hoàn Tiền"** ở thẻ bên dưới để chuyển sang ứng dụng ${platformLabel} và đặt hàng ngay nhé!`
-          : `👉 [⚡ Bấm vào đây để Tạo Link Hoàn Tiền & Mở Mua Ngay](/links?url=${encodeURIComponent(extractedUrl)})`;
+          ? 'Link hoàn tiền của bạn ở ngay bên dưới. Mở link đó rồi mua thì đơn mới được ghi.'
+          : `[Tạo link hoàn tiền cho món này](/links?url=${encodeURIComponent(extractedUrl)})`;
 
         return {
-          reply:
-            `🤖 **Cashi AI đã phân tích xong sản phẩm ${platformLabel} của bạn:**\n\n` +
-            `📦 **${prodName}**${product.shopName ? ` *(Shop: ${product.shopName})*` : ''}\n` +
-            priceSection +
-            '\n' +
-            actionSection,
+          reply: `**${prodName}**${product.shopName ? ` (${product.shopName})` : ''}\n${priceSection}\n${actionSection}`,
           productCard: {
             name: prodName,
             image: product.productImage || product.image || '',
@@ -363,15 +359,7 @@ export async function generateCopilotReply({ message = '', history = [], user = 
             shortCode: product.shortCode || null,
             sourceUrl: extractedUrl,
             platformLabel,
-            priceBenchmark: bench
-              ? {
-                minPrice: bench.minPrice,
-                maxPrice: bench.maxPrice,
-                avgPrice: bench.avgPrice,
-                verdict: bench.verdictLabel || bench.verdict,
-                zone: bench.zone,
-              }
-              : null,
+            priceBenchmark: recorded.length >= 2 ? { minPrice: lowest, maxPrice: Math.max(...recorded), times: recorded.length } : null,
             netBestPrice,
           },
           suggestions: [
@@ -555,16 +543,29 @@ export async function generateCopilotReply({ message = '', history = [], user = 
   ) {
     return {
       reply:
-        `🛡️ **4 Quy Tắc Vàng Chống Mất Đơn & Tối Đa Hóa Tiền Hoàn (Tới 25.8%):**\n\n` +
-        `1️⃣ **Làm sạch giỏ hàng trước khi bấm link:** Nếu sản phẩm đã nằm sẵn trong giỏ hàng từ trước, hãy **xóa khỏi giỏ**, sau đó bấm link hoàn tiền từ CashZone rồi mới **Thêm vào giỏ & Đặt mua ngay**.\n` +
-        `2️⃣ **Thanh toán trong cùng 1 phiên mở App:** Sau khi bấm link từ CashZone sang Sộp Pe/TikTok Shop, hãy đặt mua luôn. **Không bấm vào link Livestream/Video của KOL khác** giữa chừng để tránh bị ghi đè hoa hồng.\n` +
-        `3️⃣ **Ưu tiên sản phẩm có nhãn 🔥 Hoa hồng Xtra:** Các shop có gắn nhãn **Hoa hồng Xtra** không bị giới hạn trần hoa hồng cơ bản, giúp bạn nhận tiền hoàn cao gấp **3–5 lần** thông thường!\n` +
-        `4️⃣ **Áp thoải mái Voucher sàn + Sộp Pe Xu:** Bạn vẫn được áp mã Freeship, Voucher Sộp Pe VIP, Voucher Sộp Pe Video và dùng Xu mà **không làm mất hoàn tiền CashZone**!`,
+        `Bốn việc giúp đơn được ghi đủ:\n\n` +
+        `1. Món đã nằm sẵn trong giỏ thì xóa đi, bấm link từ CashZone rồi thêm lại.\n` +
+        `2. Đặt mua ngay sau khi mở sàn. Đừng bấm link livestream hoặc video của người khác giữa chừng, đơn có thể bị ghi cho họ.\n` +
+        `3. Mỗi món một link. Đổi sang món khác thì dán link mới.\n` +
+        `4. Mã giảm giá của sàn, mã vận chuyển và xu vẫn dùng được. Tiền hoàn tính trên số còn lại phải trả.`,
       suggestions: [
         'Lịch săn sale & Khung giờ vàng',
         'Mã giảm giá Sộp Pe hôm nay',
         'Kiểm tra số dư & đơn hàng của tôi',
       ],
+    };
+  }
+
+  // Hỏi mức hoàn: mỗi món một mức, chỉ dán link mới có số đúng
+  if (
+    !/giới thiệu|mời/.test(lower) &&
+    /(bao nhiêu|mấy)\s*(phần trăm|%)|mức hoàn|tỷ lệ hoàn|tỉ lệ hoàn|hoàn (được )?(bao nhiêu|mấy)/.test(lower)
+  ) {
+    return {
+      reply:
+        `Mỗi món có một mức hoàn riêng do sàn đặt, nên không có con số chung.\n\n` +
+        `Bạn dán link món hàng vào ô bên dưới, mình báo số tiền hoàn dự kiến của đúng món đó. Số thật tính theo tiền bạn trả sau khi trừ mã giảm.`,
+      suggestions: ['4 quy tắc vàng chống mất đơn hoàn tiền', 'Mã giảm giá Sộp Pe hôm nay', 'Kiểm tra số dư & đơn hàng của tôi'],
     };
   }
 
@@ -575,18 +576,14 @@ export async function generateCopilotReply({ message = '', history = [], user = 
     lower.includes('khung giờ vàng') ||
     lower.includes('khi nào sale') ||
     lower.includes('ngày đôi') ||
+    (/\bsale\b/.test(lower) && /(đợt|ngày|sắp|hôm nay|nào|bao giờ)/.test(lower)) ||
     lower.includes('săn sale')
   ) {
     return {
       reply:
-        `⏰ **Cẩm Nang Lịch Săn Sale & Khung Giờ Vàng Từ Cashi AI:**\n\n` +
-        `🔥 **Sự kiện Sale lớn tiếp theo:** **${nextSale.name}** (${nextSale.dateStr}) — ${nextSale.daysUntil === 0 ? '**ĐANG DIỄN RA HÔM NAY!**' : `Còn **${nextSale.daysUntil} ngày** nữa`}!\n` +
-        `• **Mẹo chuẩn bị:** ${nextSale.tip}\n\n` +
-        `⚡ **4 Khung Giờ Vàng Tung Mã Khủng Mỗi Ngày:**\n` +
-        `• **00:00 (Nửa đêm):** Tung mã toàn sàn giảm 20% – 50% và Flash Sale giá đáy 90 ngày.\n` +
-        `• **09:00 & 12:00 (Giữa trưa):** Bổ sung thêm lượt mã Freeship Xtra, mã ngành hàng & Sộp Pe Video.\n` +
-        `• **21:00 (Tối):** Khung giờ vàng Livestream & hoàn xu thêm.\n\n` +
-        `💡 **Công thức mua giá rẻ kịch sàn:** Dán link vào **Cashi AI** trước giờ G để lấy **Link Hoàn Tiền** → Đúng khung giờ vàng bấm link mở App → Áp Voucher sàn + Nhận thêm hoàn tiền mặt về ví **[CashZone](/links)**!`,
+        `Đợt sale gần nhất: **${nextSale.name}** (${nextSale.dateStr}), ${nextSale.daysLeft === 0 ? 'đang diễn ra hôm nay' : `còn **${nextSale.daysLeft} ngày**`}.\n\n` +
+        `Sàn thường thêm lượt mã vào 0h, 9h, 12h, 15h, 18h và 21h.\n\n` +
+        `Cách làm: dán link món hàng vào CashZone trước, lấy mã ở [Mã giảm giá](/vouchers), đến giờ thì mở link và thanh toán.`,
       suggestions: [
         'Mã giảm giá Sộp Pe hôm nay',
         '4 quy tắc vàng chống mất đơn hoàn tiền',
@@ -615,7 +612,7 @@ export async function generateCopilotReply({ message = '', history = [], user = 
         reply:
           `🏷️ **Top Mã Giảm Giá & Quà Tặng Đang Hoạt Động Trên CashZone Hôm Nay:**\n\n` +
           `🎁 **Đặc quyền HOT:** **[Nhận Gói Sộp Pe VIP 3 Tháng Miễn Phí (0Đ) tại đây](https://u.shopee.vn/shopeevip?code=YOUR_VIP_CODE)** (Tặng Freeship + Voucher VIP mỗi ngày)!\n\n${vList}\n\n` +
-          `💡 **Mẹo nhân đôi ưu đãi (Double-Dipping) từ Cashi AI:** Bạn bấm nhận gói **Sộp Pe VIP 3 tháng miễn phí** trước, sau đó dán link sản phẩm tại **[Tạo Link Hoàn Tiền](/links)** rồi vào giỏ hàng Sộp Pe áp mã VIP — bạn sẽ nhận được **cả giảm giá Voucher VIP + cả tiền mặt hoàn tới 25.8% về ví CashZone**!`,
+          `💡 **Mẹo nhân đôi ưu đãi (Double-Dipping) từ Cashi AI:** Bạn bấm nhận gói **Sộp Pe VIP 3 tháng miễn phí** trước, sau đó dán link sản phẩm tại **[Tạo Link Hoàn Tiền](/links)** rồi vào giỏ hàng Sộp Pe áp mã VIP — bạn sẽ nhận được **cả giảm giá Voucher VIP + cả tiền mặt hoàn về ví CashZone**!`,
         suggestions: [
           'Lịch săn sale & Khung giờ vàng',
           '4 quy tắc vàng chống mất đơn hoàn tiền',
@@ -705,10 +702,10 @@ BẢN ĐỒ KIẾN THỨC CHUYÊN SÂU CASHZONE.VN (CHÍNH XÁC 100%):
 1. **4 QUY TẮC VÀNG CHỐNG MẤT ĐƠN HOÀN TIỀN**:
    - Quy tắc 1: Nếu sản phẩm đã có sẵn trong giỏ hàng từ trước, hãy XÓA khỏi giỏ, bấm link hoàn tiền CashZone mở App rồi mới Thêm vào giỏ & Thanh toán.
    - Quy tắc 2: Thanh toán ngay trong cùng 1 phiên mở App, không bấm sang link Livestream/Video của KOL khác giữa chừng.
-   - Quy tắc 3: Ưu tiên sản phẩm có nhãn "🔥 Hoa hồng Xtra" vì không bị giới hạn trần hoa hồng cơ bản, giúp nhận tiền hoàn tới 25.8%.
+   - Quy tắc 3: Ưu tiên sản phẩm có nhãn "🔥 Hoa hồng Xtra" vì không bị giới hạn trần hoa hồng cơ bản, giúp nhận tiền hoàn.
    - Quy tắc 4: Được phép áp đồng thời Voucher sàn, Freeship, Sộp Pe VIP và Sộp Pe Xu mà không ảnh hưởng tiền hoàn.
 2. **LỊCH SĂN SALE & KHUNG GIỜ VÀNG SẮP TỚI**:
-   - Sự kiện lớn tiếp theo: **${nextSale.name}** vào ngày **${nextSale.dateStr}** (còn **${nextSale.daysUntil} ngày**). Lời khuyên: ${nextSale.tip}
+   - Sự kiện lớn tiếp theo: **${nextSale.name}** vào ngày **${nextSale.dateStr}** (còn **${nextSale.daysLeft} ngày**). Lời khuyên: ${nextSale.tip}
    - 4 Khung giờ vàng mỗi ngày: 00:00 (Flash Sale giá đáy), 09:00, 12:00 (Freeship & mã ngành hàng), 21:00 (Livestream).
 3. **QUY TRÌNH ĐỒNG BỘ, ĐỐI SOÁT 7 NGÀY & BÁO ĐƠN THIẾU (/orders, /claim, /wallet)**:
    - Đơn hàng Sộp Pe & TikTok Shop tự động hiện trong **[Đơn hàng của tôi](/orders)** sau 5–30 phút ở trạng thái "Chờ duyệt tạm tính".
@@ -796,13 +793,13 @@ QUY TẮC TRÌNH BÀY:
     };
   }
 
-  if (lower.includes('rút tiền') || lower.includes('ngân hàng') || lower.includes('momo')) {
+  if (lower.includes('rút') || lower.includes('ngân hàng') || lower.includes('momo')) {
     return {
       reply:
-        `🏦 **Hướng dẫn Rút tiền từ CashZone về Ngân hàng / MoMo:**\n\n` +
-        `1. Khi đơn hàng Sộp Pe hoặc TikTok Shop hoàn tất kỳ đối soát (7 ngày không trả hàng), tiền hoàn tự động cộng vào **Số dư khả dụng**.\n` +
-        `2. Bạn truy cập mục **[Ví & Rút tiền](/wallet)**, chọn Ngân hàng nhận tiền (hỗ trợ VietQR mọi ngân hàng nội địa) hoặc Ví MoMo.\n` +
-        `3. Nhập số tiền muốn rút (từ **20.000đ**) và xác nhận — hệ thống hỗ trợ cả **Rút thường (Miễn phí)** và **Rút nhanh tự động 24/7 qua PayOS**!`,
+        `Tiền rút được sau khi đơn hết kỳ chờ đối soát, khoảng 7 ngày kể từ khi bạn nhận hàng và không trả lại.\n\n` +
+        `1. Hết kỳ chờ, tiền hoàn tự cộng vào số dư rút được.\n` +
+        `2. Mở [Rút tiền](/withdraw), chọn ngân hàng hoặc ví MoMo.\n` +
+        `3. Nhập số tiền từ **20.000đ** rồi gửi lệnh. Chuyển thường không mất phí, tiền tới sau 1 đến 3 ngày làm việc.`,
       suggestions: [
         'Kiểm tra số dư & đơn hàng của tôi',
         'Khi nào tiền Đang đối soát chuyển sang Khả dụng?',
@@ -823,7 +820,7 @@ QUY TẮC TRÌNH BÀY:
           : '') +
         `• **Thưởng trực tiếp F1 (+20% trọn đời):** Mỗi khi bạn bè nhận được tiền hoàn đơn hàng, CashZone thưởng thêm cho bạn **20% giá trị tiền hoàn đó** (tiền hoàn của bạn bè giữ nguyên 100%).\n` +
         `• **Thưởng mở rộng F2 (+10% trọn đời):** Khi bạn của bạn giới thiệu thêm người mới, bạn tiếp tục nhận **10%** thu nhập thụ động.\n` +
-        `• **Ước tính thu nhập:** Chỉ cần mời 10–20 người bạn hay mua Sộp Pe/TikTok, bạn có thể nhận đều đặn **300.000đ – 1.500.000đ/tháng** hoàn toàn thụ động!\n\n` +
+        `\n` +
         `👉 Vào ngay trang **[Giới thiệu bạn bè](/referrals)** để lấy **Link Ref, Mã QR cá nhân và Bộ mẫu tin nhắn/comment đi rải link 1-Click** nhé!`,
       suggestions: [
         'Mở trang Giới thiệu bạn bè',
@@ -836,16 +833,16 @@ QUY TẮC TRÌNH BÀY:
   let articleLinks = '';
   if (relatedArticles.length > 0) {
     articleLinks =
-      '\n\n📚 **Bài viết chuyên sâu dành cho bạn:**\n' +
+      '\n\nBài viết có thể đúng ý bạn:\n' +
       relatedArticles.map((a) => `• [${a.title}](/blog/${a.slug})`).join('\n');
   }
 
   return {
     reply:
-      `🤖 **Cashi AI — Trợ Lý Săn Hoàn Tiền CashZone xin hỗ trợ bạn:**\n\n` +
-      `1️⃣ **Tạo Link Hoàn Tiền 1-Chạm (Đến 25.8%):** Dán link sản phẩm Sộp Pe hoặc TikTok Shop trực tiếp vào ô chat này để mình tạo link hoàn tiền và soi **Đáy Giá 90 Ngày** ngay lập tức!\n` +
-      `2️⃣ **Sự kiện Sale sắp tới:** **${nextSale.name}** (${nextSale.dateStr} — còn **${nextSale.daysUntil} ngày**).\n` +
-      `3️⃣ **Đồng bộ Đơn & Rút tiền 24/7:** Quản lý đơn tự động tại **[Đơn hàng](/orders)**, báo đơn thiếu tại **[Khiếu nại](/claim)** và rút tiền từ 20.000đ tại **[Ví & Rút tiền](/wallet)**.` +
+      `Mình chưa chắc bạn đang hỏi việc nào. Mình giúp được những việc này:\n\n` +
+      `• Xem tiền hoàn: dán link món hàng vào ô bên dưới.\n` +
+      `• Tìm đơn: xem [Đơn hàng](/orders), đơn chưa thấy thì gửi mã ở [Tìm đơn thiếu](/claim).\n` +
+      `• Lấy tiền: số dư từ 20.000đ thì [Rút tiền](/withdraw) được.` +
       articleLinks,
     suggestions: [
       'Kiểm tra số dư & đơn hàng của tôi',
@@ -1291,7 +1288,7 @@ Nhiệm vụ của bạn:
     return {
       reply:
         `📣 **Mẫu Thông Báo Broadcast Gửi Toàn Bộ Thành Viên (Đã tối ưu CTR):**\n\n` +
-        `**Tiêu đề:** 🔥 Đại Tiệc Hoàn Tiền Sộp Pe & TikTok Shop — Nhận Lại Tới 25.8% Về Ngân Hàng!\n` +
+        `**Tiêu đề:** 🔥 Đại Tiệc Hoàn Tiền Sộp Pe & TikTok Shop — Nhận Lại Một Phần Tiền Về Ngân Hàng\n` +
         `**Nội dung:**\n` +
         `Chào bạn, kho Voucher Sộp Pe Mall & TikTok Shop hôm nay vừa cập nhật loạt mã giảm sâu tới 50%! Đừng quên dán link sản phẩm vào **CashZone.vn** trước khi chốt đơn để được **nhân đôi ưu đãi: Vừa áp Voucher sàn + Vừa nhận tiền mặt hoàn về ví rút ngay về ngân hàng** nhé!\n` +
         `👉 Tạo link hoàn tiền ngay tại: https://cashzone.vn/links`,

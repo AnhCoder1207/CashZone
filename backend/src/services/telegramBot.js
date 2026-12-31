@@ -344,7 +344,7 @@ async function executeUserTelegramWithdraw(chatId, user, rawAmount, requestedMod
     requestedMode === 'auto' && autoEnabled && amt <= autoLimit ? 'auto' : 'manual';
 
   try {
-    const { requestWithdraw, processWithdrawRequest } = await import('./wallet.js');
+    const { requestWithdraw, processWithdrawRequest, withdrawCancelUntil } = await import('./wallet.js');
     const { notifyWithdraw } = await import('./telegram.js');
     const { getBankBin } = await import('./vietqr.js');
 
@@ -388,6 +388,9 @@ async function executeUserTelegramWithdraw(chatId, user, rawAmount, requestedMod
       amount: amt,
       method: 'bank',
       payoutMode,
+      cancelUntil: withdrawCancelUntil(
+        await one('SELECT * FROM withdraw_requests WHERE id = ?', [wdId])
+      ),
       bankName,
       bankAccount,
       bankHolder,
@@ -461,12 +464,14 @@ async function cmdBaoCao(chatId) {
 
 async function cmdPendingWithdraws() {
   const rows = await many(
-    `SELECT w.id, w.amount, w.method, w.bank_name, w.bank_account, w.bank_holder, u.name as userName, u.id as userId
+    `SELECT w.id, w.amount, w.method, w.bank_name, w.bank_account, w.bank_holder, w.status, w.created_at, w.external_payout_ref,
+            u.name as userName, u.id as userId
      FROM withdraw_requests w
      LEFT JOIN users u ON w.user_id = u.id
      WHERE w.status = 'pending'
      ORDER BY w.id DESC LIMIT 10`
   );
+  const { withdrawCancelUntil } = await import('./wallet.js');
   if (!rows.length) {
     return '✅ <b>HỆ THỐNG SẠCH ĐƠN</b>\n\nHiện tại không có lệnh rút tiền nào đang chờ duyệt.';
   }
@@ -477,7 +482,8 @@ async function cmdPendingWithdraws() {
         (r, i) =>
           `${i + 1}. <b>Đơn #${r.id}</b> — ${r.userName} (#${r.userId})\n` +
           `   💰 Số tiền: <b>${formatVnd(r.amount)}</b> (${r.method})\n` +
-          `   🏛 ${r.bank_name || 'N/A'} · <code>${r.bank_account || 'N/A'}</code>`
+          `   🏛 ${r.bank_name || 'N/A'} · <code>${r.bank_account || 'N/A'}</code>` +
+          (withdrawCancelUntil(r) ? '\n   ⏳ Khách còn tự hủy được, chưa nên chuyển' : '')
       )
       .join('\n\n') +
     `\n\n💡 Khi có đơn mới, Bot sẽ tự động gửi kèm ảnh QR VietQR và nút bấm <b>[✅ Duyệt tay]</b> cho Admin.`
@@ -908,7 +914,7 @@ export async function handleTelegramCallbackQuery(cb) {
   });
 
   try {
-    const { processWithdrawRequest } = await import('./wallet.js');
+    const { processWithdrawRequest, lockWithdrawForPayout } = await import('./wallet.js');
     const { getBankBin } = await import('./vietqr.js');
 
     const wr = await one('SELECT * FROM withdraw_requests WHERE id = ?', [wdId]);
@@ -917,6 +923,15 @@ export async function handleTelegramCallbackQuery(cb) {
     }
     if (wr.status !== 'pending') {
       throw new Error(`Yêu cầu này đã được xử lý từ trước (Trạng thái: ${wr.status}).`);
+    }
+
+    if (action === 'wd_lock') {
+      await lockWithdrawForPayout(wr.id);
+      await sendTelegramTo(
+        chatId,
+        `🔒 Đã giữ lệnh #${wr.id}. Khách không tự hủy được nữa, bạn chuyển tiền rồi bấm Duyệt.`
+      );
+      return;
     }
 
     let finalNote = '';
@@ -933,6 +948,7 @@ export async function handleTelegramCallbackQuery(cb) {
       memo = memo.replace('{id}', wr.id);
 
       const { createPayout } = await import('./payos.js');
+      await lockWithdrawForPayout(wr.id);
       await createPayout({
         accountNumber: wr.bank_account,
         bankCode,
@@ -1022,37 +1038,19 @@ export async function handleTelegramUpdate(update) {
   const cmd = text.replace(/@\w+/g, '').trim();
   const lower = cmd.toLowerCase();
 
-  // Xử lý lệnh /start có kèm payload (ví dụ: /start BIND_123)
+  // /start BIND_12345678: mã 8 số dùng một lần do website tạo cho người đang đăng nhập.
+  // Không nhận số thứ tự tài khoản, vì ai cũng đoán được số của người khác.
   const startMatch = lower.match(/^\/start(?:\s+(.+))?$/i);
-  if (startMatch) {
-    const payload = startMatch[1] || '';
-    if (payload.toUpperCase().startsWith('BIND_')) {
-      const userId = parseInt(payload.substring(5), 10);
-      if (userId) {
-        const webUser = await one('SELECT * FROM users WHERE id = ?', [userId]);
-        if (webUser) {
-          await run(
-            'UPDATE users SET telegram_id = ? WHERE id = ?',
-            [String(chatId), userId]
-          );
-          // Gỡ bỏ telegram_id ở các tài khoản khác nếu trùng
-          await run(
-            'UPDATE users SET telegram_id = NULL WHERE telegram_id = ? AND id != ?',
-            [String(chatId), userId]
-          );
-
-          const reward = await grantMissionReward(userId, 'telegram', 'Thưởng nhiệm vụ: Liên kết Telegram');
-          const rewardMsg = reward.granted ? `\n🎁 Bạn vừa nhận được thưởng <b>+${formatVnd(reward.amount)}</b> cho nhiệm vụ này!` : '';
-
-          await reply(
-            chatId,
-            `🎉 <b>Tuyệt vời!</b>\n\nTài khoản <b>${escapeHtml(webUser.name)}</b> đã được kết nối thành công với Telegram.${rewardMsg}\n\nBây giờ bạn có thể gửi link sản phẩm vào đây để lấy link hoàn tiền!`,
-            true
-          );
-          return;
-        }
-      }
-    }
+  const bindPayload = startMatch?.[1]?.match(/^bind_(\d+)$/i);
+  if (bindPayload) {
+    await reply(
+      chatId,
+      /^\d{8}$/.test(bindPayload[1])
+        ? await cmdBind(chatId, bindPayload[1])
+        : '❌ Link này đã cũ. Bạn vào website, mục Hồ sơ, bấm Kết nối Telegram để lấy link mới.',
+      true
+    );
+    return;
   }
 
   if (/^\/(start|menu|admin|help)$/i.test(lower) || /^(menu|admin|help)$/i.test(lower)) {

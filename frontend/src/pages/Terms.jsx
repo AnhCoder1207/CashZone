@@ -1,17 +1,14 @@
 import { Link } from 'react-router-dom';
+import Document from '../components/Document';
 
 export default function Terms() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="rounded-3xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900 prose-blog">
-        <p className="text-xs text-slate-400 mb-2">Cập nhật: 16/07/2026</p>
-        <h1 className="text-3xl font-extrabold mb-6 text-slate-900 dark:text-white">Điều khoản sử dụng</h1>
-
+    <Document title="Điều khoản sử dụng" updated="2026-07-16">
       <h2>1. Giới thiệu &amp; chấp nhận</h2>
       <p>
         Bằng việc truy cập hoặc sử dụng website/app CashZone (&quot;Dịch vụ&quot;), bạn
         đồng ý với Điều khoản này và{' '}
-        <Link to="/privacy" className="font-semibold text-brand-700">
+        <Link to="/privacy">
           Chính sách bảo mật
         </Link>
         . Nếu không đồng ý, vui lòng ngừng sử dụng.
@@ -20,8 +17,8 @@ export default function Terms() {
       <h2>2. Mô tả dịch vụ</h2>
       <p>
         CashZone giúp bạn tạo link hoàn tiền cho sản phẩm, theo dõi đơn được đối tác ghi
-        nhận và chia sẻ một phần hoa hồng affiliate dưới dạng tiền hoàn. Tài khoản
-        Hệ thống cũng cho phép theo dõi số dư cashback, mời bạn bè và gửi yêu cầu rút
+        nhận và chia sẻ một phần hoa hồng affiliate dưới dạng tiền hoàn. Hệ thống
+        cũng cho phép theo dõi số dư cashback, mời bạn bè và gửi yêu cầu rút
         tiền. Số dư này chỉ ghi nhận tiền hoàn và không phải ví điện tử.
         CashZone <b>không phải</b> Sộp Pe, tổ chức tín dụng hoặc đơn vị cung cấp ví điện tử.
       </p>
@@ -103,16 +100,15 @@ export default function Terms() {
       <h2>12. Liên hệ</h2>
       <p>
         Email hỗ trợ: <a href="mailto:hotro@cashzone.vn">hotro@cashzone.vn</a>. Xem thêm{' '}
-        <Link to="/privacy" className="font-semibold text-brand-700">
+        <Link to="/privacy">
           Bảo mật
         </Link>{' '}
-        ·{' '}
-        <Link to="/cookies" className="font-semibold text-brand-700 dark:text-brand-300">
+       {' và '}
+        <Link to="/cookies">
           Cookie
         </Link>
         .
       </p>
-      </div>
-    </div>
+    </Document>
   );
 }

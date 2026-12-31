@@ -218,8 +218,9 @@ postgresql://postgres.abcdxyz:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supaba
 
 **2c. Lấy chứng chỉ bảo mật**
 
-1. Vào **Project Settings → Database**, tìm phần **SSL Configuration** và tải chứng chỉ. File tải về thường tên `prod-ca-2021.crt`, nằm trong thư mục Downloads.
-2. Trong khung gõ lệnh, chạy lệnh sau để đổi file thành một chuỗi dài:
+1. Mở https://supabase.com/dashboard/project/_/database/settings và chọn dự án của bạn. Hoặc bấm biểu tượng **Database** ở cột trái, rồi chọn **Settings** trong phần đó. Đây **không phải** trang Project Settings có hình bánh răng.
+2. Kéo xuống phần **SSL Configuration** và tải chứng chỉ. File tải về thường tên `prod-ca-2021.crt`, nằm trong thư mục Downloads.
+3. Trong khung gõ lệnh, chạy lệnh sau để đổi file thành một chuỗi dài:
 
 ```
 node -e "console.log(require('fs').readFileSync(require('os').homedir()+'/Downloads/prod-ca-2021.crt').toString('base64'))"
@@ -227,7 +228,7 @@ node -e "console.log(require('fs').readFileSync(require('os').homedir()+'/Downlo
 
 Nếu file của bạn có tên khác thì sửa tên trong lệnh.
 
-3. Chép **toàn bộ** chuỗi vào file ghi chú, đặt tên `PGSSL_CA_B64`. Chuỗi phải nằm trên một dòng.
+4. Chép **toàn bộ** chuỗi vào file ghi chú, đặt tên `PGSSL_CA_B64`. Chuỗi phải nằm trên một dòng.
 
 ### Bước 3. Chuẩn bị dịch vụ gửi email
 
@@ -267,7 +268,7 @@ RESEND_FROM=Ten Shop <hotro@shopcuaban.com>
 | Ô | Giá trị |
 |---|---|
 | Name | tên bạn muốn, ví dụ `shopcuaban-api` |
-| Language | Node |
+| Language | **Node**. Render có thể tự chọn Docker, hãy đổi lại thành Node |
 | Branch | nhánh chứa code, thường là `main` |
 | Region | Singapore |
 | Root Directory | `backend` |
@@ -276,6 +277,12 @@ RESEND_FROM=Ten Shop <hotro@shopcuaban.com>
 | Gói (Compute plan) | Free, hoặc gói trả phí |
 
 Nếu không thấy ô Root Directory ngay, tìm trong phần **Advanced**.
+
+**Nếu lỡ tạo bằng Docker** thì không cần tạo lại. Sẽ không có ô Build Command và Start Command, thay vào đó là ô **Docker Command**. Điền vào ô này:
+
+```
+/bin/sh -c npm run seed && npm start
+```
 
 4. Ở phần biến môi trường (**Environment Variables**), chọn nhập từ `.env` (**Add from .env** hoặc **Import from .env**), rồi dán khối dưới đây sau khi đã điền giá trị của bạn:
 
@@ -388,6 +395,8 @@ Xong bước này, mở ĐỊA CHỈ WEB và đăng nhập bằng `ADMIN_EMAIL`,
 ```
 npm start
 ```
+
+Nếu bạn dùng Docker: vào **Settings → Docker Command**, xóa trắng ô này và lưu.
 
 Nếu giữ lệnh cũ, mỗi lần Backend khởi động lại, mật khẩu quản trị sẽ bị đặt về giá trị `ADMIN_PASSWORD`.
 
@@ -525,7 +534,7 @@ Sửa code trên máy, rồi Commit và Push bằng GitHub Desktop. Render và V
 
 ### Quên mật khẩu quản trị
 
-Trên Render, sửa `ADMIN_PASSWORD`, đổi Start Command thành `npm run seed && npm start`, đợi deploy xong và đăng nhập. Sau đó đổi Start Command về `npm start`.
+Trên Render, sửa `ADMIN_PASSWORD`, đổi Start Command thành `npm run seed && npm start`, đợi deploy xong và đăng nhập. Sau đó đổi Start Command về `npm start`. Với Docker, xem lệnh tương ứng ở Phần 4, Bước 4.
 
 ---
 
@@ -657,9 +666,9 @@ Xem lỗi Backend ở Render, mục **Logs**.
 | Bạn thấy | Cách xử lý |
 |---|---|
 | `password authentication failed` | Sai mật khẩu trong `DATABASE_URL` |
-| `DATABASE_URL không hợp lệ` | Chuỗi bị thiếu, còn `[YOUR-PASSWORD]`, hoặc mật khẩu có ký tự đặc biệt. Đặt lại mật khẩu database chỉ gồm chữ và số |
+| `DATABASE_URL không hợp lệ` | Chuỗi bị thiếu, còn `[YOUR-PASSWORD]`, hoặc mật khẩu có ký tự đặc biệt. Đặt lại mật khẩu database chỉ gồm chữ và số, ở cùng trang với SSL Configuration (Bước 2c) |
 | `self-signed certificate in certificate chain` | Thiếu hoặc chép thiếu `PGSSL_CA_B64` (Bước 2c) |
-| `ENETUNREACH` hoặc `ENOTFOUND` với địa chỉ `db....supabase.co` | Đang dùng Direct connection. Đổi sang **Session pooler** |
+| `connect ENETUNREACH 2406:...:5432`, hoặc `ENOTFOUND db....supabase.co` | `DATABASE_URL` đang là Direct connection. Đổi sang chuỗi **Session pooler** (Bước 2b). Chuỗi đúng có chữ `pooler.supabase.com` |
 | `MaxClientsInSessionMode` | Quá nhiều kết nối. Đợi vài phút rồi deploy lại, hoặc tăng Pool Size trong phần cài đặt database của Supabase |
 | `JWT_SECRET phải được cấu hình tối thiểu 32 ký tự` | Chuỗi bí mật quá ngắn, tạo lại bằng lệnh ở Phần 3 |
 | Website báo "Không kết nối được máy chủ" | Đợi 1 phút rồi tải lại, vì Backend có thể đang ngủ. Vẫn lỗi thì kiểm tra `SITE_URL` trên Render có giống hệt địa chỉ trên trình duyệt không (có `https://`, không có `/` ở cuối), và `VITE_API_URL` trên Vercel |

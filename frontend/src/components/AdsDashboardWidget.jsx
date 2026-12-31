@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiUrl } from '../lib/api';
+import { say } from './ui';
 
 export default function AdsDashboardWidget() {
   const [stats, setStats] = useState([]);
@@ -32,7 +33,7 @@ export default function AdsDashboardWidget() {
   const handleCopyLink = () => {
     const code = campaignCode.trim();
     if (!code) {
-      alert('Vui lòng nhập mã chiến dịch trước khi copy!');
+      say('Nhập mã chiến dịch trước khi chép link');
       return;
     }
     const path = targetPage === 'register' ? '/register' : '/';
@@ -57,7 +58,7 @@ export default function AdsDashboardWidget() {
         
         <div className="space-y-4">
           <div className="flex flex-wrap gap-4 items-center">
-            <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Trang đích:</span>
+            <span className="text-sm font-semibold soft">Trang đích:</span>
             <label className="flex items-center gap-2 cursor-pointer">
               <input 
                 type="radio" 
@@ -91,7 +92,7 @@ export default function AdsDashboardWidget() {
               placeholder="Nhập tên chiến dịch ngắn gọn (vd: fb_thang8, tiktok_livestream)..." 
             />
             <button 
-              className="btn-primary !py-2 !px-5 text-sm font-bold whitespace-nowrap flex items-center justify-center gap-2 transition-all"
+              className="btn-primary !py-2 !px-5 text-sm font-bold whitespace-nowrap flex items-center justify-center gap-2 transition-colors"
               onClick={handleCopyLink}
             >
               {copyStatus ? (
@@ -115,7 +116,7 @@ export default function AdsDashboardWidget() {
             </svg>
             Hiệu Quả Chiến Dịch (Real-time)
           </h2>
-          <button onClick={loadStats} className="p-2 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" title="Làm mới">
+          <button onClick={loadStats} className="p-2 text-slate-500 dark:text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors" title="Làm mới">
             <svg xmlns="http://www.w3.org/2000/svg" className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
@@ -124,7 +125,7 @@ export default function AdsDashboardWidget() {
 
         <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-semibold dark:bg-slate-800/50 dark:text-slate-400">
+            <thead className="bg-slate-50 text-slate-500 text-xs font-semibold dark:bg-slate-800/50 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3 whitespace-nowrap">Mã Chiến Dịch</th>
                 <th className="px-4 py-3 whitespace-nowrap">Lượt Truy Cập</th>
@@ -135,7 +136,7 @@ export default function AdsDashboardWidget() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
               {loading && stats.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan="4" className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                     <div className="flex justify-center items-center gap-2">
                       <div className="w-4 h-4 rounded-full border-2 border-brand-500 border-t-transparent animate-spin"></div>
                       Đang tải dữ liệu...
@@ -147,7 +148,7 @@ export default function AdsDashboardWidget() {
                   const cr = s.clicks > 0 ? ((s.signups / s.clicks) * 100).toFixed(1) : 0;
                   return (
                     <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                      <td className="px-4 py-3 font-mono text-indigo-600 dark:text-indigo-400 font-bold whitespace-nowrap">
+                      <td className="px-4 py-3 tabular-nums text-indigo-600 dark:text-indigo-400 font-bold whitespace-nowrap">
                         <span className="bg-indigo-50 dark:bg-indigo-500/10 px-2 py-1 rounded text-xs">{s.code}</span>
                       </td>
                       <td className="px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">{s.clicks}</td>
@@ -162,7 +163,7 @@ export default function AdsDashboardWidget() {
                 })
               ) : (
                 <tr>
-                  <td colSpan="4" className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan="4" className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                     Chưa có dữ liệu chiến dịch nào. Hãy tạo link và chạy Ads ngay!
                   </td>
                 </tr>

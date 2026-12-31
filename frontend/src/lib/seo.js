@@ -9,9 +9,9 @@ export const SUPPORT_EMAIL = 'hotro@cashzone.vn';
 export { softwareAppJsonLd };
 
 export const DEFAULT_SEO = {
-  title: 'CashZone.vn | Hoàn Tiền Sộp Pe & Tóp Tóp Sốp Đến 25.8% - Rút Tiền Thật Về Bank/MoMo',
+  title: 'CashZone | Hoàn tiền khi mua Sộp Pe, Tóp Tóp Sốp và nhiều nơi khác',
   description:
-    'CashZone.vn là nền tảng hoàn tiền mua sắm hàng đầu Việt Nam. Tự động nhận hoàn tiền Sộp Pe, Tóp Tóp Sốp, Highlands Coffee, Là Zá Đà, Tiki đến 25.8%. Rút tiền về Ngân hàng hoặc MoMo dễ dàng, miễn phí 100%.',
+    'Dán link món hàng vào CashZone trước khi mua để nhận lại một phần tiền. Dùng được với Sộp Pe, Tóp Tóp Sốp, Là Zá Đà, Tiki, Highlands Coffee. Rút về ngân hàng hoặc MoMo.',
   keywords:
     'hoàn tiền shopee, hoàn tiền tóp tóp sốp, cashback shopee, cashback tiktok, mã giảm giá highlands coffee, voucher shopee hôm nay, app hoàn tiền mua sắm uy tín, săn deal 1k, hoàn tiền lazada, cashzone',
 };
@@ -19,64 +19,64 @@ export const DEFAULT_SEO = {
 /** path without trailing slash except home */
 export const PAGE_SEO = {
   '/': {
-    title: 'CashZone.vn | Hoàn Tiền Sộp Pe & Tóp Tóp Sốp Đến 25.8% - Rút Tiền Thật Về Bank/MoMo',
+    title: 'CashZone | Hoàn tiền khi mua Sộp Pe, Tóp Tóp Sốp và nhiều nơi khác',
     description:
-      'Dán link Sộp Pe, Tóp Tóp Sốp nhận tiền hoàn tự động vào ví. Rút tiền về Ngân hàng hoặc MoMo dễ dàng, miễn phí 100%.',
+      'Dán link món hàng trước khi mua, đơn được xác nhận thì tiền vào ví. Rút về ngân hàng hoặc MoMo.',
     keywords:
       'hoàn tiền shopee, hoàn tiền tóp tóp sốp, cashback shopee, cashback tiktok, mã giảm giá highlands coffee, voucher shopee hôm nay, app hoàn tiền',
   },
   '/guide': {
-    title: 'Hướng Dẫn Mua Hàng Nhận Hoàn Tiền Sộp Pe & Tóp Tóp Sốp Từ A-Z | CashZone.vn',
+    title: 'Hướng dẫn mua hàng được hoàn tiền | CashZone',
     description:
-      'Quy trình 3 bước nhận hoàn tiền siêu tốc trên CashZone.vn: Dán link ➔ Đặt hàng trên sàn ➔ Rút tiền về tài khoản ngân hàng hoặc MoMo.',
+      'Cách lấy link, tạo link hoàn tiền và đặt hàng để đơn được ghi nhận trên từng sàn.',
     keywords:
       'hướng dẫn hoàn tiền shopee, cách lấy link hoàn tiền shopee, cách hoàn tiền shopee, cách nhận hoàn tiền tóp tóp sốp',
   },
   '/vouchers': {
-    title: 'Kho Mã Giảm Giá Sộp Pe & Voucher Tóp Tóp Sốp Mới Nhất | CashZone.vn',
+    title: 'Mã giảm giá Sộp Pe và Tóp Tóp Sốp | CashZone',
     description:
-      'Tổng hợp mã giảm giá Sộp Pe, voucher Tóp Tóp Sốp độc quyền, mã Freeship 0đ cập nhật liên tục từng giờ tại CashZone.vn.',
+      'Mã giảm giá và miễn phí vận chuyển, dùng cùng lúc với hoàn tiền.',
     keywords:
       'voucher shopee, mã giảm giá shopee, voucher shopee còn lượt, mã shopee hôm nay, hoàn tiền shopee, voucher tóp tóp sốp',
   },
   '/deals': {
-    title: 'Kho Săn Deal 1K, 9K & Flash Sale Sộp Pe Thật 100% | CashZone.vn',
+    title: 'Deal giá thấp trên Sộp Pe | CashZone',
     description:
-      'Tổng hợp 40+ sản phẩm deal 1K, 9K, Flash Sale Sộp Pe giá hời cập nhật liên tục kèm link hoàn tiền tự động.',
+      'Sản phẩm giá thấp theo khung giờ, mở qua CashZone để đơn được hoàn tiền.',
     keywords:
       'deal 1k shopee, deal 9k shopee, flash sale shopee, săn deal shopee, hoàn tiền shopee',
   },
   '/highlands-vouchers': {
-    title: 'Voucher Highlands Coffee Mua 2 Tặng 1 & Giảm 50% - Quét Mã QR Tại Quầy | CashZone.vn',
+    title: 'Voucher Highlands Coffee | CashZone',
     description:
-      'Nhận mã QR Voucher Highlands Coffee độc quyền: Mua 2 Tặng 1, Freeze 39K, Trà Sen Vàng 29K quét mã trực tiếp tại quầy tất cả cửa hàng toàn quốc.',
+      'Lấy mã QR Highlands Coffee, đưa thu ngân quét tại quầy và nhận thêm tiền hoàn.',
     keywords:
       'voucher highlands coffee, mã giảm giá highlands, săn voucher highlands, mã qr highlands coffee, highlands mua 2 tặng 1',
   },
   '/highlands': {
-    title: 'Voucher Highlands Coffee Mua 2 Tặng 1 & Giảm 50% - Quét Mã QR Tại Quầy | CashZone.vn',
+    title: 'Voucher Highlands Coffee | CashZone',
     description:
-      'Nhận mã QR Voucher Highlands Coffee độc quyền: Mua 2 Tặng 1, Freeze 39K, Trà Sen Vàng 29K quét mã trực tiếp tại quầy tất cả cửa hàng toàn quốc.',
+      'Lấy mã QR Highlands Coffee, đưa thu ngân quét tại quầy và nhận thêm tiền hoàn.',
     keywords:
       'voucher highlands coffee, mã giảm giá highlands, săn voucher highlands, mã qr highlands coffee, highlands mua 2 tặng 1',
   },
   '/blog': {
-    title: 'Blog Kinh Nghiệm Săn Sale & Mẹo Hoàn Tiền Mua Sắm | CashZone.vn',
+    title: 'Mẹo mua sắm và hoàn tiền | CashZone',
     description:
-      'Chia sẻ cẩm nang săn mã giảm giá Sộp Pe, Tóp Tóp Sốp, bí quyết mua sắm thông minh và nhận hoàn tiền cashback lên đến 25.8% đơn hàng.',
+      'Cách ghép mã giảm giá với hoàn tiền, và những chuyện hay gặp với đơn hàng.',
     keywords:
       'blog hoàn tiền shopee, mẹo cashback shopee, săn sale shopee hoàn tiền, mẹo mua sắm tiết kiệm',
   },
   '/register': {
-    title: 'Đăng Ký Tài Khoản Miễn Phí Nhận Hoàn Tiền Sộp Pe & Tóp Tóp Sốp | CashZone.vn',
+    title: 'Tạo tài khoản miễn phí | CashZone',
     description:
-      'Tạo tài khoản CashZone trong 10 giây để tạo link cashback, theo dõi đơn và nhận tiền hoàn tự động vào ví.',
+      'Tạo tài khoản CashZone để nhận link hoàn tiền, theo dõi đơn hàng và rút tiền.',
     keywords: 'đăng ký hoàn tiền shopee, tạo tài khoản cashback shopee, đăng ký cashzone',
   },
   '/login': {
-    title: 'Đăng Nhập CashZone.vn - Quản Lý Ví & Tiền Hoàn Đơn Hàng',
+    title: 'Đăng nhập | CashZone',
     description:
-      'Đăng nhập tài khoản CashZone để tra cứu đơn hàng, theo dõi số dư tiền hoàn và rút tiền về Ngân hàng hoặc MoMo.',
+      'Đăng nhập để xem đơn hàng, số dư và rút tiền.',
     keywords: 'đăng nhập cashzone, đăng nhập hoàn tiền shopee',
   },
   '/verify-email': {
@@ -107,15 +107,25 @@ export const PAGE_SEO = {
     title: 'Đặt lại mật khẩu | CashZone',
     noindex: true,
   },
-  '/dashboard': { title: 'Tổng quan hoàn tiền | CashZone', noindex: true },
+  '/dashboard': { title: 'Ví của tôi | CashZone', noindex: true },
   '/links': { title: 'Tạo link hoàn tiền | CashZone', noindex: true },
-  '/orders': { title: 'Đơn hoàn tiền | CashZone', noindex: true },
+  '/orders': { title: 'Đơn hàng | CashZone', noindex: true },
   '/wallet': { title: 'Số dư hoàn tiền | CashZone', noindex: true },
   '/withdraw': { title: 'Rút tiền | CashZone', noindex: true },
-  '/claim': { title: 'Tra cứu đơn | CashZone', noindex: true },
-  '/referrals': { title: 'Giới thiệu bạn bè | CashZone', noindex: true },
-  '/profile': { title: 'Hồ sơ tài khoản | CashZone', noindex: true },
-  '/admin': { title: 'Quản trị cashback | CashZone', noindex: true },
+  '/claim': { title: 'Tìm đơn thiếu | CashZone', noindex: true },
+  '/referrals': { title: 'Mời bạn bè | CashZone', noindex: true },
+  '/profile': { title: 'Hồ sơ và bảo mật | CashZone', noindex: true },
+  '/missions': { title: 'Nhiệm vụ | CashZone', noindex: true },
+  '/rewards': { title: 'Điểm danh và quà | CashZone', noindex: true },
+  '/saved': { title: 'Sản phẩm đã lưu | CashZone', noindex: true },
+  '/membership': { title: 'Hạng thành viên | CashZone' },
+  '/about': { title: 'Về CashZone' },
+  '/earn': { title: 'Thêm CashZone vào màn hình chính' },
+  '/payment-policy': { title: 'Chính sách thanh toán | CashZone' },
+  '/shipping-policy': { title: 'Vận chuyển và giao nhận | CashZone' },
+  '/return-policy': { title: 'Bảo hành và đổi trả | CashZone' },
+  '/delete-account': { title: 'Yêu cầu xóa tài khoản | CashZone', noindex: true },
+  '/admin': { title: 'Quản trị | CashZone', noindex: true },
 };
 
 export function resolvePageSeo(pathname) {
@@ -124,7 +134,7 @@ export function resolvePageSeo(pathname) {
   if (path.startsWith('/blog/')) {
     return {
       ...DEFAULT_SEO,
-      title: 'Bài viết | Blog hoàn tiền Sộp Pe – CashZone',
+      title: 'Mẹo mua sắm | CashZone',
       description: DEFAULT_SEO.description,
       path,
     };

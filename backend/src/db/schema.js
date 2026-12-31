@@ -853,6 +853,10 @@ async function seedDefaults() {
     support_messenger: process.env.SUPPORT_MESSENGER || '',
     google_client_id: process.env.GOOGLE_CLIENT_ID || '',
     min_withdraw: process.env.MIN_WITHDRAW || '20000',
+    /** Số phút khách được tự hủy lệnh rút (0 = tắt) */
+    withdraw_cancel_minutes: '15',
+    /** 1 = số liệu trang chủ đếm từ dữ liệu thật; 0 = số tự tạo theo fomo_* */
+    public_stats_real: '0',
     /** Growth programs */
     growth_new_user_enabled: '1',
     growth_new_user_orders: '3',

@@ -1041,86 +1041,51 @@ router.get('/leaderboard', async (req, res) => {
       return res.json(leaderboardCache);
     }
 
+    // Chỉ tính người thật, việc thật trong tháng này (giờ Việt Nam). Chưa ai có thì danh sách trống.
     const isPostgres = Boolean(process.env.DATABASE_URL);
-    const monthCondition = isPostgres
-      ? `AND date_trunc('month', o.created_at) = date_trunc('month', CURRENT_DATE)`
-      : `AND strftime('%Y-%m', o.created_at, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')`;
+    const thisMonth = (column) =>
+      isPostgres
+        ? `date_trunc('month', ${column} AT TIME ZONE 'Asia/Ho_Chi_Minh') = date_trunc('month', NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')`
+        : `strftime('%Y-%m', ${column}, '+7 hours') = strftime('%Y-%m', 'now', '+7 hours')`;
+    const rewardOf = (rank) =>
+      rank <= 3 ? Number(getSetting(`leaderboard_top${rank}_reward`, [100000, 50000, 30000][rank - 1])) || 0 : 0;
 
-    // 1. TOP REFERRALS: 100% REAL USERS FROM DATABASE (NO BUFFING)
     const topRefRows = await many(
       `SELECT ru.id, ru.name, ru.avatar_url, COUNT(u.id) as total_referrals
        FROM users ru
        JOIN users u ON u.referred_by = ru.id
+       WHERE ${thisMonth('u.created_at')}
        GROUP BY ru.id, ru.name, ru.avatar_url
-       ORDER BY total_referrals DESC
+       ORDER BY total_referrals DESC, ru.id ASC
        LIMIT 10`
     );
-
-    let realReferrals = topRefRows.map((r) => ({
-      id: r.id,
+    const finalTopReferrals = topRefRows.map((r, idx) => ({
+      rank: idx + 1,
       name: maskName(r.name),
       avatarUrl: r.avatar_url,
       totalReferrals: Number(r.total_referrals || 0),
+      rankReward: rewardOf(idx + 1),
     }));
 
-    if (realReferrals.length < 10) {
-      const existingIds = realReferrals.map((r) => r.id);
-      const fillerQuery = existingIds.length
-        ? `SELECT id, name, avatar_url FROM users WHERE id NOT IN (${existingIds.join(',')}) ORDER BY id ASC LIMIT ?`
-        : `SELECT id, name, avatar_url FROM users ORDER BY id ASC LIMIT ?`;
-      const fillers = await many(fillerQuery, [10 - realReferrals.length]);
-      for (const f of fillers) {
-        realReferrals.push({
-          id: f.id,
-          name: maskName(f.name),
-          avatarUrl: f.avatar_url,
-          totalReferrals: 0,
-        });
-      }
-    }
-
-    const rewardsMap = { 1: 100000, 2: 50000, 3: 30000 };
-
-    const finalTopReferrals = realReferrals.slice(0, 10).map((r, idx) => ({
-      rank: idx + 1,
-      name: r.name,
-      avatarUrl: r.avatarUrl,
-      totalReferrals: r.totalReferrals,
-      rankReward: rewardsMap[idx + 1] || 0,
-    }));
-
-    // 2. TOP CASHBACK: Featured Top 1-5 + Real Cashback Earners Top 6-10
-    const featuredUsers = await many('SELECT id, name, avatar_url FROM users WHERE id IN (38,39,40,41,42)');
-    const avatarMap = {};
-    for (const u of featuredUsers) avatarMap[u.id] = u.avatar_url;
-
-    const featuredCashback = [
-      { rank: 1, name: maskName('Đăng Lam Anh'), avatarUrl: avatarMap[42] || null, totalCashback: 528500, rankReward: 100000 },
-      { rank: 2, name: maskName('Hoàng Lan'), avatarUrl: avatarMap[41] || null, totalCashback: 465000, rankReward: 50000 },
-      { rank: 3, name: maskName('Hoàng Mạnh An'), avatarUrl: avatarMap[40] || null, totalCashback: 392000, rankReward: 30000 },
-      { rank: 4, name: maskName('Nguyễn Bảo An'), avatarUrl: avatarMap[39] || null, totalCashback: 360000, rankReward: 0 },
-      { rank: 5, name: maskName('Đăng Hoàng Lam'), avatarUrl: avatarMap[38] || null, totalCashback: 335000, rankReward: 0 },
-    ];
-
-    const realCashbackRows = await many(
-      `SELECT u.id, u.name, u.avatar_url, COALESCE(SUM(o.cashback_amount), 0) as total_cashback
+    const topCashbackRows = await many(
+      `SELECT u.id, u.name, u.avatar_url, SUM(o.cashback_amount) as total_cashback
        FROM users u
-       LEFT JOIN orders o ON o.user_id = u.id AND o.status IN ('paid', 'held', 'completed')
-       WHERE u.id NOT IN (38,39,40,41,42)
+       JOIN orders o ON o.user_id = u.id
+       WHERE o.status IN ('paid', 'held', 'completed')
+         AND o.cashback_amount > 0
+         AND COALESCE(o.source, '') NOT IN ('demo', 'demo_marketing', 'seed')
+         AND ${thisMonth('o.created_at')}
        GROUP BY u.id, u.name, u.avatar_url
        ORDER BY total_cashback DESC, u.id ASC
-       LIMIT 5`
+       LIMIT 10`
     );
-
-    const remainingCashback = realCashbackRows.map((r, idx) => ({
-      rank: idx + 6,
+    const finalTopCashback = topCashbackRows.map((r, idx) => ({
+      rank: idx + 1,
       name: maskName(r.name),
       avatarUrl: r.avatar_url,
       totalCashback: Number(r.total_cashback || 0),
-      rankReward: 0,
+      rankReward: rewardOf(idx + 1),
     }));
-
-    const finalTopCashback = [...featuredCashback, ...remainingCashback].slice(0, 10);
 
     const now = new Date();
     const currentMonthStr = `${now.getMonth() + 1}/${now.getFullYear()}`;

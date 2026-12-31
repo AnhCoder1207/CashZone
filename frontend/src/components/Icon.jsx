@@ -220,6 +220,7 @@ const paths = {
   'arrow-right': <path d="M5 12h14M14 7l5 5-5 5" />,
   'arrow-up': <path d="M12 19V5M5 12l7-7 7 7" />,
   arrowUp: <path d="M12 19V5M5 12l7-7 7 7" />,
+  arrowDown: <path d="M12 5v14M5 12l7 7 7-7" />,
   deals: (
     <>
       <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
@@ -391,10 +392,144 @@ const paths = {
       <line x1="18" y1="16" x2="22" y2="16" />
     </>
   ),
+  smartphone: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  trending: <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />,
+  heart: <path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7Z" />,
+  star: <path d="m12 3 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L2.9 9.7l6.3-.9z" />,
+  cart: (
+    <>
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="18" cy="20" r="1.5" />
+      <path d="M2 3h3l2.6 12h11l2.2-8.5H6" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 4h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 6H3v1a4 4 0 0 0 4 4M17 6h4v1a4 4 0 0 1-4 4M12 15v4M8 21h8" />
+    </>
+  ),
+  crown: <path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5z" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  play: <path d="M7 4v16l13-8z" />,
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3M21 14v7h-3M14 20v1" />
+    </>
+  ),
+  plane: <path d="M21 3 3 10.5l6 2.5 2.5 6zM9 13l5-4" />,
+  bus: (
+    <>
+      <rect x="4" y="3" width="16" height="15" rx="2" />
+      <path d="M4 11h16M8 18v2.5M16 18v2.5M8 14.5h.01M16 14.5h.01" />
+    </>
+  ),
+  hotel: (
+    <>
+      <path d="M3 5v15M3 16h18v4M21 16v-3a3 3 0 0 0-3-3h-7v6" />
+      <circle cx="7" cy="11" r="2" />
+    </>
+  ),
+  music: (
+    <>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
+  share: (
+    <>
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="19" r="2.5" />
+      <path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="7.5" cy="15.5" r="4.5" />
+      <path d="M10.7 12.3 20 3M16 7l3 3" />
+    </>
+  ),
+  truck: (
+    <>
+      <path d="M2 5h12v12H2zM14 9h4l4 4v4h-8" />
+      <circle cx="6.5" cy="18" r="2" />
+      <circle cx="17.5" cy="18" r="2" />
+    </>
+  ),
+  store: (
+    <>
+      <path d="M4 10v11h16V10M3 4h18l1 5a3 3 0 0 1-5 1.5A3.4 3.4 0 0 1 12 11a3.4 3.4 0 0 1-5-.5A3 3 0 0 1 2 9z" />
+      <path d="M9 21v-5h6v5" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="m4 18 5-4 3 2.5 4-4 5 4.5" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" />
+    </>
+  ),
+  filter: <path d="M3 5h18M6 12h12M10 19h4" />,
+  headset: (
+    <>
+      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+      <path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1zM17 20c0 1.5-2 2-4 2" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="2" y="6" width="13" height="12" rx="2" />
+      <path d="m15 11 6-4v10l-6-4z" />
+    </>
+  ),
 };
 
 export default function Icon({ name, size = 20, className = '', strokeWidth = 1.8 }) {
-  const iconPath = paths[name] || paths[name?.toLowerCase()] || paths.sparkles;
+  const iconPath = paths[name] || paths[name?.toLowerCase()] || paths.info;
   return (
     <svg
       aria-hidden="true"

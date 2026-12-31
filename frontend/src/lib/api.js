@@ -307,6 +307,8 @@ export const walletApi = {
   storeRedeem: (itemId) =>
     api('/wallet/store/redeem', { method: 'POST', body: { itemId } }),
   withdrawals: () => api('/wallet/withdrawals'),
+  cancelWithdraw: (id) =>
+    api(`/wallet/withdrawals/${id}/cancel`, { method: 'POST' }),
   referrals: () => api('/wallet/referrals'),
   demoOrder: (payload) =>
     api('/wallet/demo-order', { method: 'POST', body: payload || {} }),
@@ -356,6 +358,8 @@ export const adminApi = {
     }
     return api('/admin/withdrawals?' + qs.toString());
   },
+  // Giữ lệnh trước khi chuyển tiền: từ đây khách không tự hủy được nữa
+  lockWithdraw: (id) => api(`/admin/withdrawals/${id}/lock`, { method: 'POST' }),
   processWithdraw: (id, status, note, method) =>
     api(`/admin/withdrawals/${id}/process`, {
       method: 'POST',

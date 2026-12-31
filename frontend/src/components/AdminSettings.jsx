@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Icon from './Icon';
 import { useTheme, THEMES } from '../context/ThemeContext';
 import { getToken, apiUrl } from '../lib/api';
+import { ask } from './ui';
 
 export default function AdminSettings({ settings: rawSettings, setSettings, onSave, onTestTelegram }) {
   const settings = rawSettings || {};
@@ -165,7 +166,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
   const [prEmailMsg, setPrEmailMsg] = useState(null);
 
   const handleSendPrUpgradeEmail = async () => {
-    if (!window.confirm('Bạn có chắc chắn muốn phát Email PR Nâng Cấp Hệ Thống & Voucher Highlands cho TOÀN BỘ THÀNH VIÊN?')) return;
+    if (!(await ask('Gửi email giới thiệu nâng cấp và voucher Highlands tới tất cả thành viên?', 'Gửi', 'Chưa'))) return;
     setSendingPrEmail(true);
     setPrEmailMsg(null);
     try {
@@ -208,20 +209,20 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
   };
 
   const tabs = [
-    { id: 'general', label: 'Cấu hình Chung', icon: 'settings' },
-    { id: 'app_download', label: '📱 App Android & iOS (Tải APK/IPA)', icon: 'smartphone' },
-    { id: 'accesstrade', label: '🔌 Chiến dịch AccessTrade (10+ Sàn)', icon: 'link' },
-    { id: 'highlands', label: '☕ Voucher Highlands & Sheet', icon: 'gift' },
-    { id: 'gamification', label: '🏆 Đua Top & Nhiệm Vụ (Leaderboard)', icon: 'award' },
-    { id: 'lucky_wheel', label: '🎰 Vòng Quay May Mắn (Tỷ Lệ %)', icon: 'gift' },
-    { id: 'vips', label: '👑 Cấp Bậc VIP & Thưởng Rank', icon: 'award' },
-    { id: 'email', label: 'Cấu hình Email (Dual Failover)', icon: 'mail' },
+    { id: 'general', label: 'Chung', icon: 'settings' },
+    { id: 'app_download', label: 'Ứng dụng điện thoại', icon: 'smartphone' },
+    { id: 'accesstrade', label: 'AccessTrade', icon: 'link' },
+    { id: 'highlands', label: 'Voucher Highlands', icon: 'gift' },
+    { id: 'gamification', label: 'Xếp hạng, nhiệm vụ', icon: 'award' },
+    { id: 'lucky_wheel', label: 'Vòng quay thưởng', icon: 'gift' },
+    { id: 'vips', label: 'Hạng thành viên', icon: 'award' },
+    { id: 'email', label: 'Email', icon: 'mail' },
     { id: 'shopee', label: 'Hoàn tiền Sộp Pe', icon: 'shopping-bag' },
-    { id: 'tiktok', label: 'Hoàn tiền Tóp Tóp', icon: 'shopping-cart' },
-    { id: 'mlm', label: 'Hoa hồng & MLM', icon: 'users' },
+    { id: 'tiktok', label: 'Hoàn tiền Tóp Tóp', icon: 'cart' },
+    { id: 'mlm', label: 'Hoa hồng giới thiệu', icon: 'users' },
     { id: 'telegram', label: 'Bot Telegram', icon: 'send' },
-    { id: 'support', label: 'Hỗ trợ & Liên hệ', icon: 'phone' },
-    { id: 'bank', label: 'Cấu hình Rút tiền (Auto Pay)', icon: 'wallet' },
+    { id: 'support', label: 'Kênh hỗ trợ', icon: 'phone' },
+    { id: 'bank', label: 'Rút tiền', icon: 'wallet' },
   ];
 
   const handleInputChange = (e) => {
@@ -245,30 +246,31 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     const isConfigured = settings[key] === true || (typeof settings[key] === 'string' && settings[key].length > 0 && settings[key] !== '0');
 
     return (
-      <div className="flex flex-col gap-1.5 w-full min-w-0 max-w-full overflow-hidden">
+      <div className="flex flex-col gap-1.5 w-full min-w-0 max-w-full">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">{label}</label>
+          <label htmlFor={`set-${key}`} data-cut="2" className="text-sm font-semibold text-slate-700 dark:text-slate-300">{label}</label>
           {isSecretKey && isConfigured && (
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0 border border-emerald-300/60">
-              ✓ Đã bảo mật (***)
+            <span className="text-2xs font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 shrink-0 border border-emerald-300/60">
+              Đã bảo mật (***)
             </span>
           )}
         </div>
         <input
-          className="input font-mono text-sm w-full min-w-0 max-w-full truncate"
+          data-cut className="input tabular-nums text-sm w-full min-w-0 max-w-full"
+          id={`set-${key}`}
           type={type}
           name={key}
           value={settings[key] === true ? '' : (settings[key] ?? '')}
           onChange={handleInputChange}
           placeholder={settings[key] === true ? '•••••••••••••••• (Đã bảo mật khóa — Nhập để thay đổi)' : placeholder}
         />
-        {helper && <p className="text-[11px] text-slate-400 mt-1 break-words">{helper}</p>}
+        {helper && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 break-words">{helper}</p>}
       </div>
     );
   };
 
   const renderToggle = (key, label, helper = '', defaultState = '1') => (
-    <div className="flex flex-col gap-1.5 col-span-1 md:col-span-2 w-full min-w-0 max-w-full overflow-hidden">
+    <div className="flex flex-col gap-1.5 col-span-1 md:col-span-2 w-full min-w-0 max-w-full">
       <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-slate-200 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/30 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 w-full min-w-0">
         <div className="relative inline-flex items-center cursor-pointer shrink-0">
           <input
@@ -278,21 +280,22 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
             checked={isToggleChecked(key, defaultState)}
             onChange={handleInputChange}
           />
-          <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-500"></div>
+          <div className="w-11 h-6 bg-slate-200 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/40 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform dark:border-slate-600 peer-checked:bg-emerald-500"></div>
         </div>
         <div className="min-w-0 flex-1">
-          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 block truncate">{label}</span>
-          {helper && <p className="text-[11px] font-normal text-slate-400 mt-0.5 break-words">{helper}</p>}
+          <span data-cut className="text-sm font-bold text-slate-700 dark:text-slate-200 block">{label}</span>
+          {helper && <p className="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5 break-words">{helper}</p>}
         </div>
       </label>
     </div>
   );
 
   const renderSelect = (key, label, options = [], helper = '') => (
-    <div className="flex flex-col gap-1.5 w-full min-w-0 max-w-full overflow-hidden">
-      <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">{label}</label>
+    <div className="flex flex-col gap-1.5 w-full min-w-0 max-w-full">
+      <label htmlFor={`set-${key}`} data-cut="2" className="text-sm font-semibold text-slate-700 dark:text-slate-300">{label}</label>
       <select
-        className="input font-mono text-sm w-full min-w-0 max-w-full truncate"
+        id={`set-${key}`}
+        data-cut className="input tabular-nums text-sm w-full min-w-0 max-w-full"
         name={key}
         value={settings[key] ?? options[0]?.value ?? ''}
         onChange={handleInputChange}
@@ -303,7 +306,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
           </option>
         ))}
       </select>
-      {helper && <p className="text-[11px] text-slate-400 mt-0.5 break-words">{helper}</p>}
+      {helper && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">{helper}</p>}
     </div>
   );
 
@@ -311,8 +314,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
     <div className="flex flex-col md:flex-row gap-6 max-w-7xl w-full min-w-0 max-w-full overflow-hidden">
       <div className="w-full md:w-64 shrink-0 space-y-1 min-w-0 max-w-full overflow-hidden">
         <div className="mb-4 px-3">
-          <h2 className="text-lg font-black text-slate-900 dark:text-white">Cài đặt</h2>
-          <p className="text-xs font-medium text-slate-500 mt-1">Cấu hình toàn bộ hệ thống</p>
+          <h2 className="text-lg font-bold">Các phần</h2>
         </div>
         <nav className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none w-full min-w-0">
           {tabs.map((t) => (
@@ -320,11 +322,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
-                activeTab === t.id
-                  ? 'bg-slate-900 text-white dark:bg-emerald-500/10 dark:text-emerald-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              className={`admin-tab-button whitespace-nowrap ${activeTab === t.id ? 'is-active' : ''}`}
             >
               <Icon name={t.icon} size={18} />
               {t.label}
@@ -334,7 +332,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
       </div>
 
       <form
-        className="flex-1 space-y-6 w-full min-w-0 max-w-full overflow-hidden"
+        className="flex-1 space-y-6 w-full min-w-0 max-w-full"
         onSubmit={(e) => {
           e.preventDefault();
           onSave(settings);
@@ -342,7 +340,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
       >
         <div className="card space-y-6 w-full min-w-0 max-w-full overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800 w-full min-w-0">
-            <h3 className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white truncate">
+            <h3 data-cut className="text-base font-bold flex items-center gap-2 text-slate-900 dark:text-white">
               <Icon name={tabs.find(t => t.id === activeTab)?.icon} size={20} className="text-emerald-500 shrink-0" />
               {tabs.find(t => t.id === activeTab)?.label}
             </h3>
@@ -362,18 +360,18 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 {renderInput('guide_video_url', 'Video Hướng dẫn (YouTube/MP4)', 'https://youtube.com/...')}
                 {renderInput('google_client_id', 'Google Client ID (Đăng nhập)', '')}
                 
-                <div className="col-span-1 md:col-span-2 flex flex-col gap-3 p-4 rounded-2xl border border-emerald-200/80 dark:border-slate-700 bg-gradient-to-br from-emerald-50/50 via-white to-red-50/30 dark:from-slate-800/80 dark:to-slate-900">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="col-span-1 md:col-span-2 flex flex-col gap-3 p-4 rounded-2xl border border-emerald-200/80 dark:border-slate-700 bg-emerald-50/50 dark:bg-slate-800/80">
+                  <div className="spread">
                     <div>
                       <label className="text-sm font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                        🎨 Chủ đề Giao diện Mặc định Toàn Hệ Thống (Global Website Theme)
+                        Giao diện mặc định của trang
                       </label>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-xs soft mt-0.5">
                         Chọn giao diện mặc định cho toàn bộ người dùng khi truy cập. Bấm chọn để xem thử ngay lập tức và nhấn <strong>Lưu Cấu Hình</strong> để áp dụng toàn trang.
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300">
-                      Đang kích hoạt: {THEMES.find((t) => t.id === (['noel', 'emerald', 'sapphire', 'sunset'].includes(settings.theme_color) ? settings.theme_color : themeMode))?.name || '🎄 Giáng Sinh Mùa Đông'}
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300">
+                      Đang kích hoạt: {THEMES.find((t) => t.id === (['noel', 'emerald', 'sapphire', 'sunset'].includes(settings.theme_color) ? settings.theme_color : themeMode))?.name || 'Xanh lục'}
                     </span>
                   </div>
 
@@ -381,31 +379,31 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                     {[
                       {
                         id: 'emerald',
-                        title: '🌿 Mặc Định Như Cũ (Xanh Lục)',
-                        badge: 'Giao diện Gốc',
-                        color: '#10B981',
-                        desc: 'Giao diện CashZone Xanh Lục truyền thống, thanh lịch & tắt hiệu ứng Noel',
+                        title: 'Xanh lục CashZone',
+                        badge: 'Mặc định',
+                        color: '#0a8a5b',
+                        desc: 'Nền trắng, xanh theo logo, cam cho chỗ cần chú ý',
                       },
                       {
                         id: 'noel',
-                        title: '🎄 Giáng Sinh Mùa Đông',
-                        badge: 'Noel 2026',
+                        title: 'Giáng sinh',
+                        badge: 'Theo mùa',
                         color: '#DC2626',
-                        desc: 'Đỏ Crimson & Xanh Thông, đèn LED Giáng Sinh, tuyết rơi & mũ Noel',
+                        desc: 'Đỏ và xanh thông, có tuyết rơi. Bật khi tới mùa',
                       },
                       {
                         id: 'sapphire',
-                        title: '💎 Xanh Lam Công Nghệ',
-                        badge: 'Sapphire',
+                        title: 'Xanh lam',
+                        badge: 'Tùy chọn',
                         color: '#2563EB',
-                        desc: 'Tông Xanh Lam hiện đại, sắc nét & chuẩn Fintech',
+                        desc: 'Cùng bố cục, đổi màu chủ đạo sang xanh lam',
                       },
                       {
                         id: 'sunset',
-                        title: '🔥 Cam Săn Deal Rực Rỡ',
-                        badge: 'Sunset',
+                        title: 'Cam',
+                        badge: 'Tùy chọn',
                         color: '#EA580C',
-                        desc: 'Tông Cam năng động, nổi bật đậm chất sàn TMĐT',
+                        desc: 'Cùng bố cục, đổi màu chủ đạo sang cam',
                       },
                     ].map((item) => {
                       const currentSelected = ['noel', 'emerald', 'sapphire', 'sunset'].includes(settings.theme_color)
@@ -420,7 +418,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                             setSettings((prev) => ({ ...prev, theme_color: item.id }));
                             changeTheme(item.id, true);
                           }}
-                          className={`text-left p-3.5 rounded-xl border-2 transition-all flex flex-col justify-between gap-2 ${
+                          className={`text-left p-3.5 rounded-xl border-2 transition-colors flex flex-col justify-between gap-2 ${
                             isSelected
                               ? 'border-primary-600 bg-white dark:bg-slate-800 shadow-md ring-2 ring-primary-500/20'
                               : 'border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-800/40 hover:border-slate-300'
@@ -432,20 +430,20 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                                 className="w-4 h-4 rounded-full shrink-0 shadow-inner border border-black/10"
                                 style={{ backgroundColor: item.color }}
                               />
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                              <span className="text-2xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 soft">
                                 {item.badge}
                               </span>
                             </div>
                             <div className="font-bold text-xs text-slate-900 dark:text-white leading-snug">
                               {item.title}
                             </div>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                            <p className="text-xs soft mt-1 leading-relaxed">
                               {item.desc}
                             </p>
                           </div>
                           <div className="pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between">
-                            <span className={`text-[11px] font-bold ${isSelected ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400'}`}>
-                              {isSelected ? '✓ Đang chọn làm mặc định' : 'Bấm để chọn'}
+                            <span className={`text-xs font-bold ${isSelected ? 'text-primary-600 dark:text-primary-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                              {isSelected ? 'Đang chọn làm mặc định' : 'Bấm để chọn'}
                             </span>
                           </div>
                         </button>
@@ -456,11 +454,11 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
 
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">Chế độ Sáng / Tối mặc định (Light / Dark Mode)</label>
-                  <select
+                  <select aria-label="Chế độ Sáng / Tối mặc định (Light / Dark Mode)"
                     name="default_theme"
                     value={settings.default_theme || 'light'}
                     onChange={handleInputChange}
-                    className="input font-mono text-sm"
+                    className="input tabular-nums text-sm"
                   >
                     <option value="light">Chế độ sáng (Light Mode)</option>
                     <option value="dark">Chế độ tối (Dark Mode)</option>
@@ -471,6 +469,12 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 <div className="col-span-1 md:col-span-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 w-full min-w-0">
                   <h4 className="text-sm font-bold mb-3">Tuỳ chọn hiển thị & Popup</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full min-w-0">
+                    {renderToggle(
+                      'public_stats_real',
+                      'Dùng số liệu thật ở trang chủ',
+                      'Tắt: ba con số ở trang chủ là số tự tạo, tăng dần theo ngày. Bật: đếm từ thành viên, đơn hàng và tiền hoàn có trong hệ thống.',
+                      '0'
+                    )}
                     {renderToggle('banner_enabled', 'Bật Banner trang chủ', '', '0')}
                     {renderToggle('broadcast_enabled', 'Bật thông báo nổi (Broadcast)', '', '0')}
                     {renderToggle('home_popup_status', 'Bật Popup khi vào trang chủ', '', '0')}
@@ -485,22 +489,22 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 
                 <div className="col-span-1 md:col-span-2 w-full min-w-0">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Nội dung thông báo (HTML)</label>
-                  <textarea
+                  <textarea aria-label="Nội dung thông báo (HTML)"
                     name="home_popup_content"
                     rows="4"
                     value={settings.home_popup_content || ''}
                     onChange={handleInputChange}
-                    className="input font-mono text-sm w-full min-w-0"
+                    className="input tabular-nums text-sm w-full min-w-0"
                   ></textarea>
                 </div>
 
-                <div className="col-span-1 md:col-span-2 mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 w-full min-w-0">
+                <div className="col-span-1 md:col-span-2 mt-4 pt-4 border-t hair w-full min-w-0">
                   <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900/60 mb-3">
                     <div className="flex items-center gap-2 font-bold text-indigo-700 dark:text-indigo-300 text-sm mb-1">
                       <Icon name="award" size={18} />
-                      🎯 Cấu Hình Marketing & Chương Trình Thưởng Tân Thủ (New User Boost)
+                      Cấu Hình Marketing & Chương Trình Thưởng Tân Thủ (New User Boost)
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs soft leading-relaxed">
                       Cấu hình hiển thị % Marketing hấp dẫn cho khách hàng mới và kiểm soát tỷ lệ hoàn tiền thực tế cho từng ngành hàng.
                     </p>
                   </div>
@@ -526,7 +530,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
               <div className="col-span-1 md:col-span-2 space-y-6 w-full min-w-0">
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50">
                   <h4 className="font-extrabold text-base text-amber-900 dark:text-amber-300 flex items-center gap-2 mb-1">
-                    <span>🏆 Trung Tâm Quản Lý Đua Top Tháng & Thưởng Nhiệm Vụ (/missions)</span>
+                    <span>Trung Tâm Quản Lý Đua Top Tháng & Thưởng Nhiệm Vụ (/missions)</span>
                   </h4>
                   <p className="text-xs text-amber-800 dark:text-amber-400">
                     Bảng xếp hạng Đua Top tự động tính toán dựa trên Tổng số tiền hoàn (Top Cashback) và Lượt mời bạn bè thành công (Top Đại sứ) trong tháng.
@@ -542,20 +546,20 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   )}
                 </div>
 
-                <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 space-y-4">
+                <div className="p-5 rounded-2xl border hair bg-slate-50/50 dark:bg-slate-900/40 space-y-4">
                   <h5 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                    <span>🎁 Mức Tiền Thưởng Trao Trực Tiếp Cho Top 3 Hàng Tháng</span>
+                    <span>Mức Tiền Thưởng Trao Trực Tiếp Cho Top 3 Hàng Tháng</span>
                   </h5>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {renderInput('leaderboard_top1_reward', 'Mức Thưởng 🥇 TOP 1 (VNĐ)', '100000', 'number', 'Tiền trao trực tiếp vào Ví CashZone cho Quán Quân')}
-                    {renderInput('leaderboard_top2_reward', 'Mức Thưởng 🥈 TOP 2 (VNĐ)', '50000', 'number', 'Tiền trao trực tiếp vào Ví CashZone cho Á Quân')}
-                    {renderInput('leaderboard_top3_reward', 'Mức Thưởng 🥉 TOP 3 (VNĐ)', '30000', 'number', 'Tiền trao trực tiếp vào Ví CashZone cho Quý Quân')}
+                    {renderInput('leaderboard_top1_reward', 'Mức Thưởng TOP 1 (VNĐ)', '100000', 'number', 'Tiền trao trực tiếp vào Ví CashZone cho Quán Quân')}
+                    {renderInput('leaderboard_top2_reward', 'Mức Thưởng TOP 2 (VNĐ)', '50000', 'number', 'Tiền trao trực tiếp vào Ví CashZone cho Á Quân')}
+                    {renderInput('leaderboard_top3_reward', 'Mức Thưởng TOP 3 (VNĐ)', '30000', 'number', 'Tiền trao trực tiếp vào Ví CashZone cho Quý Quân')}
                   </div>
                 </div>
 
                 <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
-                  <div className="font-bold text-emerald-900 dark:text-emerald-200">💡 Cơ Chế Trao Thưởng Tự Động:</div>
+                  <div className="font-bold text-emerald-900 dark:text-emerald-200">Cơ Chế Trao Thưởng Tự Động:</div>
                   <p>
                     Vào 00:00 ngày 1 hàng tháng, hệ thống tự động chốt kết quả và chuyển khoản tiền thưởng trực tiếp vào số dư ví của 3 thành viên đứng đầu.
                   </p>
@@ -567,7 +571,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
               <div className="col-span-1 md:col-span-2 space-y-6 w-full min-w-0">
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50">
                   <h4 className="font-extrabold text-base text-amber-900 dark:text-amber-300 flex items-center gap-2 mb-1">
-                    <span>🎰 Quản Lý Vòng Quay May Mắn & Tỷ Lệ Trúng Thưởng (%)</span>
+                    <span>Quản Lý Vòng Quay May Mắn & Tỷ Lệ Trúng Thưởng (%)</span>
                   </h4>
                   <p className="text-xs text-amber-700 dark:text-amber-400">
                     Cấu hình danh sách phần thưởng, số tiền thưởng và tỷ lệ trúng thưởng (%) cho từng ô của Vòng Quay May Mắn.
@@ -583,10 +587,10 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   )}
                 </div>
 
-                <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+                <div className="p-5 rounded-2xl border hair bg-white dark:bg-slate-900 space-y-4">
                   <h5 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>🎲 Danh Sách 6 Ô Phần Thưởng & Tỷ Lệ Trúng (%)</span>
-                    <span className="text-xs text-amber-600 font-mono font-bold">Tổng Tỷ Lệ = 100%</span>
+                    <span>Danh Sách 6 Ô Phần Thưởng & Tỷ Lệ Trúng (%)</span>
+                    <span className="text-xs text-amber-600 tabular-nums font-bold">Tổng Tỷ Lệ = 100%</span>
                   </h5>
 
                   {(() => {
@@ -602,7 +606,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       { id: 2, name: '2.000đ Tiền Mặt', rewardAmount: 2000, weight: 25, color: '#F59E0B', bg: 'bg-amber-500' },
                       { id: 3, name: 'Voucher Highlands Mua 1 TẶNG 1', rewardAmount: 0, weight: 15, color: '#EF4444', bg: 'bg-rose-500' },
                       { id: 4, name: '5.000đ Tiền Mặt', rewardAmount: 5000, weight: 10, color: '#8B5CF6', bg: 'bg-purple-500' },
-                      { id: 5, name: '10.000đ ĐẠI THƯỞNG 🎉', rewardAmount: 10000, weight: 5, color: '#EC4899', bg: 'bg-pink-500' },
+                      { id: 5, name: '10.000đ ĐẠI THƯỞNG ', rewardAmount: 10000, weight: 5, color: '#EC4899', bg: 'bg-pink-500' },
                       { id: 6, name: 'Chúc Bạn May Mắn Lần Sau', rewardAmount: 0, weight: 10, color: '#3B82F6', bg: 'bg-blue-500' },
                     ];
 
@@ -622,15 +626,15 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                     return (
                       <div className="space-y-3">
                         {prizes.map((p, idx) => (
-                          <div key={idx} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                          <div key={idx} className="p-4 rounded-xl border hair bg-slate-50/50 dark:bg-slate-800/40 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                             <div className="sm:col-span-1 flex items-center justify-center">
                               <span className="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs text-white shadow-xs" style={{ backgroundColor: p.color || '#F59E0B' }}>
                                 #{idx + 1}
                               </span>
                             </div>
                             <div className="sm:col-span-4">
-                              <label className="text-[11px] font-bold text-slate-500">Tên Ô Phần Thưởng</label>
-                              <input
+                              <label className="text-xs font-bold text-slate-500">Tên Ô Phần Thưởng</label>
+                              <input aria-label="Tên Ô Phần Thưởng"
                                 type="text"
                                 className="input text-xs font-bold w-full"
                                 value={p.name}
@@ -638,20 +642,20 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                               />
                             </div>
                             <div className="sm:col-span-4">
-                              <label className="text-[11px] font-bold text-slate-500">Số Tiền Thưởng (VNĐ)</label>
-                              <input
+                              <label className="text-xs font-bold text-slate-500">Số Tiền Thưởng (VNĐ)</label>
+                              <input aria-label="Số Tiền Thưởng (VNĐ)"
                                 type="number"
-                                className="input text-xs font-bold w-full font-mono"
+                                className="input text-xs font-bold w-full tabular-nums"
                                 value={p.rewardAmount}
                                 onChange={(e) => updatePrize(idx, 'rewardAmount', Number(e.target.value) || 0)}
                               />
                             </div>
                             <div className="sm:col-span-3">
-                              <label className="text-[11px] font-bold text-amber-600 dark:text-amber-400">Tỷ Lệ Trúng (% Weight)</label>
+                              <label className="text-xs font-bold text-amber-600 dark:text-amber-400">Tỷ Lệ Trúng (% Weight)</label>
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
-                                  className="input text-xs font-black w-full font-mono text-amber-600 border-amber-300"
+                                  className="input text-xs font-black w-full tabular-nums text-amber-600 border-amber-300"
                                   value={p.weight}
                                   onChange={(e) => updatePrize(idx, 'weight', Number(e.target.value) || 0)}
                                 />
@@ -683,44 +687,44 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 <div className="col-span-1 md:col-span-2 mt-3 p-4 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900/60 w-full min-w-0">
                   <div className="flex items-center gap-2 font-bold text-purple-700 dark:text-purple-300 text-sm mb-2">
                     <Icon name="palette" size={18} />
-                    🎨 Cấu Hình Giao Diện Khung Nền Hero VIP (4 Themes Độc Quyền)
+                    Cấu Hình Giao Diện Khung Nền Hero VIP (4 Themes Độc Quyền)
                   </div>
                   {renderSelect(
                     'membership_vip_theme',
                     'Chọn Phong Cách Giao Diện VIP Hero Card',
                     [
-                      { value: 'theme1_galaxy', label: '🌌 Theme 1: Galaxy Dark Royalty (Vũ Trụ Hoàng Gia - Mặc định)' },
-                      { value: 'theme2_cyberpunk', label: '⚡ Theme 2: Cyberpunk Neon Gold (Tương Lai Neon Kim Cương)' },
-                      { value: 'theme3_glass_light', label: '✨ Theme 3: Modern Glassmorphism Light (Kính Mờ Bạch Kim)' },
-                      { value: 'theme4_emerald', label: '🐉 Theme 4: Emerald Imperial Dragon (Rồng Xanh Hoàng Gia)' },
+                      { value: 'theme1_galaxy', label: 'Theme 1: Galaxy Dark Royalty (Vũ Trụ Hoàng Gia - Mặc định)' },
+                      { value: 'theme2_cyberpunk', label: 'Theme 2: Cyberpunk Neon Gold (Tương Lai Neon Kim Cương)' },
+                      { value: 'theme3_glass_light', label: 'Theme 3: Modern Glassmorphism Light (Kính Mờ Bạch Kim)' },
+                      { value: 'theme4_emerald', label: 'Theme 4: Emerald Imperial Dragon (Rồng Xanh Hoàng Gia)' },
                     ],
                     'Thay đổi phong cách giao diện và hiệu ứng khung nền Hero trang Đặc Quyền VIP (/membership)'
                   )}
                 </div>
 
                 <div className="col-span-1 md:col-span-2 mt-2">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Hạng 🥈 Cao Thủ (Silver)</p>
+                  <p className="text-xs font-bold text-slate-500">Hạng Cao Thủ (Silver)</p>
                 </div>
                 {renderInput('rank_threshold_silver', 'Mốc Tích Lũy Cao Thủ (VNĐ)', '100000', 'number')}
                 {renderInput('rank_bonus_silver', '% Thưởng Hoàn Tiền Cao Thủ (%)', '2', 'number')}
                 {renderInput('rank_reward_silver', 'Tiền Thưởng Nóng Lên Hạng (VNĐ)', '10000', 'number')}
 
                 <div className="col-span-1 md:col-span-2 mt-4">
-                  <p className="text-xs font-bold text-amber-500 uppercase tracking-wider">Hạng 🥇 Chuyên Gia (Gold)</p>
+                  <p className="text-xs font-bold text-amber-500">Hạng Chuyên Gia (Gold)</p>
                 </div>
                 {renderInput('rank_threshold_gold', 'Mốc Tích Lũy Chuyên Gia (VNĐ)', '500000', 'number')}
                 {renderInput('rank_bonus_gold', '% Thưởng Hoàn Tiền Chuyên Gia (%)', '5', 'number')}
                 {renderInput('rank_reward_gold', 'Tiền Thưởng Nóng Lên Hạng (VNĐ)', '50000', 'number')}
 
                 <div className="col-span-1 md:col-span-2 mt-4">
-                  <p className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Hạng 💎 Siêu Phẩm (Diamond)</p>
+                  <p className="text-xs font-bold text-cyan-400">Hạng Siêu Phẩm (Diamond)</p>
                 </div>
                 {renderInput('rank_threshold_diamond', 'Mốc Tích Lũy Siêu Phẩm (VNĐ)', '2000000', 'number')}
                 {renderInput('rank_bonus_diamond', '% Thưởng Hoàn Tiền Siêu Phẩm (%)', '8', 'number')}
                 {renderInput('rank_reward_diamond', 'Tiền Thưởng Nóng Lên Hạng (VNĐ)', '200000', 'number')}
 
                 <div className="col-span-1 md:col-span-2 mt-4">
-                  <p className="text-xs font-bold text-fuchsia-400 uppercase tracking-wider">Hạng 👑 Huyền Thoại (Legendary)</p>
+                  <p className="text-xs font-bold text-fuchsia-400">Hạng Huyền Thoại (Legendary)</p>
                 </div>
                 {renderInput('rank_threshold_legend', 'Mốc Tích Lũy Huyền Thoại (VNĐ)', '5000000', 'number')}
                 {renderInput('rank_bonus_legend', '% Thưởng Hoàn Tiền Huyền Thoại (%)', '10', 'number')}
@@ -729,110 +733,26 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
             )}
 
             {activeTab === 'app_download' && (
-              <div className="col-span-1 md:col-span-2 space-y-6 w-full min-w-0">
-                <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-900/50">
-                  <h4 className="font-extrabold text-base text-brand-900 dark:text-brand-300 flex items-center gap-2 mb-1">
-                    <span>📱 Trung Tâm Quản Lý & Tải App Di Động CashZone</span>
-                  </h4>
-                  <p className="text-xs text-brand-700 dark:text-brand-400">
-                    Toàn bộ file cài đặt ứng dụng Android (.APK) và bộ mã nguồn iOS (.IPA Xcode Project) được biên dịch chính thức từ server CashZone.
-                  </p>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-5">
-                  {/* Android Card */}
-                  <div className="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-800/50 space-y-4 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-extrabold text-xs tracking-wider">
-                          ANDROID APP (.APK v2.5.4 SIGNED RELEASE)
-                        </span>
-                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 px-2.5 py-0.5 rounded-md">
-                          Chuẩn V2+V3 Release · ~30.9 MB
-                        </span>
-                      </div>
-                      <h4 className="text-lg font-black text-slate-900 dark:text-white pt-1">
-                        Ứng Dụng CashZone Android (.APK v2.5.4)
-                      </h4>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Bản Release chính thức đã ký chứng chỉ bảo mật (.JKS), loại bỏ hoàn toàn cảnh báo Debug Play Protect và tối ưu cho Samsung, Xiaomi, OPPO, Realme, Vivo, Pixel.
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-emerald-200/60 dark:border-emerald-800/40 space-y-2">
-                      <a
-                        href="/app-releases/CashZone-v2.5.4.apk"
-                        download="CashZone-v2.5.4.apk"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <Icon name="download" size={16} />
-                        📥 Tải File App Android (.APK v2.5.4 Release)
+              <div className="col-span-1 md:col-span-2 w-full min-w-0">
+                <h4 className="text-base font-bold">Tệp cài đặt ứng dụng</h4>
+                <p className="mt-1 text-sm soft">
+                  Bộ mã nguồn này chưa kèm tệp cài đặt nào. Khi có, đặt đúng tên vào thư mục <code>frontend/public/app-releases</code> rồi triển khai lại, các link dưới đây sẽ tải được. Khách hiện dùng cách thêm vào màn hình chính.
+                </p>
+                <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                  {[
+                    ['Android', 'CashZone-v2.5.4.apk'],
+                    ['iPhone, hồ sơ cấu hình', 'CashZone-iOS.mobileconfig'],
+                    ['iPhone, gói cài đặt', 'CashZone-iOS-v1.0.ipa'],
+                    ['Mã nguồn Xcode', 'CashZone-iOS-Project.zip'],
+                  ].map(([name, file]) => (
+                    <li key={file} className="flex flex-wrap items-center justify-between gap-x-4 py-3">
+                      <span className="font-semibold">{name}</span>
+                      <a href={`/app-releases/${file}`} target="_blank" rel="noreferrer" className="break-all">
+                        {file}
                       </a>
-                      <div className="text-[11px] font-mono text-slate-500 break-all text-center">
-                        https://cashzone.vn/app-releases/CashZone-v2.5.4.apk
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* iOS Card */}
-                  <div className="p-5 rounded-2xl border border-sky-200 bg-sky-50/50 dark:bg-sky-950/20 dark:border-sky-800/50 space-y-4 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-full bg-sky-600 text-white font-extrabold text-xs tracking-wider">
-                          IOS APP (1-CLICK PROFILE &amp; .IPA v2.5.4)
-                        </span>
-                        <span className="text-xs font-bold text-sky-700 dark:text-sky-300 bg-sky-100 dark:bg-sky-900/40 px-2.5 py-0.5 rounded-md">
-                          Chuẩn POSIX · ~7.65 MB
-                        </span>
-                      </div>
-                      <h4 className="text-lg font-black text-slate-900 dark:text-white pt-1">
-                        Bộ Cài Đặt iOS 1-Click (.mobileconfig) &amp; File .IPA
-                      </h4>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Hỗ trợ cả 2 chế độ: <b>Hồ sơ cấu hình iOS 1-Click (.mobileconfig)</b> cài trực tiếp trên mọi iPhone không cần Jailbreak/ESign, và gói <b>.IPA chuẩn POSIX v2.5.4</b> cho ESign, Scarlet, TrollStore, AltStore.
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-sky-200/60 dark:border-sky-800/40 space-y-2">
-                      <a
-                        href="/app-releases/CashZone-iOS.mobileconfig"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <Icon name="download" size={16} />
-                        🍎 Tải Cấu Hình iOS 1-Click (.mobileconfig - Mọi iPhone)
-                      </a>
-                      <a
-                        href="/app-releases/CashZone-iOS-v1.0.ipa"
-                        download="CashZone-iOS-v2.5.4.ipa"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                      >
-                        <Icon name="download" size={16} />
-                        📥 Tải File App iOS (.IPA v2.5.4 Cho ESign / Scarlet)
-                      </a>
-                      <div className="text-[11px] font-mono text-slate-500 break-all text-center">
-                        https://cashzone.vn/app-releases/CashZone-iOS-v1.0.ipa
-                      </div>
-                      
-                      <div className="pt-2">
-                        <a
-                          href="/app-releases/CashZone-iOS-Project.zip"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="w-full py-2 px-3 rounded-lg border border-sky-300 dark:border-sky-700 text-sky-700 dark:text-sky-300 font-bold text-[11px] hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-all flex items-center justify-center gap-1.5"
-                        >
-                          <Icon name="folder" size={14} />
-                          📦 Tải Bộ Mã Nguồn Xcode Project (.ZIP)
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 
@@ -844,7 +764,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       <Icon name="shield-check" size={18} />
                       Cơ Chế Chuyển Mạch Dự Phòng Tự Động (Dual Provider Failover)
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs soft">
                       Hệ thống tự động sử dụng nhà cung cấp chính. Nếu kênh chính bị giới hạn hạn mức (Rate Limit) hoặc sự cố, hệ thống sẽ <b>tự động chuyển mạch tức thì sang kênh phụ (Failover)</b> để đảm bảo OTP và thông báo gửi 100% thông suốt!
                     </p>
                   </div>
@@ -854,11 +774,11 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-2">
                     Nhà cung cấp Email Ưu Tiên Hàng Đầu (Primary Provider)
                   </label>
-                  <select
+                  <select aria-label="Nhà cung cấp Email Ưu Tiên Hàng Đầu (Primary Provider)"
                     name="email_primary_provider"
                     value={settings.email_primary_provider || 'resend'}
                     onChange={handleInputChange}
-                    className="input font-mono text-sm"
+                    className="input tabular-nums text-sm"
                   >
                     <option value="resend">Resend (Gửi với tên miền cashzone.vn)</option>
                     <option value="brevo">Brevo / Sendinblue (Gửi với tên miền recashvn.com)</option>
@@ -891,7 +811,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
 
                 <div className="col-span-2 mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
                   <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-3">
-                    🧪 Kiểm Tra & Test Gửi Email Trực Tiếp
+                    Kiểm Tra & Test Gửi Email Trực Tiếp
                   </h4>
 
                   {testResult && (
@@ -938,7 +858,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
 
                   <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700">
                     <h4 className="text-sm font-bold text-slate-800 dark:text-white mb-1.5">
-                      🚀 Chiến Dịch Email PR Nâng Cấp Hệ Thống & Voucher Đồ Uống
+                      Chiến Dịch Email PR Nâng Cấp Hệ Thống & Voucher Đồ Uống
                     </h4>
                     <p className="text-xs text-slate-500 mb-3">
                       Gửi email thông báo tính năng Dán link 2s, hoàn tiền 10+ sàn và mã QR voucher Highlands / The Coffee House cho toàn bộ thành viên trong cơ sở dữ liệu.
@@ -958,9 +878,9 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       type="button"
                       disabled={sendingPrEmail}
                       onClick={handleSendPrUpgradeEmail}
-                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs shadow-md hover:brightness-110 disabled:opacity-50 shrink-0 cursor-pointer flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow-md hover:brightness-110 disabled:opacity-50 shrink-0 cursor-pointer flex items-center gap-1.5"
                     >
-                      {sendingPrEmail ? 'Đang phát broadcast email...' : '🚀 Gửi Email PR Nâng Cấp System Cho Tất Cả Thành Viên'}
+                      {sendingPrEmail ? 'Đang phát broadcast email...' : 'Gửi Email PR Nâng Cấp System Cho Tất Cả Thành Viên'}
                     </button>
                   </div>
                 </div>
@@ -971,23 +891,23 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
               <>
                 <div className="col-span-2 p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-900/50 space-y-3">
                   <h4 className="font-extrabold text-sm text-brand-900 dark:text-brand-300 flex items-center gap-2">
-                    <span>🔌 Trung Tâm Quản Lý Chiến Dịch AccessTrade Tập Trung</span>
+                    <span>Trung Tâm Quản Lý Chiến Dịch AccessTrade Tập Trung</span>
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs soft leading-relaxed">
                     Cấu hình Publisher ID, API Key và quản lý trực tiếp ID các chiến dịch đối tác (Agoda, VeXeRe, Traveloka, Klook, CellphoneS, Là Zá Đà, Tiki, Highlands, The Coffee House, KOKOMI).
                   </p>
                 </div>
 
                 <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-2 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  🔑 Mã Định Danh & API Key AccessTrade
+                  Mã Định Danh & API Key AccessTrade
                 </div>
                 {renderInput('accesstrade_publisher_id', 'AccessTrade Publisher DeepLink ID', '5873068354112377014')}
-                {renderInput('accesstrade_access_key', 'AccessTrade API Access Key Token', 'ahlrTehSVFhwTjqHpbYt86UngarVTDFk', 'password')}
+                {renderInput('accesstrade_access_key', 'AccessTrade API Access Key Token', 'Lấy trong tài khoản AccessTrade của bạn', 'password')}
                 {renderInput('default_accesstrade_user_commission_rate', 'Tỷ lệ chia sẻ hoa hồng % mặc định cho User', '0.70')}
                 {renderInput('accesstrade_default_campaign_id', 'Campaign ID Mặc Định Fallback', '6817930100651517825')}
 
-                <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  📊 Bảng Cấu Hình ID 10+ Chiến Dịch AccessTrade Đối Tác
+                <div className="form-part col-span-2">
+                  Bảng Cấu Hình ID 10+ Chiến Dịch AccessTrade Đối Tác
                 </div>
 
                 {renderInput('at_cid_agoda', 'Agoda APAC Campaign ID', '6817930100651517825')}
@@ -1009,7 +929,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h4 className="font-extrabold text-sm text-amber-900 dark:text-amber-300">
-                        ☕ Quản Lý Kho Voucher Highlands Coffee & Google Sheet Engine
+                        Quản Lý Kho Voucher Highlands Coffee & Google Sheet Engine
                       </h4>
                       <p className="text-xs text-amber-800/80 dark:text-amber-300/80 mt-0.5">
                         Tự động nạp mã từ Google Sheet CSV mỗi 6 giờ và tạo link Zalo Mini App đối soát hoa hồng 100% cho Admin AccessTrade.
@@ -1026,7 +946,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                         <span>Đang đồng bộ...</span>
                       ) : (
                         <>
-                          <span>🔄 Đồng bộ Google Sheet Ngay</span>
+                          <span>Đồng bộ Google Sheet Ngay</span>
                         </>
                       )}
                     </button>
@@ -1057,17 +977,17 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
               <>
                 {/* KHỐI 1: NATIVE SHOPEE DIRECT COOKIE ENGINE (APISHOPEE) */}
                 <div className="col-span-2 p-5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/30 border-2 border-emerald-400/70 dark:border-emerald-700/60 space-y-4 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="spread">
                     <div>
                       <h4 className="font-black text-sm sm:text-base text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
-                        <span>🍪 Kết Nối Trực Tiếp Cookie Sộp Pe Affiliate (Native APISHOPEE Engine)</span>
+                        <span>Kết Nối Trực Tiếp Cookie Sộp Pe Affiliate (Native APISHOPEE Engine)</span>
                       </h4>
                       <p className="text-xs text-emerald-800/90 dark:text-emerald-300/80 mt-1 leading-relaxed">
-                        Chỉ cần điền <b>Cookie Sộp Pe Affiliate</b> (dạng file JSON xuất từ Cookie-Editor / J2Team hoặc chuỗi <code className="font-mono bg-emerald-100 dark:bg-emerald-900/60 px-1 py-0.5 rounded">SPC_ST=...; SPC_U=...</code>). Hệ thống tự động tạo link rút gọn <code className="font-mono bg-emerald-100 dark:bg-emerald-900/60 px-1 py-0.5 rounded">s.shopee.vn</code> và kéo báo cáo đơn hàng trực tiếp từ <code className="font-mono bg-emerald-100 dark:bg-emerald-900/60 px-1 py-0.5 rounded">affiliate.shopee.vn/api/v3</code> mà <b>KHÔNG cần gọi qua API Camlink trung gian</b>!
+                        Chỉ cần điền <b>Cookie Sộp Pe Affiliate</b> (dạng file JSON xuất từ Cookie-Editor / J2Team hoặc chuỗi <code className="tabular-nums bg-emerald-100 dark:bg-emerald-900/60 px-1 py-0.5 rounded">SPC_ST=...; SPC_U=...</code>). Hệ thống tự động tạo link rút gọn <code className="tabular-nums bg-emerald-100 dark:bg-emerald-900/60 px-1 py-0.5 rounded">s.shopee.vn</code> và kéo báo cáo đơn hàng trực tiếp từ <code className="tabular-nums bg-emerald-100 dark:bg-emerald-900/60 px-1 py-0.5 rounded">affiliate.shopee.vn/api/v3</code> mà <b>KHÔNG cần gọi qua API Camlink trung gian</b>!
                       </p>
                     </div>
-                    <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-extrabold text-[11px] shrink-0">
-                      ⚡ TRỰC TIẾP 100% · KHÔNG QUA TRUNG GIAN
+                    <span className="px-3 py-1 rounded-full bg-emerald-600 text-white font-extrabold text-xs shrink-0">
+                      Trực tiếp 100% · không qua trung gian
                     </span>
                   </div>
 
@@ -1076,12 +996,12 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="spread">
                       <label className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                        📥 Dán Cookie Sộp Pe Affiliate (Hỗ trợ cả JSON Cookie-Editor hoặc chuỗi Header phẳng):
+                        Dán Cookie Sộp Pe Affiliate (Hỗ trợ cả JSON Cookie-Editor hoặc chuỗi Header phẳng):
                       </label>
                       <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-xs font-bold cursor-pointer hover:bg-emerald-100/60 transition">
-                        📂 Chọn File Cookie (.json / .txt)
+                        Chọn File Cookie (.json / .txt)
                         <input
                           type="file"
                           accept=".json,.txt,application/json,text/plain"
@@ -1095,7 +1015,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       value={shopeeCookieInput}
                       onChange={(e) => setShopeeCookieInput(e.target.value)}
                       placeholder='Dán mảng JSON [{"domain":".shopee.vn","name":"SPC_ST","value":"..."}] xuất từ Cookie-Editor HOẶC chuỗi SPC_ST=...; SPC_U=...; vào đây...'
-                      className="input font-mono text-xs w-full"
+                      className="input tabular-nums text-xs w-full"
                     />
                   </div>
 
@@ -1106,7 +1026,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       onClick={() => handleSaveShopeeCookie(false)}
                       className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                     >
-                      <span>{savingShopeeCookie ? 'Đang xác thực với Shopee...' : '💾 Lưu & Xác Thực Cookie Sộp Pe'}</span>
+                      <span>{savingShopeeCookie ? 'Đang xác thực với Shopee...' : 'Lưu & Xác Thực Cookie Sộp Pe'}</span>
                     </button>
 
                     <button
@@ -1115,7 +1035,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       onClick={handleCheckShopeeCookieHealth}
                       className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs disabled:opacity-50 cursor-pointer"
                     >
-                      {checkingShopeeCookie ? 'Đang kiểm tra...' : '🩺 Kiểm Tra Sức Khỏe Cookie'}
+                      {checkingShopeeCookie ? 'Đang kiểm tra...' : 'Kiểm Tra Sức Khỏe Cookie'}
                     </button>
 
                     <button
@@ -1124,7 +1044,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       onClick={handleSyncShopeeDirectOrders}
                       className="px-3.5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-sm disabled:opacity-50 cursor-pointer"
                     >
-                      {syncingShopeeDirect ? 'Đang kéo đơn...' : '⚡ Kéo Đơn Sộp Pe Trực Tiếp Ngay'}
+                      {syncingShopeeDirect ? 'Đang kéo đơn...' : 'Kéo Đơn Sộp Pe Trực Tiếp Ngay'}
                     </button>
                   </div>
 
@@ -1141,9 +1061,9 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                         <button
                           type="button"
                           onClick={() => handleSaveShopeeCookie(true)}
-                          className="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-[11px] font-extrabold hover:bg-rose-800 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-extrabold hover:bg-rose-800 cursor-pointer"
                         >
-                          ⚠️ Vẫn bắt buộc lưu Cookie này (Bỏ qua bước kiểm tra mạng)
+                          Vẫn bắt buộc lưu Cookie này (Bỏ qua bước kiểm tra mạng)
                         </button>
                       )}
                     </div>
@@ -1160,7 +1080,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       {shopeeCookieHealth.affiliateId && (
                         <div>
                           <span className="text-slate-500">Affiliate ID:</span>{' '}
-                          <strong className="font-mono text-slate-900 dark:text-white">{shopeeCookieHealth.affiliateId}</strong>
+                          <strong className="tabular-nums text-slate-900 dark:text-white">{shopeeCookieHealth.affiliateId}</strong>
                           {shopeeCookieHealth.affiliateName ? ` (${shopeeCookieHealth.affiliateName})` : ''}
                         </div>
                       )}
@@ -1187,7 +1107,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                             href={shopeeCookieHealth.testShortLink}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-mono text-emerald-600 underline"
+                            className="tabular-nums text-emerald-600 underline"
                           >
                             {shopeeCookieHealth.testShortLink}
                           </a>
@@ -1200,13 +1120,13 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 {/* KHỐI 2: CƠ CHẾ DỰ PHÒNG TỰ ĐỘNG KHI COOKIE DIE */}
                 <div className="col-span-2 p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
                   <h4 className="font-bold text-xs text-amber-900 dark:text-amber-300">
-                    🛡️ Phương Pháp Dự Phòng Tự Động & Cảnh Báo Telegram Bot
+                    Phương Pháp Dự Phòng Tự Động & Cảnh Báo Telegram Bot
                   </h4>
                   <p className="text-xs text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
                     Hệ thống đã loại bỏ hoàn toàn API trung gian bên ngoài. Nếu Cookie Sộp Pe bị hết hạn (die), CashZone tự động: (1) Gửi thông báo khẩn về <b>Telegram Bot Admin</b>, và (2) Chuyển tức thì sang <b>Link dự phòng an_redir + Đồng bộ đơn AddLiveTag</b> để khách mua hàng không bị gián đoạn.
                   </p>
                 </div>
-                <div className="col-span-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div className="col-span-2 pt-2 border-t hair">
                   {renderToggle('enable_shopee', 'Kích hoạt Hoàn tiền Sộp Pe')}
                 </div>
                 {renderInput('shopee_app_id', 'Sộp Pe App ID', 'VD: 12345')}
@@ -1214,8 +1134,8 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 {renderInput('default_commission_rate', 'Tỷ lệ chia sẻ HH mặc định', '0.7')}
                 <div className="col-span-2">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-2">Redirect Mode</label>
-                  <select
-                    className="input font-mono text-sm"
+                  <select aria-label="Redirect Mode"
+                    className="input tabular-nums text-sm"
                     name="redirect_mode"
                     value={settings.redirect_mode || 'shopee_an_redir'}
                     onChange={handleInputChange}
@@ -1244,10 +1164,10 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                       <Icon name="zap" size={18} />
                       Cấu Hình RioHub Developer API (Tóp Tóp Sốp Official API)
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                      Dán link Webhook Postback này vào trang <b>RioHub ➔ Tóp Tóp Sốp ➔ Developer API ➔ Postback URL</b> để nhận đơn hoàn tiền tức thì sau 3s:
+                    <p className="text-xs soft leading-relaxed mb-2">
+                      Dán link Webhook Postback này vào trang <b>RioHub → Tóp Tóp Sốp → Developer API → Postback URL</b> để nhận đơn hoàn tiền tức thì sau 3s:
                     </p>
-                    <code className="block p-2.5 rounded-lg bg-white dark:bg-slate-900 font-mono text-xs text-pink-600 dark:text-pink-400 border border-pink-200 dark:border-pink-800/60 select-all mb-2">
+                    <code className="block p-2.5 rounded-lg bg-white dark:bg-slate-900 tabular-nums text-xs text-pink-600 dark:text-pink-400 border border-pink-200 dark:border-pink-800/60 select-all mb-2">
                       https://cashzone.vn/api/public/riohub-postback
                     </code>
                   </div>
@@ -1257,9 +1177,9 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   'tiktok_provider_primary',
                   'Kênh Ưu Tiên Tạo Link Tóp Tóp Sốp',
                   [
-                    { value: 'auto', label: '⚡ Tự động (Ưu tiên RioHub API -> Fallback sang AccessTrade)' },
-                    { value: 'riohub', label: '🔥 RioHub Developer API (Bắt buộc dùng RioHub)' },
-                    { value: 'accesstrade', label: '🛡️ AccessTrade DeepLink (Bắt buộc dùng AccessTrade)' },
+                    { value: 'auto', label: 'Tự động (Ưu tiên RioHub API -> Fallback sang AccessTrade)' },
+                    { value: 'riohub', label: 'RioHub Developer API (Bắt buộc dùng RioHub)' },
+                    { value: 'accesstrade', label: 'AccessTrade DeepLink (Bắt buộc dùng AccessTrade)' },
                   ],
                   'Chọn đối tác chịu trách nhiệm tạo link và đối soát đơn Tóp Tóp Sốp'
                 )}
@@ -1269,16 +1189,16 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 {renderInput('riohub_signing_secret', 'RioHub Webhook Signing Secret', 'whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'password', 'Secret dùng để xác minh chữ ký HMAC Webhook Postback từ RioHub (bắt buộc)')}
                 {renderInput('riohub_creator_username', 'Tóp Tóp Creator Username (RioHub)', 'Nhập Username Tóp Tóp Creator đã kết nối trên RioHub (ví dụ: baongoc.embe)...', 'text', 'Nhập đúng username Creator Tóp Tóp đã liên kết trên tài khoản RioHub của bạn')}
 
-                <div className="col-span-2 mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div className="col-span-2 mt-4 pt-4 border-t hair">
                   <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/60 mb-2">
                     <div className="flex items-center gap-2 font-bold text-orange-700 dark:text-orange-300 text-sm mb-1">
                       <Icon name="zap" size={18} />
                       Cấu Hình AccessTrade Tóp Tóp Partner Backup
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
+                    <p className="text-xs soft leading-relaxed mb-2">
                       Copy link bên dưới và dán vào mục <b>Webhook / Postback URL</b> trên trang Publisher AccessTrade:
                     </p>
-                    <code className="block p-2.5 rounded-lg bg-white dark:bg-slate-900 font-mono text-xs text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 select-all">
+                    <code className="block p-2.5 rounded-lg bg-white dark:bg-slate-900 tabular-nums text-xs text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 select-all">
                       https://cashzone.vn/api/public/accesstrade-postback?order_id=&#123;order_id&#125;&sub_id=&#123;utm_source&#125;&status=&#123;order_status&#125;&commission=&#123;pub_commission&#125;
                     </code>
                   </div>
@@ -1292,43 +1212,43 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
             {activeTab === 'mlm' && (
               <>
                 <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-2 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  🎁 Thưởng Chương Trình Mời Bạn Kiếm Tiền (Referral)
+                  Thưởng Chương Trình Mời Bạn Kiếm Tiền (Referral)
                 </div>
                 {renderInput('growth_f1_referrer_bonus', 'Thưởng Người Mời khi Bạn Mới có Đơn đầu (VNĐ)', '5000')}
                 {renderInput('growth_f1_newuser_bonus', 'Thưởng Bạn Mới khi mua Đơn đầu tiên (VNĐ)', '5000')}
                 {renderInput('growth_reg_referrer_bonus', 'Thưởng Người Mời ngay khi Đăng ký (VNĐ)', '1000')}
                 {renderInput('growth_reg_newuser_bonus', 'Thưởng Bạn Mới ngay khi Đăng ký (VNĐ)', '1000')}
 
-                <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  🌟 Gói Thưởng Mốc Giới Thiệu Bạn Bè (Mặc định: 5 Người = 50.000đ) &amp; Đồng Bộ Thông Báo
+                <div className="form-part col-span-2">
+                  Gói Thưởng Mốc Giới Thiệu Bạn Bè (Mặc định: 5 Người = 50.000đ) &amp; Đồng Bộ Thông Báo
                 </div>
                 {renderInput('referral_campaign_hook_amount', 'Tổng gói thưởng mốc giới thiệu (VNĐ - SEO hiển thị ngoài web)', '50000', 'number', 'Mặc định 50000 (Hiển thị +50K để thu hút người dùng)')}
                 {renderInput('referral_campaign_target_friends', 'Số bạn bè hợp lệ cần đạt (Người)', '5', 'number', 'Mặc định 5 người (tương đương 10.000đ/người × 5 bạn = 50.000đ)')}
                 {renderInput('referral_campaign_title', 'Tiêu đề nhiệm vụ giới thiệu bạn bè', 'Đại Sứ Lan Toả (Mời Bạn Bè Nhận 50K)')}
                 {renderInput('referral_campaign_rule_text', 'Mô tả thể lệ chi tiết (Hiển thị ở Nhiệm vụ & Giới thiệu)', 'Giới thiệu thành công 5 người bạn đăng ký mới và có phát sinh đơn hàng hợp lệ qua link giới thiệu của bạn (Tương đương 10.000đ/người × 5 người = 50.000đ, cần Admin đối soát & duyệt tay).')}
-                {renderInput('referral_notif_pending_title', 'Tiêu đề Thông báo Chuông khi chờ Admin duyệt', '⏳ Đang đối soát thưởng Mời Bạn Bè (+{reward})')}
+                {renderInput('referral_notif_pending_title', 'Tiêu đề Thông báo Chuông khi chờ Admin duyệt', 'Đang đối soát thưởng Mời Bạn Bè (+{reward})')}
                 {renderInput('referral_notif_pending_body', 'Nội dung Thông báo Chuông khi chờ Admin duyệt', 'Bạn đã đạt mốc giới thiệu {target} người bạn! Hệ thống đã chuyển yêu cầu nhận thưởng +{reward} sang bộ phận Admin để kiểm tra đơn hàng hợp lệ của bạn bè.')}
-                {renderInput('referral_notif_approved_title', 'Tiêu đề Thông báo Chuông khi Admin Duyệt', '🎉 Đã duyệt thưởng Giới Thiệu Bạn Bè +{reward}!')}
+                {renderInput('referral_notif_approved_title', 'Tiêu đề Thông báo Chuông khi Admin Duyệt', 'Đã duyệt thưởng Giới Thiệu Bạn Bè +{reward}!')}
                 {renderInput('referral_notif_approved_body', 'Nội dung Thông báo Chuông khi Admin Duyệt', 'Chúc mừng! Admin đã đối soát thành công mốc giới thiệu {target} bạn bè hợp lệ và cộng +{reward} vào số dư Ví Khả Dụng của bạn.')}
-                {renderInput('referral_notif_rejected_title', 'Tiêu đề Thông báo Chuông khi Từ chối/Chưa đủ ĐK', '⚠️ Kết quả đối soát nhiệm vụ Giới Thiệu Bạn Bè')}
+                {renderInput('referral_notif_rejected_title', 'Tiêu đề Thông báo Chuông khi Từ chối/Chưa đủ ĐK', 'Kết quả đối soát nhiệm vụ Giới Thiệu Bạn Bè')}
                 {renderInput('referral_notif_rejected_body', 'Nội dung Thông báo Chuông khi Từ chối/Chưa đủ ĐK', 'Yêu cầu nhận thưởng mốc {target} bạn bè (+{reward}) chưa đủ điều kiện duyệt. Tiến độ đã được mở lại để bạn tiếp tục mời thêm bạn bè!')}
 
-                <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  📈 Chia sẻ Hoa Hồng Giới Thiệu (MLM)
+                <div className="form-part col-span-2">
+                  Chia sẻ Hoa Hồng Giới Thiệu (MLM)
                 </div>
                 {renderInput('f1_rate', 'Hoa hồng F1 (%)', '0.1 (Tương đương 10%)')}
                 {renderInput('f2_rate', 'Hoa hồng F2 (%)', '0.05 (Tương đương 5%)')}
 
-                <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  🎯 Thưởng Nhiệm Vụ & Điểm Danh (Check-in)
+                <div className="form-part col-span-2">
+                  Thưởng Nhiệm Vụ & Điểm Danh (Check-in)
                 </div>
                 {renderInput('checkin_reward_normal', 'Thưởng Check-in Hằng ngày (VNĐ)', '50')}
                 {renderInput('checkin_reward_day7', 'Thưởng Check-in Ngày 7 (VNĐ)', '1000')}
                 {renderInput('mission_reward_telegram', 'Thưởng kết nối Telegram (VNĐ)', '1500')}
                 {renderInput('mission_reward_first_order', 'Thưởng đơn đầu tiên (VNĐ)', '10000')}
 
-                <div className="col-span-2 font-bold text-slate-800 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-700 text-sm">
-                  💸 Hạn Mức Rút Tiền & Thời Gian Hold
+                <div className="form-part col-span-2">
+                  Hạn Mức Rút Tiền & Thời Gian Hold
                 </div>
                 {renderInput('min_withdraw', 'Min rút Chuyển thông thường (VNĐ)', '20000')}
                 {renderInput('auto_payout_min', 'Min rút Chuyển nhanh 24/7 tự động (VNĐ)', '50000')}
@@ -1340,9 +1260,9 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
 
             {activeTab === 'telegram' && (
               <>
-                <div className="col-span-2 space-y-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="col-span-2 space-y-3 pb-3 border-b hair">
                   <div className="font-bold text-slate-800 dark:text-white text-sm">
-                    🤖 Công Tắc Bật / Tắt Bảo Trì 3 Bot Chatbot (Telegram, Zalo, Messenger)
+                    Công Tắc Bật / Tắt Bảo Trì 3 Bot Chatbot (Telegram, Zalo, Messenger)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {renderToggle('telegram_bot_enabled', 'Bot Telegram (Mặc định ON)')}
@@ -1351,9 +1271,9 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   </div>
                 </div>
 
-                <div className="col-span-2 space-y-3 pt-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="col-span-2 space-y-3 pt-2 pb-3 border-b hair">
                   <div className="font-bold text-slate-800 dark:text-white text-sm">
-                    🔒 Bộ 4 Công Tắc Bật / Tắt Bảo Mật OTP (Email & SMS Số Điện Thoại)
+                    Bộ 4 Công Tắc Bật / Tắt Bảo Mật OTP (Email & SMS Số Điện Thoại)
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {renderToggle('email_verify_register_enabled', 'Xác minh Email khi Đăng Ký (Mặc định OFF - Đăng ký 5s)')}
@@ -1368,8 +1288,8 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                 {renderInput('telegram_webhook_secret', 'Webhook Secret', 'Tối thiểu 16 kí tự', 'password')}
                 <div className="col-span-2">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-2">Chế độ Bot</label>
-                  <select
-                    className="input font-mono text-sm"
+                  <select aria-label="Chế độ Bot"
+                    className="input tabular-nums text-sm"
                     name="telegram_mode"
                     value={settings.telegram_mode || 'webhook'}
                     onChange={handleInputChange}
@@ -1418,6 +1338,7 @@ export default function AdminSettings({ settings: rawSettings, setSettings, onSa
                   {renderToggle('auto_payout_enabled', 'Bật Tự động chi hộ (Auto Pay 100%)', 'Tự động duyệt và chuyển tiền qua PayOS ngay khi user tạo lệnh')}
                 </div>
                 {renderInput('min_withdraw', 'Min rút Chuyển thông thường (VNĐ)', '20000', 'number', 'Mức tối thiểu khi rút duyệt thường 24h (Miễn phí)')}
+                {renderInput('withdraw_cancel_minutes', 'Khách tự hủy lệnh rút trong (phút)', '15', 'number', 'Tính từ lúc gửi lệnh. Khi bạn bấm Chuyển tiền, lệnh được giữ lại và khách không hủy được nữa. Nhập 0 để tắt.')}
                 {renderInput('auto_payout_min', 'Min rút Chuyển nhanh 24/7 tự động (VNĐ)', '50000', 'number', 'Mức tối thiểu khi chọn Chuyển nhanh 24/7 tự động về ví ngay')}
                 {renderInput('auto_payout_fee', 'Phí dịch vụ Chuyển nhanh 24/7 (VNĐ)', '4200', 'number', 'Phí trừ trực tiếp khi rút tự động 24/7 qua PayOS (VD: 4200)')}
                 {renderInput('auto_payout_limit', 'Hạn mức tối đa Auto Pay / lệnh (VNĐ)', 'vd: 500000', 'number', 'Các lệnh lớn hơn mức này sẽ vào danh sách chờ duyệt tay')}

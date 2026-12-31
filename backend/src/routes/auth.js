@@ -529,6 +529,10 @@ router.post('/login', limitAuth, async (req, res) => {
     if (user.status === 'banned') {
       return res.status(403).json({ error: 'Tài khoản đã bị khóa' });
     }
+    // Chưa xác minh thì mọi API đều từ chối: đưa khách về bước nhập mã, không cho vào một tài khoản không dùng được
+    if (!user.email_verified_at && user.email) {
+      return res.json(await beginEmailVerification(user));
+    }
     const clientIp = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || req.ip || '').split(',')[0].trim();
     if (clientIp) {
       run('UPDATE users SET last_ip = ? WHERE id = ?', [clientIp, user.id]).catch(() => {});
@@ -546,7 +550,7 @@ router.post('/login', limitAuth, async (req, res) => {
     res.json({ token, user: publicUser(user) });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Đăng nhập thất bại' });
+    res.status(e.statusCode || 500).json({ error: e.statusCode ? e.message : 'Đăng nhập thất bại' });
   }
 });
 
@@ -922,6 +926,10 @@ router.put('/profile', requireAuth, async (req, res) => {
       momoPhone:
         momoPhone == null ? null : normalizeOptionalPhone(momoPhone),
     };
+    // Để trống bốn ô nhận tiền nghĩa là muốn xóa, không phải giữ số cũ
+    for (const [key, original] of Object.entries({ bankName, bankAccount, bankHolder, momoPhone })) {
+      if (original === '') fields[key] = '';
+    }
     for (const [key, original] of Object.entries({
       name,
       phone,

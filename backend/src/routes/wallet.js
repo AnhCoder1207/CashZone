@@ -7,8 +7,10 @@ import {
   recordPendingOrder,
   releaseHeldOrders,
   processWithdrawRequest,
+  cancelWithdrawByUser,
+  withdrawCancelUntil,
 } from '../services/wallet.js';
-import { notifyWithdraw } from '../services/telegram.js';
+import { notifyWithdraw, sendTelegram } from '../services/telegram.js';
 import { sendEmailOtp, verifyEmailOtp } from '../services/emailOtp.js';
 import { getBankBin } from '../services/vietqr.js';
 
@@ -591,6 +593,9 @@ router.post('/withdraw', requireAuth, async (req, res) => {
         amount: amt,
         method,
         payoutMode,
+        cancelUntil: withdrawCancelUntil(
+          await one('SELECT * FROM withdraw_requests WHERE id = ?', [id])
+        ),
         ...paymentInfo,
       });
     } catch (errTg) {
@@ -649,8 +654,25 @@ router.get('/withdrawals', requireAuth, async (req, res) => {
       adminNote: w.admin_note || '',
       createdAt: w.created_at,
       processedAt: w.processed_at,
+      cancelUntil: withdrawCancelUntil(w),
     })),
   });
+});
+
+/** Khách tự hủy lệnh rút đang chờ, trong thời hạn Admin đặt. */
+router.post('/withdrawals/:id/cancel', requireAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) throw new Error('Mã lệnh rút không hợp lệ');
+    const result = await cancelWithdrawByUser(id, req.user.id);
+    sendTelegram(
+      `⛔ <b>KHÔNG CHUYỂN LỆNH RÚT #${result.id}</b>\nKhách vừa tự hủy, ${result.amount.toLocaleString('vi-VN')}đ đã về lại ví của khách.`,
+      { parse_mode: 'HTML' }
+    ).catch(() => {});
+    res.json({ success: true, ...result });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
 });
 
 router.get('/referrals', requireAuth, async (req, res) => {
@@ -666,7 +688,7 @@ router.get('/referrals', requireAuth, async (req, res) => {
     f1: f1.map((u) => ({
       id: u.id,
       name: u.name,
-      email: u.email.replace(/(.{2}).+(@.+)/, '$1***$2'),
+      email: String(u.email || '').replace(/(.{2}).+(@.+)/, '$1***$2'),
       f2Count: u.f2Count || u.f2count || 0,
       joinedAt: u.created_at,
     })),

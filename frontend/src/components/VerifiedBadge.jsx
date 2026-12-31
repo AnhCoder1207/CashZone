@@ -1,35 +1,11 @@
-import React from 'react';
+const SIZES = { xs: 14, sm: 16, md: 20, lg: 24 };
 
-const SIZES = {
-  xs: 'h-3.5 w-3.5',
-  sm: 'h-4 w-4',
-  md: 'h-5 w-5',
-  lg: 'h-6 w-6',
-};
-
-/**
- * Official Vector Verified Blue Checkmark Badge
- * Metallic royal blue rosette shield + crisp white inner checkmark
- */
-export default function VerifiedBadge({ size = 'md', className = '', title = 'Đã xác minh chính chủ' }) {
-  const sizeClass = SIZES[size] || SIZES.md;
-
+export default function VerifiedBadge({ size = 'md', className = '', title = 'Đã xác minh' }) {
+  const px = SIZES[size] || SIZES.md;
   return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center ${className}`}
-      title={title}
-    >
-      <svg
-        className={`${sizeClass} transition-transform hover:scale-110 drop-shadow-[0_1px_4px_rgba(2,132,199,0.7)]`}
-        viewBox="0 0 24 24"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <path
-          d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-4-4 1.41-1.41L11 14.17l6.59-6.59L19 9l-8 8z"
-          fill="#0284c7"
-        />
-      </svg>
-    </span>
+    <svg role="img" aria-label={title} viewBox="0 0 24 24" width={px} height={px} className={`shrink-0 text-blue-600 dark:text-blue-300 ${className}`}>
+      <path d="M12 2 9.4 3.9 6.2 3.8 5.3 6.9 2.7 8.8 3.8 11.8 2.7 14.9 5.3 16.7 6.2 19.8 9.4 19.7 12 21.6 14.6 19.7 17.8 19.8 18.7 16.7 21.3 14.9 20.2 11.8 21.3 8.8 18.7 6.9 17.8 3.8 14.6 3.9Z" fill="currentColor" />
+      <path d="m8 12 2.7 2.700L16 9.3" fill="none" stroke="var(--ground)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

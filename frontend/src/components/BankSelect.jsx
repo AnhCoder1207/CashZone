@@ -1,160 +1,85 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  VN_BANKS,
-  bankLabel,
-  filterBanks,
-  findBankByStoredName,
-} from '../lib/banks';
+import { useState } from 'react';
+import { VN_BANKS, bankLabel, filterBanks, findBankByStoredName } from '../lib/banks';
+import Icon from './Icon';
+import { Modal, SearchBox } from './ui';
 
-const OTHER = '__OTHER__';
+const OFTEN = ['MB', 'VCB', 'TCB', 'VPB', 'VTB', 'AGR', 'ACB', 'TPB', 'STB', 'BIDV'];
+const often = OFTEN.map((short) => VN_BANKS.find((bank) => bank.short === short)).filter(Boolean);
 
-/**
- * Chọn ngân hàng: tìm kiếm trong list + tùy chọn gõ tay nếu thiếu
- */
-export default function BankSelect({ value, onChange, required }) {
+/** Chọn ngân hàng: ô bấm mở danh sách tìm được, ngân hàng hay dùng đứng đầu, thiếu thì tự gõ. */
+export default function BankSelect({ value, onChange, label = 'Ngân hàng', disabled = false }) {
   const [open, setOpen] = useState(false);
-  const [q, setQ] = useState('');
-  const [modeOther, setModeOther] = useState(false);
-  const wrapRef = useRef(null);
-
-  const matched = useMemo(() => findBankByStoredName(value), [value]);
-  const list = useMemo(() => filterBanks(q), [q]);
-
-  useEffect(() => {
-    // Nếu value không khớp list → chế độ gõ tay
-    if (value && !matched) setModeOther(true);
-  }, [value, matched]);
-
-  useEffect(() => {
-    function onDoc(e) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, []);
+  const [query, setQuery] = useState('');
+  const matched = findBankByStoredName(value);
+  const [typing, setTyping] = useState(false);
+  const own = typing || Boolean(value && !matched);
+  const list = filterBanks(query);
 
   function pick(bank) {
-    if (bank === OTHER) {
-      setModeOther(true);
-      onChange('');
-      setOpen(false);
-      setQ('');
-      return;
-    }
-    setModeOther(false);
+    setTyping(false);
     onChange(bankLabel(bank));
     setOpen(false);
-    setQ('');
+    setQuery('');
   }
 
-  const display =
-    modeOther && value
-      ? value
-      : matched
-        ? bankLabel(matched)
-        : value || '';
+  function typeIt() {
+    setTyping(true);
+    onChange(query);
+    setOpen(false);
+    setQuery('');
+  }
+
+  const row = (bank) => (
+    <li key={bank.short + bank.bin}>
+      <button
+        type="button"
+        onClick={() => pick(bank)}
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
+      >
+        <span data-cut className="w-24 shrink-0 font-semibold">{bank.short}</span>
+        <span data-cut className="min-w-0 flex-1 soft">{bank.name}</span>
+        {matched?.bin === bank.bin && <Icon name="check" size={18} className="shrink-0 leaf" />}
+      </button>
+    </li>
+  );
 
   return (
-    <div ref={wrapRef} className="relative">
-      <label className="mb-1 block text-sm font-medium">Ngân hàng</label>
-
-      {!modeOther ? (
-        <>
-          <button
-            type="button"
-            className="input flex w-full items-center justify-between text-left font-normal"
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span className={display ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400'}>
-              {display || 'Chọn ngân hàng…'}
-            </span>
-            <span className="text-slate-400">▾</span>
-          </button>
-
-          {open && (
-            <div className="absolute z-30 mt-1 max-h-72 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
-              <div className="border-b border-slate-100 p-2 dark:border-slate-800">
-                <input
-                  className="input !py-2 text-sm"
-                  placeholder="Tìm: VCB, MB, Techcombank…"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  autoFocus
-                />
-              </div>
-              <ul className="max-h-52 overflow-y-auto py-1 text-sm">
-                {list.map((b) => (
-                  <li key={b.short + b.bin}>
-                    <button
-                      type="button"
-                      className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-orange-50 dark:hover:bg-slate-800"
-                      onClick={() => pick(b)}
-                    >
-                      <span>
-                        <b className="text-shopee">{b.short}</b>
-                        <span className="text-slate-600 dark:text-slate-300">
-                          {' '}
-                          — {b.name}
-                        </span>
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {b.bin}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                {!list.length && (
-                  <li className="px-3 py-2 text-slate-400">Không thấy — chọn « Ngân hàng khác »</li>
-                )}
-                <li className="border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    className="w-full px-3 py-2.5 text-left font-semibold text-shopee hover:bg-orange-50 dark:hover:bg-slate-800"
-                    onClick={() => pick(OTHER)}
-                  >
-                    + Ngân hàng khác (tự gõ)
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="space-y-2">
-          <input
-            className="input"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="Gõ tên ngân hàng (vd: Ngân hàng XYZ)"
-            required={required}
-          />
-          <button
-            type="button"
-            className="text-xs font-semibold text-sky-600 hover:underline"
-            onClick={() => {
-              setModeOther(false);
-              onChange(matched ? bankLabel(matched) : '');
-            }}
-          >
-            ← Chọn từ danh sách có sẵn
+    <div>
+      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+      {own ? (
+        <div className="flex gap-2">
+          <input className="input" value={value} aria-label={label} placeholder="Tên ngân hàng" disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+          <button type="button" className="btn-secondary" style={{ minHeight: '2.75rem' }} disabled={disabled} onClick={() => setOpen(true)}>
+            Danh sách
           </button>
         </div>
+      ) : (
+        <button type="button" className="input flex items-center justify-between gap-3 text-left" aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>
+          <span data-cut className={`min-w-0 ${matched ? '' : 'soft'}`}>{matched ? `${matched.name} (${matched.short})` : 'Chọn ngân hàng'}</span>
+          <Icon name="chevron-down" size={18} className="shrink-0 text-slate-500" />
+        </button>
       )}
-
-      {/* Hidden input for HTML5 required when using button select */}
-      {!modeOther && (
-        <input
-          tabIndex={-1}
-          className="sr-only"
-          value={value}
-          onChange={() => {}}
-          required={required}
-        />
-      )}
-
-      <p className="mt-1 text-xs text-slate-400">
-        {VN_BANKS.length}+ NH phổ biến · không có trong list thì « Ngân hàng khác »
-      </p>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Chọn ngân hàng"
+        foot={
+          <button type="button" className="btn-secondary" onClick={typeIt}>
+            Không có trong danh sách, tôi tự gõ
+          </button>
+        }
+      >
+        <SearchBox value={query} onChange={setQuery} placeholder="Tên hoặc mã ngân hàng" />
+        {!query && (
+          <>
+            <h3 className="mb-1 mt-4 text-sm font-semibold soft">Hay dùng</h3>
+            <ul>{often.map(row)}</ul>
+            <h3 className="mb-1 mt-4 text-sm font-semibold soft">Tất cả</h3>
+          </>
+        )}
+        <ul className={query ? 'mt-3' : ''}>{(query ? list : VN_BANKS.filter((bank) => !often.includes(bank))).map(row)}</ul>
+        {query && !list.length && <p className="py-6 text-center soft">Không thấy ngân hàng này. Bấm nút bên dưới để tự gõ tên.</p>}
+      </Modal>
     </div>
   );
 }

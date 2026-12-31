@@ -1,626 +1,377 @@
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
-import { useAuth } from '../context/AuthContext';
-import { formatVnd, dealsApi, linksApi } from '../lib/api';
+import Thumb from '../components/Thumb';
+import { Chips, Empty, Field, Loading, Menu, Modal, Notice, Page, PageHead, SearchBox, Spinner, Tabs } from '../components/ui';
+import useShop from '../components/useShop';
+import { dealsApi, formatVnd } from '../lib/api';
+import { getFrontendBrand } from '../lib/brandConfig';
+import { plain } from '../lib/format';
+import useSaleHour from '../lib/saleHours';
 
-const PILL_FILTERS = [
-  { id: 'under1k', label: '1K ⚡' },
-  { id: 'is9k', label: '9K ⚡' },
-  { id: 'is29k', label: '29K ⚡' },
-  { id: 'off50', label: 'Từ 50% OFF 🎯' },
-  { id: 'off90', label: 'Từ 90% OFF 🎯' },
-  { id: 'under90', label: 'Dưới 90% OFF 🎯' },
-  { id: 'on50Stock', label: 'Từ 50 SL 📦' },
-  { id: 'on100Stock', label: 'Từ 100 SL 📦' },
-  { id: 'soldAbove50', label: 'Đã bán trên 50% 🔥' },
-  { id: 'soldAbove20', label: 'Đã bán trên 20% 🔥' },
+const STEP = 40;
+const price = (deal) => Number(deal.dealPrice || 0);
+// Tính từ hai mức giá đang hiện. Cột phần trăm của nguồn deal thường không khớp với giá nên không dùng.
+const off = (deal) => (Number(deal.originalPrice) > price(deal) && price(deal) > 0 ? Math.round((1 - price(deal) / Number(deal.originalPrice)) * 100) : 0);
+const soldShare = (deal) => (Number(deal.amount) > 0 ? Number(deal.sold || 0) / Number(deal.amount) : 0);
+const shopOf = (deal) => String(deal.shopId || deal.shopName || '');
+const named = (deal) => (/^\d*$/.test(String(deal.shopName || '').trim()) ? '' : String(deal.shopName).trim());
+
+// "31/12 Khung: 02:00" của nguồn deal
+function when(deal) {
+  const text = String(deal.timeRaw || deal.saleSlot || '');
+  const [hour] = text.match(/\d\d:\d\d/) || [''];
+  const [date] = text.match(/\d\d?\/\d\d?/) || [''];
+  return { hour, text: hour && date ? `${hour}, ${date}` : hour || date };
+}
+
+const GROUPS = [
+  {
+    label: 'Chỉ xem giá',
+    any: true,
+    items: [
+      { id: 'under1k', label: '1.000đ', test: (deal) => price(deal) > 0 && price(deal) <= 1000 },
+      { id: 'is9k', label: '9.000đ', test: (deal) => price(deal) === 9000 },
+      { id: 'is29k', label: '29.000đ', test: (deal) => price(deal) === 29000 },
+    ],
+  },
+  {
+    label: 'Bỏ bớt giá',
+    items: [
+      { id: 'no1k', label: 'Bỏ 1.000đ', test: (deal) => price(deal) > 1000 },
+      { id: 'no9k', label: 'Bỏ 9.000đ', test: (deal) => price(deal) !== 9000 },
+      { id: 'no29k', label: 'Bỏ 29.000đ', test: (deal) => price(deal) !== 29000 },
+    ],
+  },
+  {
+    label: 'Mức giảm',
+    items: [
+      { id: 'off50', label: 'Từ 50%', test: (deal) => off(deal) >= 50 },
+      { id: 'off90', label: 'Từ 90%', test: (deal) => off(deal) >= 90 },
+      { id: 'under90', label: 'Dưới 90%', test: (deal) => off(deal) < 90 },
+    ],
+  },
+  {
+    label: 'Số lượng mở bán',
+    items: [
+      { id: 'stock50', label: 'Từ 50 món', test: (deal) => Number(deal.amount || 0) >= 50 },
+      { id: 'stock100', label: 'Từ 100 món', test: (deal) => Number(deal.amount || 0) >= 100 },
+    ],
+  },
+  {
+    label: 'Đã bán',
+    items: [
+      { id: 'sold20', label: 'Trên 20%', test: (deal) => soldShare(deal) >= 0.2 },
+      { id: 'sold50', label: 'Trên 50%', test: (deal) => soldShare(deal) >= 0.5 },
+    ],
+  },
 ];
+const ALL = GROUPS.flatMap((group) => group.items);
 
-const EXCLUDE_FILTERS = [
-  { id: 'excludeUnder1k', label: '✖️ 1K' },
-  { id: 'excludeIs9k', label: '✖️ 9K' },
-  { id: 'excludeIs29k', label: '✖️ 29K' },
-];
+const SORTS = {
+  none: { label: 'Mới cập nhật' },
+  discount: { label: 'Giảm nhiều nhất', by: (a, b) => off(b) - off(a) },
+  priceAsc: { label: 'Giá từ thấp', by: (a, b) => price(a) - price(b) },
+  priceDesc: { label: 'Giá từ cao', by: (a, b) => price(b) - price(a) },
+  time: { label: 'Theo khung giờ', by: (a, b) => String(a.timeRaw || '').localeCompare(String(b.timeRaw || '')) },
+  sold: { label: 'Bán nhiều nhất', by: (a, b) => Number(b.sold || 0) - Number(a.sold || 0) },
+};
 
-const TIME_SLOTS = ['02:00', '09:00', '12:00', '15:00', '17:00', '19:00', '21:00'];
+function useSavedSet(key) {
+  const [set, setSet] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+    } catch {
+      return new Set();
+    }
+  });
+  const write = (next) => {
+    try {
+      localStorage.setItem(key, JSON.stringify([...next]));
+    } catch {
+      /* trình duyệt chặn lưu trữ */
+    }
+    setSet(next);
+  };
+  const toggle = (id) => {
+    const next = new Set(set);
+    if (!next.delete(id)) next.add(id);
+    write(next);
+  };
+  return [set, toggle, () => write(new Set())];
+}
 
-const SORT_OPTIONS = [
-  { id: 'random', label: '🎲 Ngẫu nhiên' },
-  { id: 'discount', label: '💸 Giảm sâu nhất' },
-  { id: 'priceAsc', label: '⬆️ Giá tăng dần' },
-  { id: 'priceDesc', label: '⬇️ Giá giảm dần' },
-  { id: 'time', label: '⏰ Khung giờ' },
-  { id: 'soldDesc', label: '📊 Đã bán nhiều nhất' },
-];
+function Deal({ deal, liked, hidden, busy, onBuy, onLike, onHide, onShop }) {
+  const share = Math.min(100, Math.round(soldShare(deal) * 100));
+  const time = when(deal);
+  const percent = off(deal);
+  return (
+    <li className="group relative flex flex-col">
+      <button type="button" className="block !p-0 text-left" onClick={() => onBuy(deal)} aria-label={`Mở ${plain(deal.title)}`}>
+        <Thumb src={deal.imageUrl} platform={deal.platform || 'shopee'} className="aspect-square !h-auto w-full" />
+        <span className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
+          <span className="money text-lg">{formatVnd(deal.dealPrice)}</span>
+          {percent > 0 && <span className="text-sm font-semibold text-orange-700 dark:text-orange-300">giảm {percent}%</span>}
+        </span>
+        {percent > 0 && <span className="block text-sm text-slate-600 line-through dark:text-slate-400">{formatVnd(deal.originalPrice)}</span>}
+        <span data-cut="2" className="mt-1">{plain(deal.title)}</span>
+      </button>
+      <span className="absolute right-1.5 top-1.5 rounded-xl bg-[var(--ground)] shadow">
+        <Menu
+          label={`Việc khác với ${plain(deal.title)}`}
+          icon={liked ? 'heart' : 'more'}
+          items={[
+            { label: liked ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích', icon: 'heart', checked: liked, onClick: () => onLike(deal.id) },
+            { label: hidden ? 'Hiện lại món này' : 'Ẩn món này', icon: hidden ? 'eye' : 'eye-off', onClick: () => onHide(deal.id) },
+            shopOf(deal) && { label: 'Chỉ xem shop này', icon: 'store', onClick: () => onShop(shopOf(deal)) },
+          ]}
+        />
+      </span>
+      <div className="mt-auto pt-2">
+        <p className="text-sm soft">{[time.text, Number(deal.amount) > 0 ? `đã bán ${deal.sold || 0}/${deal.amount}` : ''].filter(Boolean).join(' · ')}</p>
+        {share > 0 && (
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div className="h-full rounded-full bg-orange-600 dark:bg-orange-400" style={{ width: `${share}%` }} />
+          </div>
+        )}
+        <button type="button" className="btn-secondary mt-3 w-full" onClick={() => onBuy(deal)} disabled={busy}>
+          {busy && <Spinner />}
+          {busy ? 'Đang mở' : 'Mua'}
+        </button>
+      </div>
+    </li>
+  );
+}
 
 export default function Deals() {
-  const { user } = useAuth();
-  const [deals, setDeals] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [convertingId, setConvertingId] = useState(null);
+  const shop = useShop();
+  const hour = useSaleHour();
+  const [deals, setDeals] = useState(null);
+  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [tab, setTab] = useState('all');
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState([]);
+  const [slot, setSlot] = useState('');
+  const [store, setStore] = useState('');
+  const [sort, setSort] = useState('none');
+  const [filtering, setFiltering] = useState(false);
+  const [shown, setShown] = useState(STEP);
+  const [liked, like] = useSavedSet('cashzone_deals_favs');
+  const [hidden, hide, unhideAll] = useSavedSet('cashzone_deals_hidden');
 
-  // Filter States
-  const [selectedPills, setSelectedPills] = useState({});
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState('');
-  const [selectedShop, setSelectedShop] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('random');
-  const [activeTab, setActiveTab] = useState('all'); // 'all', 'fav', 'hidden'
-
-  // Saved Favorites & Hidden list stored in localStorage
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem('cashzone_deals_favs') || '[]'));
-    } catch {
-      return new Set();
-    }
-  });
-
-  const [hiddenSet, setHiddenSet] = useState(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem('cashzone_deals_hidden') || '[]'));
-    } catch {
-      return new Set();
-    }
-  });
-
-  // Live Clock State with Milliseconds
-  const [clockStr, setClockStr] = useState('');
-
-  useEffect(() => {
-    const updateClock = () => {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
-      const ms = String(now.getMilliseconds()).padStart(3, '0');
-      setClockStr(`${timeStr}.${ms}`);
-    };
-    updateClock();
-    const interval = setInterval(updateClock, 100);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Fetch Live Deals from AddLiveTag Feed
-  const loadDeals = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    setError('');
     try {
       const res = await dealsApi.list('shopee');
       setDeals(res.data || []);
-    } catch (e) {
-      console.error('[Deals Fetch Error]', e);
+    } catch (err) {
+      setDeals((now) => now || []);
+      setError(err.message || 'Chưa tải được deal. Bạn thử lại nhé.');
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDeals();
-  }, [loadDeals]);
+    load();
+  }, [load]);
+  useEffect(() => setShown(STEP), [tab, query, picked, slot, store, sort]);
 
-  // Unique shops for dropdown
-  const uniqueShops = useMemo(() => {
-    const map = new Map();
-    deals.forEach((d) => {
-      if (d.shopId || d.shopName) {
-        const id = String(d.shopId || d.shopName);
-        const rawName = String(d.shopName || '').trim();
-        const name =
-          rawName && !/^\d+$/.test(rawName)
-            ? rawName
-            : `Gian hàng chính hãng #${id.slice(-5)}`;
-        if (!map.has(id)) map.set(id, name);
-      }
-    });
-    return Array.from(map.entries()).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+  const slots = useMemo(() => [...new Set((deals || []).map((deal) => when(deal).hour).filter(Boolean))].sort(), [deals]);
+  const stores = useMemo(() => {
+    const all = new Map();
+    (deals || []).forEach((deal) => named(deal) && all.set(shopOf(deal), named(deal)));
+    return [...all].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
   }, [deals]);
 
-  // Save Favorites & Hidden to localStorage
-  const toggleFavorite = (dealId) => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(dealId)) next.delete(dealId);
-      else next.add(dealId);
-      localStorage.setItem('cashzone_deals_favs', JSON.stringify(Array.from(next)));
-      return next;
+  const rows = useMemo(() => {
+    const words = query.trim().toLocaleLowerCase('vi-VN');
+    const tests = GROUPS.flatMap((group) => {
+      const on = group.items.filter((item) => picked.includes(item.id)).map((item) => item.test);
+      return group.any && on.length ? [(deal) => on.some((test) => test(deal))] : on;
     });
+    const list = (deals || []).filter(
+      (deal) =>
+        (tab === 'fav' ? liked.has(deal.id) : tab === 'hidden' ? hidden.has(deal.id) : !hidden.has(deal.id)) &&
+        `${deal.title} ${deal.timeRaw} ${deal.shopName}`.toLocaleLowerCase('vi-VN').includes(words) &&
+        (!slot || when(deal).hour === slot) &&
+        (!store || shopOf(deal) === store) &&
+        tests.every((test) => test(deal))
+    );
+    return SORTS[sort].by ? list.sort(SORTS[sort].by) : list;
+  }, [deals, tab, liked, hidden, query, slot, store, picked, sort]);
+
+  const toggle = (id) => setPicked((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]));
+  const clear = () => {
+    setPicked([]);
+    setSlot('');
+    setStore('');
+    setQuery('');
   };
-
-  const toggleHide = (dealId) => {
-    setHiddenSet((prev) => {
-      const next = new Set(prev);
-      if (next.has(dealId)) next.delete(dealId);
-      else next.add(dealId);
-      localStorage.setItem('cashzone_deals_hidden', JSON.stringify(Array.from(next)));
-      return next;
-    });
-  };
-
-  const resetAllFilters = () => {
-    setSelectedPills({});
-    setSelectedTimeSlot('');
-    setSelectedShop('');
-    setSearchQuery('');
-    setSortBy('random');
-    setFavorites(new Set());
-    setHiddenSet(new Set());
-    localStorage.removeItem('cashzone_deals_favs');
-    localStorage.removeItem('cashzone_deals_hidden');
-  };
-
-  const togglePill = (id) => {
-    setSelectedPills((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
-  // Filter & Sort Logic
-  const filteredDeals = useMemo(() => {
-    let list = [...deals];
-
-    // Filter by Tab
-    if (activeTab === 'fav') {
-      list = list.filter((d) => favorites.has(d.id));
-    } else if (activeTab === 'hidden') {
-      list = list.filter((d) => hiddenSet.has(d.id));
-    } else {
-      // 'all' tab -> exclude hidden items
-      list = list.filter((d) => !hiddenSet.has(d.id));
-    }
-
-    // Filter by Search Query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        (d) =>
-          (d.title || '').toLowerCase().includes(q) ||
-          (d.timeRaw || '').toLowerCase().includes(q) ||
-          (d.shopName || '').toLowerCase().includes(q)
-      );
-    }
-
-    // Filter by Shop
-    if (selectedShop) {
-      list = list.filter((d) => String(d.shopId || d.shopName) === selectedShop);
-    }
-
-    // Filter by Time Slot
-    if (selectedTimeSlot) {
-      list = list.filter((d) => (d.timeRaw || d.saleSlot || '').includes(selectedTimeSlot));
-    }
-
-    // Filter by Pill Filters
-    if (selectedPills.under1k || selectedPills.is9k || selectedPills.is29k) {
-      list = list.filter((d) => {
-        const p = Number(d.dealPrice || 0);
-        let match = false;
-        if (selectedPills.under1k && p > 0 && p <= 1000) match = true;
-        if (selectedPills.is9k && p === 9000) match = true;
-        if (selectedPills.is29k && p === 29000) match = true;
-        return match;
-      });
-    }
-
-    if (selectedPills.excludeUnder1k) list = list.filter((d) => Number(d.dealPrice || 0) > 1000);
-    if (selectedPills.excludeIs9k) list = list.filter((d) => Number(d.dealPrice || 0) !== 9000);
-    if (selectedPills.excludeIs29k) list = list.filter((d) => Number(d.dealPrice || 0) !== 29000);
-
-    if (selectedPills.off50) list = list.filter((d) => Number(d.percent || 0) >= 50);
-    if (selectedPills.off90) list = list.filter((d) => Number(d.percent || 0) >= 90);
-    if (selectedPills.under90) list = list.filter((d) => Number(d.percent || 0) < 90);
-
-    if (selectedPills.on50Stock) list = list.filter((d) => Number(d.amount || 0) >= 50);
-    if (selectedPills.on100Stock) list = list.filter((d) => Number(d.amount || 0) >= 100);
-
-    if (selectedPills.soldAbove50) {
-      list = list.filter((d) => {
-        const amt = Number(d.amount || 0);
-        const sld = Number(d.sold || 0);
-        return amt > 0 && sld / amt >= 0.5;
-      });
-    }
-
-    if (selectedPills.soldAbove20) {
-      list = list.filter((d) => {
-        const amt = Number(d.amount || 0);
-        const sld = Number(d.sold || 0);
-        return amt > 0 && sld / amt >= 0.2;
-      });
-    }
-
-    // Sort Logic
-    if (sortBy === 'discount') {
-      list.sort((a, b) => Number(b.percent || 0) - Number(a.percent || 0));
-    } else if (sortBy === 'priceAsc') {
-      list.sort((a, b) => Number(a.dealPrice || 0) - Number(b.dealPrice || 0));
-    } else if (sortBy === 'priceDesc') {
-      list.sort((a, b) => Number(b.dealPrice || 0) - Number(a.dealPrice || 0));
-    } else if (sortBy === 'time') {
-      list.sort((a, b) => String(a.timeRaw || '').localeCompare(String(b.timeRaw || '')));
-    } else if (sortBy === 'soldDesc') {
-      list.sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0));
-    }
-
-    return list;
-  }, [deals, activeTab, searchQuery, selectedShop, selectedTimeSlot, selectedPills, sortBy, favorites, hiddenSet]);
-
-  // Pagination for smooth rendering without DOM overload
-  const [visibleCount, setVisibleCount] = useState(40);
-
-  useEffect(() => {
-    setVisibleCount(40);
-  }, [searchQuery, selectedShop, selectedTimeSlot, selectedPills, sortBy, activeTab]);
-
-  const displayedDeals = useMemo(() => {
-    return filteredDeals.slice(0, visibleCount);
-  }, [filteredDeals, visibleCount]);
-
-  // Handle Buy & Open Affiliate Link Instantly
-  const handleBuy = useCallback((deal) => {
-    const targetUrl = deal.targetUrl;
-    if (targetUrl) {
-      window.open(targetUrl, '_blank');
-    }
-  }, []);
+  const active = [
+    ...picked.map((id) => ({ id, label: ALL.find((item) => item.id === id).label, off: () => toggle(id) })),
+    store && { id: 'store', label: stores.find(([id]) => id === store)?.[1] || 'Một shop', off: () => setStore('') },
+  ].filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-7xl px-3 py-6 pb-28 sm:px-6 lg:pb-12 space-y-6">
-      {/* Top Navigation Header Banner */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 shadow-md text-slate-900 dark:text-white space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="text-2xl animate-pulse">🔥</span>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Flash Sale Deal 1K</span>
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Cập nhật tự động sản phẩm giảm giá sâu hàng giờ từ Sộp Pe &amp; Tóp Tóp Sốp.
-              </p>
-            </div>
-          </div>
+    <Page>
+      <PageHead title="Deal giá thấp" text={`Món đang giảm theo khung giờ trên ${getFrontendBrand('shopee').name}. Đăng nhập rồi bấm Mua thì đơn được hoàn tiền.`}>
+        <p className="lg:text-right">
+          <span className="block text-sm soft">{hour.open ? 'Khung đang mở' : `Khung ${hour.next}, còn`}</span>
+          <strong className={`text-2xl tabular-nums ${hour.open ? 'text-orange-700 dark:text-orange-300' : ''}`}>{hour.open || hour.left}</strong>
+        </p>
+      </PageHead>
 
-          {/* Live Millisecond Clock */}
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-sm sm:text-base font-black px-3.5 py-1.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 dark:bg-slate-800/90 dark:border-slate-700 dark:text-amber-400 shadow-inner">
-              ⏰{clockStr || '00:00:00.000'}
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer"
-                onClick={loadDeals}
-                title="Tải lại dữ liệu"
-              >
-                🔄️
-              </button>
-              <button
-                type="button"
-                className="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 dark:bg-rose-600/20 dark:text-rose-400 dark:border-rose-600/30 text-xs font-bold dark:hover:bg-rose-600/30 transition cursor-pointer"
-                onClick={resetAllFilters}
-              >
-                Reset
-              </button>
-            </div>
+      <section className="min-w-0">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_14rem_auto]">
+          <SearchBox value={query} onChange={setQuery} placeholder="Tìm tên món" className="sm:col-span-2 lg:col-span-1" />
+          <label>
+            <span className="sr-only">Sắp xếp</span>
+            <select className="input" value={sort} onChange={(event) => setSort(event.target.value)}>
+              {Object.entries(SORTS).map(([id, item]) => (
+                <option key={id} value={id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex gap-1">
+            <button type="button" className="btn-secondary flex-1" style={{ minHeight: '2.75rem' }} onClick={() => setFiltering(true)}>
+              <Icon name="filter" size={18} />
+              Bộ lọc{active.length ? ` (${active.length})` : ''}
+            </button>
+            <button type="button" className="icon-button" aria-label="Tải lại danh sách deal" onClick={load} disabled={refreshing}>
+              {refreshing ? <Spinner /> : <Icon name="refresh" size={20} />}
+            </button>
           </div>
         </div>
-
-        {/* Filter Section */}
-        <div className="space-y-3 pt-1 text-xs">
-          {/* Bộ lọc chính */}
-          <div className="space-y-1.5">
-            <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">Bộ lọc:</span>
-            <div className="flex flex-wrap gap-1.5">
-              {PILL_FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => togglePill(f.id)}
-                  className={`px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
-                    selectedPills[f.id]
-                      ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-400/40'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:border-slate-700/60'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+        {slots.length > 1 && (
+          <div className="mt-3">
+            <Chips label="Khung giờ" value={slot} onChange={setSlot} items={[{ id: '', label: 'Mọi khung giờ' }, ...slots.map((id) => ({ id, label: id }))]} />
           </div>
-
-          {/* Bộ lọc loại trừ */}
-          <div className="space-y-1.5">
-            <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">Loại trừ:</span>
-            <div className="flex flex-wrap gap-1.5">
-              {EXCLUDE_FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => togglePill(f.id)}
-                  className={`px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
-                    selectedPills[f.id]
-                      ? 'bg-rose-600 text-white shadow-md ring-2 ring-rose-400/40'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:border-slate-700/60'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+        )}
+        {active.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {active.map((item) => (
+              <button key={item.id} type="button" className="chip" aria-label={`Bỏ lọc ${item.label}`} onClick={item.off}>
+                {item.label}
+                <Icon name="x" size={15} />
+              </button>
+            ))}
+            <button type="button" className="btn-quiet" onClick={clear}>
+              Bỏ hết
+            </button>
           </div>
+        )}
+        <div className="mt-5">
+          <Tabs
+            label="Danh sách deal"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: 'all', label: 'Tất cả' },
+              { id: 'fav', label: 'Yêu thích', count: liked.size },
+              { id: 'hidden', label: 'Đã ẩn', count: hidden.size },
+            ]}
+          />
+        </div>
+        <Notice tone="bad" className="mt-4">{error}</Notice>
+        {tab === 'hidden' && rows.length > 0 && (
+          <button type="button" className="btn-secondary mt-4" onClick={unhideAll}>
+            Hiện lại tất cả
+          </button>
+        )}
+        <div className="mt-6">
+          {!deals ? (
+            <Loading rows={5} />
+          ) : rows.length ? (
+            <>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                {rows.slice(0, shown).map((deal) => (
+                  <Deal
+                    key={deal.id}
+                    deal={deal}
+                    liked={liked.has(deal.id)}
+                    hidden={hidden.has(deal.id)}
+                    busy={shop.busy === deal.id}
+                    onBuy={(one) => shop.open(one.targetUrl, { id: one.id, ask: true })}
+                    onLike={like}
+                    onHide={hide}
+                    onShop={setStore}
+                  />
+                ))}
+              </ul>
+              {shown < rows.length && (
+                <div className="mt-8 text-center">
+                  <button type="button" className="btn-secondary btn-tall" onClick={() => setShown((n) => n + STEP)}>
+                    Xem thêm {Math.min(STEP, rows.length - shown)} món
+                  </button>
+                  <p className="mt-2 text-sm soft">
+                    Đang hiện {shown} trên {rows.length}
+                  </p>
+                </div>
+              )}
+            </>
+          ) : tab === 'fav' ? (
+            <Empty icon="heart" title="Chưa có món yêu thích nào" text="Mở dấu ba chấm trên ảnh món hàng rồi chọn Thêm vào yêu thích." />
+          ) : tab === 'hidden' ? (
+            <Empty icon="eye-off" title="Chưa ẩn món nào" text="Món đã ẩn sẽ nằm ở đây để bạn hiện lại khi cần." />
+          ) : (
+            <Empty icon="search" title={deals.length ? 'Không có món nào khớp' : 'Lúc này chưa có deal nào'} text={deals.length ? 'Bớt một điều kiện lọc hoặc thử từ khác.' : 'Deal được cập nhật liên tục, bạn quay lại sau ít phút nhé.'}>
+              {deals.length > 0 && (
+                <button type="button" className="btn-secondary" onClick={clear}>
+                  Bỏ hết điều kiện lọc
+                </button>
+              )}
+            </Empty>
+          )}
+        </div>
+      </section>
 
-          {/* Lọc theo khung giờ & Shop */}
-          <div className="space-y-1.5 pt-1">
-            <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">Lọc theo khung giờ &amp; Shop:</span>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {TIME_SLOTS.map((slot) => (
-                  <button
-                    key={slot}
-                    type="button"
-                    onClick={() => setSelectedTimeSlot(selectedTimeSlot === slot ? '' : slot)}
-                    className={`px-3 py-1.5 rounded-xl font-bold font-mono transition-all cursor-pointer ${
-                      selectedTimeSlot === slot
-                        ? 'bg-sky-500 text-slate-950 shadow-md'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:border-slate-700'
-                    }`}
-                  >
-                    ⏰ {slot}
+      <Modal
+        open={filtering}
+        onClose={() => setFiltering(false)}
+        title="Bộ lọc"
+        foot={
+          <>
+            <button type="button" className="btn-quiet" onClick={clear}>
+              Bỏ hết
+            </button>
+            <button type="button" className="btn-primary" onClick={() => setFiltering(false)}>
+              Xem {rows.length} món
+            </button>
+          </>
+        }
+      >
+        <div className="grid gap-5">
+          {GROUPS.map((group) => (
+            <fieldset key={group.label}>
+              <legend className="mb-2 text-sm font-semibold">{group.label}</legend>
+              <div className="flex flex-wrap gap-2">
+                {group.items.map((item) => (
+                  <button key={item.id} type="button" className="chip" aria-pressed={picked.includes(item.id)} onClick={() => toggle(item.id)}>
+                    {item.label}
                   </button>
                 ))}
               </div>
-
-              {/* Shop Filter Select Dropdown */}
-              <select
-                className="input !w-auto py-1.5 px-3 text-xs rounded-xl min-w-[200px]"
-                value={selectedShop}
-                onChange={(e) => setSelectedShop(e.target.value)}
-              >
-                <option value="">Tất cả Shop ({uniqueShops.length} Shop)</option>
-                {uniqueShops.map(([id, name]) => (
+            </fieldset>
+          ))}
+          {stores.length > 0 && (
+            <Field label="Shop">
+              <select className="input" value={store} onChange={(event) => setStore(event.target.value)}>
+                <option value="">Mọi shop</option>
+                {stores.map(([id, name]) => (
                   <option key={id} value={id}>
                     {name}
                   </option>
                 ))}
               </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Toolbar Tìm Kiếm & Sắp Xếp */}
-        <div className="grid gap-3 sm:grid-cols-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <div className="relative">
-            <input
-              type="text"
-              className="input w-full py-2 text-xs rounded-xl font-semibold"
-              placeholder="🔍 Tìm tên sản phẩm bạn cần mua..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div>
-            <select
-              className="input w-full py-2 px-3 text-xs font-bold rounded-xl"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pt-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`pb-2.5 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 cursor-pointer ${
-              activeTab === 'all'
-                ? 'border-brand-500 text-brand-700 dark:text-brand-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <span>Tất cả</span>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[10px] font-mono">{deals.length}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('fav')}
-            className={`pb-2.5 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 cursor-pointer ${
-              activeTab === 'fav'
-                ? 'border-rose-500 text-rose-600 dark:text-rose-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <span>❤️ Yêu thích</span>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[10px] font-mono">{favorites.size}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('hidden')}
-            className={`pb-2.5 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 cursor-pointer ${
-              activeTab === 'hidden'
-                ? 'border-amber-500 text-amber-600 dark:text-amber-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <span>👁️ Đã ẩn</span>
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 text-[10px] font-mono">{hiddenSet.size}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Grid Showcase ProMax */}
-      {loading ? (
-        <div className="flex min-h-[350px] items-center justify-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-3 border-brand-200 border-t-brand-600"></div>
-        </div>
-      ) : filteredDeals.length > 0 ? (
-        <div className="space-y-6">
-          <div className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
-            {displayedDeals.map((deal, idx) => {
-              const price = Number(deal.dealPrice || 0);
-              const original = Number(deal.originalPrice || 0);
-              const discountPct = Number(deal.percent || (original > price ? Math.round(((original - price) / original) * 100) : 0));
-              const totalStock = Number(deal.amount || 0);
-              const soldCount = Number(deal.sold || 0);
-              const soldPct = totalStock > 0 ? Math.min(100, Math.round((soldCount / totalStock) * 100)) : 0;
-              const isFav = favorites.has(deal.id);
-
-              return (
-                <div
-                  key={deal.id}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-2.5 sm:p-3 shadow-xs hover:shadow-xl transition-all duration-200 hover:-translate-y-1"
-                >
-                  <div className="space-y-2">
-                    {/* Thumbnail Image Container */}
-                    <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">
-                      <img
-                        src={deal.imageUrl || 'https://cf.shopee.vn/file/vn-11134207-7ras8-m3vl6f8xt3n930'}
-                        alt={deal.title}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                        loading={idx < 12 ? 'eager' : 'lazy'}
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src = 'https://cf.shopee.vn/file/vn-11134207-7ras8-m3vl6f8xt3n930';
-                        }}
-                      />
-
-                      {/* Discount Badge */}
-                      {discountPct > 0 && (
-                        <span className="absolute top-2 left-2 rounded-lg bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white shadow-md">
-                          -{discountPct}%
-                        </span>
-                      )}
-
-                      {/* Sale Slot Time Badge */}
-                      {(deal.timeRaw || deal.saleSlot) && (
-                        <span className="absolute bottom-2 left-2 rounded-lg bg-slate-950/80 px-2 py-0.5 text-[10px] font-bold text-amber-300 backdrop-blur-md font-mono">
-                          ⏰ {deal.timeRaw || deal.saleSlot}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Title & Metadata */}
-                    <div className="space-y-1">
-                      <h3
-                        className="line-clamp-2 text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug"
-                        title={deal.title}
-                      >
-                        {deal.title}
-                      </h3>
-
-                      {/* Price Showcase */}
-                      <div className="flex flex-wrap items-baseline gap-1.5 pt-0.5">
-                        <span className="text-sm sm:text-base font-black text-rose-600 dark:text-rose-400 font-mono">
-                          {formatVnd(deal.dealPrice)}
-                        </span>
-                        {original > price && (
-                          <span className="text-[11px] font-medium text-slate-400 line-through font-mono">
-                            {formatVnd(deal.originalPrice)}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Stock & Sold Progress Bar */}
-                      {totalStock > 0 && (
-                        <div className="space-y-1 pt-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                            <div
-                              className="h-full bg-gradient-to-r from-amber-500 to-rose-500 rounded-full transition-all"
-                              style={{ width: `${soldPct}%` }}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
-                            <span>SL: {totalStock}</span>
-                            <span>Đã bán: {soldCount}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* 3 Nút Hành Động: 🛒 Mua & Hoàn Tiền + ❤️ Yêu Thích + ✖️ Ẩn */}
-                  <div className="flex items-center gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800 mt-2">
-                    <button
-                      type="button"
-                      onClick={() => handleBuy(deal)}
-                      disabled={convertingId === deal.id}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black flex items-center justify-center gap-1 shadow-sm transition active:scale-95 disabled:opacity-50"
-                    >
-                      {convertingId === deal.id ? (
-                        <span className="animate-spin text-xs">🌀</span>
-                      ) : (
-                        <>
-                          <span>🛒 Mua</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleFavorite(deal.id)}
-                      className={`p-2 rounded-xl border text-xs transition ${
-                        isFav
-                          ? 'bg-rose-50 border-rose-200 text-rose-600 dark:bg-rose-950/40 dark:border-rose-800'
-                          : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-slate-800 dark:border-slate-700'
-                      }`}
-                      title="Yêu thích"
-                    >
-                      {isFav ? '❤️' : '🩶'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleHide(deal.id)}
-                      className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 hover:text-rose-500 dark:bg-slate-800 dark:border-slate-700 text-xs transition"
-                      title="Ẩn deal này"
-                    >
-                      ✖️
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Load More Button */}
-          {visibleCount < filteredDeals.length && (
-            <div className="flex flex-col items-center gap-2 pt-4">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((prev) => prev + 40)}
-                className="px-8 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-black text-xs shadow-xl transition active:scale-95 border border-slate-700 hover:border-amber-400/50 flex items-center gap-2"
-              >
-                <span>⚡ Xem Thêm (Đang hiển thị {visibleCount} / {filteredDeals.length} Deal)</span>
-              </button>
-            </div>
+            </Field>
           )}
         </div>
-      ) : (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50 p-6 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-400">
-            <Icon name="search" size={24} />
-          </div>
-          <p className="mt-3 text-sm font-bold text-slate-600 dark:text-slate-300">
-            Không tìm thấy sản phẩm Flash Sale phù hợp với bộ lọc.
-          </p>
-          <button
-            type="button"
-            className="mt-3 btn-secondary py-1.5 px-4 text-xs font-bold"
-            onClick={resetAllFilters}
-          >
-            Đặt lại tất cả bộ lọc
-          </button>
-        </div>
-      )}
-    </div>
+      </Modal>
+      {shop.dialog}
+    </Page>
   );
 }

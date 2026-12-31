@@ -29,6 +29,8 @@ import AdminBlogHub from '../components/AdminBlogHub';
 import AdminAiCopilot from '../components/AdminAiCopilot';
 import UserAvatar from '../components/UserAvatar';
 import DateRangePicker from '../components/DateRangePicker';
+import { ask, askText, Menu } from '../components/ui';
+import { clock, dayTime } from '../lib/format';
 
 const TABS = [
   { id: 'dashboard', label: 'Tổng quan', icon: 'home', description: 'Thống kê tổng quan hệ thống' },
@@ -36,7 +38,7 @@ const TABS = [
   { id: 'users', label: 'Quản lý thành viên', icon: 'users', description: 'Quản lý hồ sơ, số dư, cấp bậc và trạng thái thành viên.' },
   {
     id: 'logs_group',
-    label: 'Nhật ký & Logs',
+    label: 'Nhật ký',
     icon: 'file',
     children: [
       { id: 'logs', label: 'Biến động số dư', icon: 'activity' },
@@ -55,35 +57,35 @@ const TABS = [
   { id: 'withdraw', label: 'Quản lý rút tiền', icon: 'withdraw', description: 'Duyệt các yêu cầu rút tiền.' },
   {
     id: 'marketing',
-    label: 'Email & Phễu Sộp Pe VIP',
+    label: 'Email và chiến dịch',
     icon: 'send',
     description: 'Chiến dịch Email Win-back, tặng gói Sộp Pe VIP 3 tháng và thuật toán đo lường phễu chuyển đổi.'
   },
-  { id: 'broadcast', label: 'Thông báo Chuông Web', icon: 'bell', description: 'Gửi thông báo hệ thống vào chuông trên Web cho toàn bộ thành viên.' },
+  { id: 'broadcast', label: 'Gửi thông báo', icon: 'bell', description: 'Gửi thông báo hệ thống vào chuông trên Web cho toàn bộ thành viên.' },
   { id: 'store', label: 'Quản lý quà tặng', icon: 'store', description: 'Quản lý danh sách quà tặng, thẻ cào.' },
-  { id: 'coupons', label: 'Quản lý Mã giảm giá', icon: 'gift', description: 'Thêm, sửa, xoá mã voucher.' },
-  { id: 'giftcodes', label: 'Mã thưởng Giftcode', icon: 'gift', description: 'Tạo mã Giftcode cộng tiền mặt cho thành viên.' },
-  { id: 'gamification', label: 'Quản lý Nhiệm vụ', icon: 'gift', description: 'Tạo nhiệm vụ kiếm tiền & chuỗi điểm danh 7 ngày.' },
+  { id: 'coupons', label: 'Quản lý mã giảm giá', icon: 'gift', description: 'Thêm, sửa, xoá mã voucher.' },
+  { id: 'giftcodes', label: 'Mã thưởng', icon: 'gift', description: 'Tạo mã Giftcode cộng tiền mặt cho thành viên.' },
+  { id: 'gamification', label: 'Quản lý nhiệm vụ', icon: 'gift', description: 'Tạo nhiệm vụ kiếm tiền & chuỗi điểm danh 7 ngày.' },
   {
     id: 'blog_group',
-    label: 'Quản lý Blog',
+    label: 'Quản lý blog',
     icon: 'edit',
     children: [
-      { id: 'blog', label: 'Bài viết & AutoBlog SEO', icon: 'activity' },
+      { id: 'blog', label: 'Bài viết, viết tự động', icon: 'activity' },
       { id: 'blog-categories', label: 'Chuyên mục', icon: 'activity' }
     ]
   },
   { id: 'banners', label: 'Banner quảng cáo', icon: 'image', description: 'Đăng tải Banner Slider trên trang chủ.' },
   {
     id: 'bot_group',
-    label: 'Quản lý Bot',
+    label: 'Quản lý bot',
     icon: 'bot',
     children: [
-      { id: 'telegram', label: 'Bot Telegram (@YourCashback_bot)', icon: 'activity' },
+      { id: 'telegram', label: 'Bot Telegram', icon: 'activity' },
       { id: 'zalo', label: 'Bot Zalo', icon: 'activity' }
     ]
   },
-  { id: 'staff', label: 'Nhân sự & Phân quyền', icon: 'shield', description: 'Quản lý quyền hạn Admin, Finance, Support.' },
+  { id: 'staff', label: 'Nhân sự, phân quyền', icon: 'shield', description: 'Quản lý quyền hạn Admin, Finance, Support.' },
   { id: 'settings', label: 'Cài đặt hệ thống', icon: 'settings', description: 'Cấu hình hoàn tiền đa sàn, MLM và vận hành.' }
 ];
 
@@ -195,7 +197,7 @@ export default function Admin() {
   const [voucherForm, setVoucherForm] = useState({
     code: '',
     title: '',
-    discountLabel: 'ƯU ĐÃI',
+    discountLabel: 'Ưu đãi',
     minOrder: 0,
     maxDiscount: 0,
   });
@@ -213,11 +215,11 @@ export default function Admin() {
     targetFriends: 5,
     title: 'Đại Sứ Lan Toả (Mời Bạn Bè Nhận 50K)',
     ruleText: 'Giới thiệu thành công 5 người bạn đăng ký mới và có phát sinh đơn hàng hợp lệ qua link giới thiệu của bạn (Tương đương 10.000đ/người × 5 người = 50.000đ, cần Admin đối soát & duyệt tay).',
-    notifPendingTitle: '⏳ Đang đối soát thưởng Mời Bạn Bè (+{reward})',
+    notifPendingTitle: 'Đang đối soát thưởng Mời Bạn Bè (+{reward})',
     notifPendingBody: 'Bạn đã đạt mốc giới thiệu {target} người bạn! Hệ thống đã chuyển yêu cầu nhận thưởng +{reward} sang bộ phận Admin để kiểm tra đơn hàng hợp lệ của bạn bè.',
-    notifApprovedTitle: '🎉 Đã duyệt thưởng Giới Thiệu Bạn Bè +{reward}!',
+    notifApprovedTitle: 'Đã duyệt thưởng Giới Thiệu Bạn Bè +{reward}!',
     notifApprovedBody: 'Chúc mừng! Admin đã đối soát thành công mốc giới thiệu {target} bạn bè hợp lệ và cộng +{reward} vào số dư Ví Khả Dụng của bạn.',
-    notifRejectedTitle: '⚠️ Kết quả đối soát nhiệm vụ Giới Thiệu Bạn Bè',
+    notifRejectedTitle: 'Kết quả đối soát nhiệm vụ Giới Thiệu Bạn Bè',
     notifRejectedBody: 'Yêu cầu nhận thưởng mốc {target} bạn bè (+{reward}) chưa đủ điều kiện duyệt (Cần đủ {target} bạn bè đăng ký thật và có phát sinh đơn hàng hợp lệ). Tiến độ đã được mở lại để bạn tiếp tục mời thêm bạn bè!',
   });
   const [syncingRefCampaign, setSyncingRefCampaign] = useState(false);
@@ -431,6 +433,21 @@ export default function Admin() {
     }
   }
 
+  // Giữ lệnh trước khi cho xem số tài khoản, để khách không hủy trong lúc bạn đang chuyển
+  async function startPayout(w) {
+    if (w.cancelUntil && !(await ask(`Khách còn tự hủy được tới ${clock(w.cancelUntil)}. Giữ lệnh này để chuyển ngay? Sau khi giữ, khách không tự hủy được nữa.`, 'Giữ và chuyển', 'Đợi thêm'))) return;
+    setBusy(true);
+    try {
+      await adminApi.lockWithdraw(w.id);
+      setActiveQrWithdrawal(w);
+    } catch (e) {
+      toast.error(e.message || 'Chưa giữ được lệnh này');
+    } finally {
+      setBusy(false);
+      load();
+    }
+  }
+
   async function runImport({ previewOnly = false } = {}) {
     if (!csv.trim()) {
       setImportResult({
@@ -548,77 +565,53 @@ export default function Admin() {
 
   return (
     <div className="admin-workspace mx-auto max-w-[1520px] space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <section className="brand-panel rounded-[22px] p-5 shadow-float sm:p-6">
-        <div className="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-          <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-brand-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-300" />
-                CashZone · Vận hành hoàn tiền
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  act(
-                    () => adminApi.runGithubBackup(),
-                    '☁️ Đã sao lưu toàn bộ Code + Database mới nhất lên GitHub (your-org/cashback-platform) thành công!'
-                  )
-                }
-                disabled={busy}
-                title="Sao lưu toàn bộ Code + Database (SQL Diff & Snapshot) lên GitHub ngay lập tức (Tự động chạy mỗi 6h)"
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 hover:bg-emerald-500/35 px-3 py-1 text-[11px] font-bold text-emerald-100 transition cursor-pointer disabled:opacity-50"
-              >
-                <span>☁️ Sao lưu GitHub ngay</span>
-                {settings?.github_backup_last_commit && (
-                  <span className="font-mono text-[10px] opacity-80">
-                    (#{settings.github_backup_last_commit})
-                  </span>
-                )}
-              </button>
-            </div>
-            <h1 className="text-2xl font-black tracking-[-0.04em] sm:text-3xl">
-              Việc cần xử lý hôm nay
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-              Theo dõi đơn chờ đối soát, lệnh rút và dữ liệu affiliate trong cùng một
-              không gian làm việc.
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:min-w-[440px]">
-            <AdminPulse
-              label="Chờ duyệt"
-              value={stats?.pendingReview ?? '—'}
-              tone="amber"
-              onClick={() => {
-                setFilter('pending');
-                selectTab('orders');
-              }}
-            />
-            <AdminPulse
-              label="Đang đối soát"
-              value={stats?.held ?? '—'}
-              tone="purple"
-              onClick={() => {
-                setFilter('held');
-                selectTab('orders');
-              }}
-            />
-            <AdminPulse
-              label="Rút chờ"
-              value={stats?.pendingWithdraw ?? '—'}
-              tone="green"
-              onClick={() => {
-                setWithdrawStatus('pending');
-                selectTab('withdraw');
-              }}
-            />
-          </div>
+      <header className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold sm:text-3xl">Việc cần xử lý hôm nay</h1>
+          <p className="mt-1.5 soft">
+            Bản sao lưu gần nhất{settings?.github_backup_last_commit ? `: ${settings.github_backup_last_commit}` : ' chưa có'}.{' '}
+            <button
+              type="button"
+              className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300"
+              disabled={busy}
+              onClick={() => act(() => adminApi.runGithubBackup(), 'Đã sao lưu mã nguồn và dữ liệu lên GitHub')}
+            >
+              Sao lưu ngay
+            </button>
+          </p>
         </div>
-      </section>
+        <div className="grid grid-cols-3 gap-2 sm:min-w-[440px]">
+          <AdminPulse
+            label="Đơn chờ duyệt"
+            value={stats?.pendingReview ?? '–'}
+            onClick={() => {
+              setFilter('pending');
+              selectTab('orders');
+            }}
+          />
+          <AdminPulse
+            label="Đang đối soát"
+            value={stats?.held ?? '–'}
+            onClick={() => {
+              setFilter('held');
+              selectTab('orders');
+            }}
+          />
+          <AdminPulse
+            label="Chờ chuyển tiền"
+            value={stats?.pendingWithdraw ?? '–'}
+            urgent={Number(stats?.pendingWithdraw) > 0}
+            onClick={() => {
+              setWithdrawStatus('pending');
+              selectTab('withdraw');
+            }}
+          />
+        </div>
+      </header>
 
       {msg && (
         <div
-          className={`flex items-start gap-3 rounded-[18px] border px-2 py-2 sm:px-4 sm:py-3 text-sm font-medium ${
+          className={`flex items-start gap-3 rounded-2xl border px-2 py-2 sm:px-4 sm:py-3 text-sm font-medium ${
             /^lỗi|error|thất bại|failed/i.test(msg)
               ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/50 dark:bg-red-950 dark:text-red-200'
               : 'border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-900/50 dark:bg-brand-900/20 dark:text-brand-200'
@@ -630,16 +623,16 @@ export default function Admin() {
       )}
 
       <div className="grid gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
-        <details className="group sticky top-[72px] z-30 -mx-4 border-y border-slate-200/80 bg-cream/95 backdrop-blur dark:border-slate-800 dark:bg-[#07110d]/95 sm:-mx-6 xl:hidden">
+        <details className="group sticky top-[72px] z-30 -mx-4 border-y border-slate-200/80 bg-cream/95 dark:border-slate-800 dark:bg-[#07110d]/95 sm:-mx-6 xl:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-2 py-2 sm:px-4 sm:py-3 sm:px-6">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-brand-200 dark:bg-brand-700">
               <Icon name={activeTab.icon} size={17} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
+              <span className="block text-2xs font-extrabold text-slate-500 dark:text-slate-400">
                 {activeTab.group}
               </span>
-              <span className="block truncate text-sm font-black text-ink dark:text-white">
+              <span data-cut className="block text-sm font-black text-ink dark:text-white">
                 {activeTab.label}
               </span>
             </span>
@@ -649,7 +642,7 @@ export default function Admin() {
             <Icon
               name="chevron"
               size={17}
-              className="text-slate-400 transition group-open:rotate-90"
+              className="text-slate-500 dark:text-slate-400 transition group-open:rotate-90"
             />
           </summary>
           <div className="max-h-[min(64vh,560px)] overflow-y-auto border-t border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -663,15 +656,15 @@ export default function Admin() {
                         onClick={() => setExpandedMenu(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
                         className="flex w-full items-center justify-between mb-1.5 px-2"
                       >
-                        <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-slate-400">{item.label}</span>
+                        <span className="text-sm font-semibold soft">{item.label}</span>
                         <Icon
                           name="chevron"
                           size={14}
-                          className={`text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+                          className={`text-slate-500 dark:text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
                         />
                       </button>
                       <div
-                        className={`grid transition-all duration-300 ease-in-out ${
+                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
                           isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
                         }`}
                       >
@@ -720,7 +713,7 @@ export default function Admin() {
             </div>
           </details>
 
-        <aside className="admin-sidebar sticky top-[84px] hidden max-h-[calc(100vh-100px)] overflow-y-auto rounded-[22px] border border-slate-200/80 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:block">
+        <aside className="admin-sidebar sticky top-[84px] hidden max-h-[calc(100dvh-100px)] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:block">
             {TABS.map((item) => {
               if (item.children) {
                 const isExpanded = expandedMenu[item.id];
@@ -729,7 +722,7 @@ export default function Admin() {
                     <button
                       type="button"
                       onClick={() => setExpandedMenu(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
-                      className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-slate-800/50 dark:hover:text-slate-300"
+                      className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 sm:px-3 sm:py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
                     >
                       <span>{item.label}</span>
                       <Icon
@@ -739,7 +732,7 @@ export default function Admin() {
                       />
                     </button>
                     <div
-                      className={`grid transition-all duration-300 ease-in-out ${
+                      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
                         isExpanded ? 'grid-rows-[1fr] opacity-100 mt-1' : 'grid-rows-[0fr] opacity-0'
                       }`}
                     >
@@ -754,7 +747,7 @@ export default function Admin() {
                             <span className="admin-tab-icon">
                               <Icon name={child.icon} size={16} />
                             </span>
-                            <span className="whitespace-nowrap">{child.label}</span>
+                            <span data-cut className="min-w-0">{child.label}</span>
                           </button>
                         ))}
                       </div>
@@ -774,7 +767,7 @@ export default function Admin() {
                   <span className="admin-tab-icon">
                     <Icon name={item.icon} size={16} />
                   </span>
-                  <span className="whitespace-nowrap">{item.label}</span>
+                  <span data-cut className="min-w-0">{item.label}</span>
                 </button>
               );
             })}
@@ -784,12 +777,12 @@ export default function Admin() {
           <div className="flex flex-col gap-2 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="eyebrow">{activeTab.group}</div>
-              <h2 className="mt-1 text-xl font-black tracking-[-0.03em] text-ink dark:text-white sm:text-2xl">
+              <h2 className="mt-1 text-xl font-black text-ink dark:text-white sm:text-2xl">
                 {activeTab.label}
               </h2>
               <p className="mt-1 text-sm text-slate-500">{activeTab.description}</p>
             </div>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400">
+            <div className="inline-flex items-center gap-2 text-sm soft">
               <span className="h-2 w-2 rounded-full bg-brand-500" />
               Đối soát {stats?.holdDays || 7} ngày · Mã đối tác {stats?.setup?.affiliateId || '—'}
             </div>
@@ -817,10 +810,10 @@ export default function Admin() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-3 py-3 sm:px-4 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
             <div className="flex flex-wrap items-center gap-2">
               {[
-                ['', 'Tất cả sàn', ordersPlatformCounts.all, null, '🌐'],
+                ['', 'Tất cả sàn', ordersPlatformCounts.all, null, <Icon name="globe" size={20} />],
                 ['shopee', 'Đơn Sộp Pe', ordersPlatformCounts.shopee, '/brands/soppe-logo.svg', null],
                 ['tiktok', 'Đơn Tóp Tóp Sốp', ordersPlatformCounts.tiktok, '/brands/tiktok.png', null],
-                ...(ordersPlatformCounts.partner > 0 ? [['partner', 'Sàn đối tác', ordersPlatformCounts.partner, null, '🏨']] : []),
+                ...(ordersPlatformCounts.partner > 0 ? [['partner', 'Sàn đối tác', ordersPlatformCounts.partner, null, <Icon name="hotel" size={20} />]] : []),
               ].map(([pVal, pLabel, pCount, pLogo, pEmoji]) => {
                 const active = ordersPlatform === pVal;
                 return (
@@ -848,7 +841,7 @@ export default function Admin() {
                     )}
                     <span>{pLabel}</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                      className={`rounded-full px-1.5 py-0.5 text-2xs ${
                         active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300'
                       }`}
                     >
@@ -908,12 +901,12 @@ export default function Admin() {
                   setOrdersPage(1);
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition ${
-                  filter === v ? 'bg-orange-100 text-shopee font-bold dark:bg-orange-950/60 dark:text-orange-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  filter === v ? 'bg-orange-100 text-shopee font-bold dark:bg-orange-950/60 dark:text-orange-300' : 'bg-slate-100 dark:bg-slate-800 soft'
                 }`}
               >
                 <span>{t}</span>
                 {typeof c === 'number' && filter === '' && (
-                  <span className="rounded-full bg-white/80 dark:bg-slate-900 px-1.5 py-0.2 text-[10px] font-black">
+                  <span className="rounded-full bg-white/80 dark:bg-slate-900 px-1.5 py-0.2 text-2xs font-black">
                     {c}
                   </span>
                 )}
@@ -923,12 +916,12 @@ export default function Admin() {
 
           {/* Thanh Tìm kiếm + Bộ lọc ngày thông minh (Hôm nay / 7 ngày gần đây / Lịch đôi kiểu AccessTrade) */}
           <div className="flex flex-col gap-3 border-b border-slate-100 px-3 py-3 sm:px-4 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="spread">
               <div className="flex-1 min-w-[220px] max-w-md">
                 <input
                   type="text"
                   className="input w-full text-xs sm:text-sm"
-                  placeholder="🔍 Tìm mã đơn, tên, email user, tên sản phẩm..."
+                  placeholder="Tìm mã đơn, tên, email user, tên sản phẩm..."
                   value={ordersSearch}
                   onChange={(e) => {
                     setOrdersSearch(e.target.value);
@@ -969,15 +962,15 @@ export default function Admin() {
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 pt-1">
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                    <span>💲 Doanh thu &amp; Hoa hồng phát sinh</span>
-                    <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400">
+                    <span>Doanh thu &amp; Hoa hồng phát sinh</span>
+                    <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-2xs font-black text-emerald-600 dark:text-emerald-400">
                       Lãi ròng +{formatVnd(ordersSummary.platformProfit || 0)}
                     </span>
                   </div>
                   <div className="mt-1.5 text-xl font-black text-slate-900 dark:text-white tabular-nums">
                     {formatVnd(ordersSummary.totalCommission || 0)}
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
                     <span>Hoàn trả thành viên:</span>
                     <strong className="text-emerald-600 dark:text-emerald-400">
                       {formatVnd(ordersSummary.totalCashback || 0)}
@@ -987,8 +980,8 @@ export default function Admin() {
 
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                    <span>📈 Giá trị chuyển đổi phát sinh (GMV)</span>
-                    <span className="text-[10px] font-extrabold text-slate-400">
+                    <span>Giá trị chuyển đổi phát sinh (GMV)</span>
+                    <span className="text-2xs font-extrabold text-slate-500 dark:text-slate-400">
                       {ordersStartDate && ordersEndDate
                         ? `${ordersStartDate === ordersEndDate ? ordersStartDate : `${ordersStartDate} → ${ordersEndDate}`}`
                         : 'Toàn thời gian'}
@@ -997,7 +990,7 @@ export default function Admin() {
                   <div className="mt-1.5 text-xl font-black text-slate-900 dark:text-white tabular-nums">
                     {formatVnd(ordersSummary.totalGmv || 0)}
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
                     <span>Tỷ lệ hoa hồng TB:</span>
                     <strong className="text-slate-700 dark:text-slate-200">
                       {ordersSummary.totalGmv > 0
@@ -1009,15 +1002,15 @@ export default function Admin() {
 
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                    <span>📦 Tổng đơn hàng khớp bộ lọc</span>
-                    <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-black text-blue-600 dark:text-blue-400">
+                    <span>Tổng đơn hàng khớp bộ lọc</span>
+                    <span className="rounded-md bg-blue-500/10 px-1.5 py-0.5 text-2xs font-black text-blue-600 dark:text-blue-400">
                       Đã trả: {ordersSummary.paidCount || 0} đơn
                     </span>
                   </div>
                   <div className="mt-1.5 text-xl font-black text-slate-900 dark:text-white tabular-nums">
-                    {ordersSummary.totalOrders || 0} <span className="text-xs font-bold text-slate-400">đơn</span>
+                    {ordersSummary.totalOrders || 0} <span className="text-xs font-bold text-slate-500 dark:text-slate-400">đơn</span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
                     <span>Đang đối soát / Chờ duyệt:</span>
                     <strong className="text-amber-600 dark:text-amber-400">
                       {(ordersSummary.heldCount || 0) + (ordersSummary.pendingCount || 0)} đơn
@@ -1029,7 +1022,7 @@ export default function Admin() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400 dark:bg-slate-800">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
                 <tr>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2">User</th>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2">Sàn &amp; Sản phẩm đơn hàng</th>
@@ -1040,7 +1033,7 @@ export default function Admin() {
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divided">
                 {orders.map((o) => {
                   const isTikTok =
                     o.platformGroup === 'tiktok' ||
@@ -1050,7 +1043,7 @@ export default function Admin() {
                   <tr key={o.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-2 py-2 sm:px-3 sm:py-2.5">
                       <div className="font-bold text-slate-800 dark:text-slate-100">{o.userName}</div>
-                      <div className="text-xs text-slate-400">{o.userEmail}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">{o.userEmail}</div>
                     </td>
                     <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-xs">
                       <div className="flex items-start gap-2.5 min-w-[250px] max-w-[380px]">
@@ -1065,7 +1058,7 @@ export default function Admin() {
                             <img
                               src={o.productImage}
                               alt={o.productName || o.orderId}
-                              className="h-11 w-11 object-cover transition-transform duration-200 hover:scale-110"
+                              className="h-11 w-11 object-cover transition-transform duration-200"
                               loading="lazy"
                             />
                           </a>
@@ -1073,7 +1066,7 @@ export default function Admin() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 mb-1 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-2xs font-black  ${
                                 isTikTok
                                   ? 'bg-slate-900 text-cyan-300 dark:bg-cyan-950 dark:text-cyan-200 border border-cyan-500/30'
                                   : 'bg-orange-500/15 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-500/30'
@@ -1087,7 +1080,7 @@ export default function Admin() {
                               <span>{isTikTok ? 'Tóp Tóp Sốp' : (o.platformLabel || 'Sộp Pe')}</span>
                             </span>
                             {o.providerLabel && (
-                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 whitespace-nowrap">
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-2xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300 whitespace-nowrap">
                                 {o.providerLabel}
                               </span>
                             )}
@@ -1101,7 +1094,7 @@ export default function Admin() {
                           >
                             {o.productName || `Đơn ${isTikTok ? 'Tóp Tóp Sốp' : 'Sộp Pe'}`}
                           </a>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-slate-500">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 tabular-nums text-xs text-slate-500">
                             <span>#{o.orderId}</span>
                             <span>·</span>
                             <span className="font-semibold text-slate-700 dark:text-slate-300">
@@ -1110,8 +1103,8 @@ export default function Admin() {
                             {o.createdAt && (
                               <>
                                 <span>·</span>
-                                <span className="font-sans text-[10.5px] font-medium text-slate-400">
-                                  🕒 Lên đơn:{' '}
+                                <span className="font-sans text-2xs font-medium text-slate-500 dark:text-slate-400">
+                                  Lên đơn:{' '}
                                   {new Date(o.createdAt).toLocaleString('vi-VN', {
                                     hour: '2-digit',
                                     minute: '2-digit',
@@ -1127,15 +1120,15 @@ export default function Admin() {
                                 href={o.productUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 font-sans text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
+                                className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 font-sans text-2xs font-extrabold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"
                               >
-                                🔗 Xem SP ↗
+                                Xem SP ↗
                               </a>
                             )}
                           </div>
                           {o.purchaseTime && (
-                            <div className="mt-0.5 font-sans text-[10.5px] font-medium text-amber-600 dark:text-amber-400">
-                              📅 Ngày đặt hàng:{' '}
+                            <div className="mt-0.5 font-sans text-2xs font-medium text-amber-600 dark:text-amber-400">
+                              Ngày đặt hàng:{' '}
                               {new Date(o.purchaseTime).toLocaleString('vi-VN', {
                                 hour: '2-digit',
                                 minute: '2-digit',
@@ -1153,7 +1146,7 @@ export default function Admin() {
                         {formatVnd(o.cashbackAmount)}
                       </div>
                       {Number(o.totalCommission || 0) > 0 && (
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        <div className="text-2xs soft mt-0.5">
                           HH Sàn: <b className="text-slate-700 dark:text-slate-200">{formatVnd(o.totalCommission)}</b>
                           {Number(o.platformProfit || 0) > 0 && (
                             <span className="text-indigo-600 dark:text-indigo-400 font-bold">
@@ -1167,7 +1160,7 @@ export default function Admin() {
                       <span className={o.fraudScore >= 40 ? 'text-red-500 font-bold' : ''}>
                         {o.fraudScore}
                       </span>
-                      <div className="text-slate-400 max-w-[100px] truncate">
+                      <div data-cut className="text-slate-500 dark:text-slate-400 max-w-[100px]">
                         {(o.fraudFlags || []).join(',')}
                       </div>
                     </td>
@@ -1175,12 +1168,12 @@ export default function Admin() {
                     <td className="px-2 py-2 sm:px-3 sm:py-2.5 text-xs">
                       <StatusPill status={o.status} />
                       {o.providerStatus && (
-                        <div className="mt-0.5 text-[10px] font-bold uppercase text-sky-600 dark:text-sky-300">
+                        <div className="mt-0.5 text-2xs font-bold text-sky-600 dark:text-sky-300">
                           API: {o.providerStatus}
                         </div>
                       )}
                       {o.holdUntil && (
-                        <div className="mt-0.5 text-[11px] text-slate-400 whitespace-nowrap">
+                        <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                           → {new Date(o.holdUntil).toLocaleString('vi-VN')}
                         </div>
                       )}
@@ -1191,26 +1184,23 @@ export default function Admin() {
                           <>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 transition-all shadow-xs cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 transition-colors shadow-xs cursor-pointer"
                               onClick={() =>
                                 act(() => adminApi.approveOrder(o.id), `Đã duyệt #${o.id}`)
                               }
                             >
-                              ✓ Duyệt đơn
+                              Duyệt đơn
                             </button>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700 transition-all shadow-xs cursor-pointer"
-                              onClick={() => {
-                                const note = window.prompt(
-                                  'Lý do từ chối đơn hàng?',
-                                  'Không khớp đối soát Sộp Pe / Đơn bị huỷ'
-                                );
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700 transition-colors shadow-xs cursor-pointer"
+                              onClick={async () => {
+                                const note = await askText('Lý do từ chối đơn hàng', { value: 'Không khớp đối soát, hoặc đơn đã bị hủy', yes: 'Từ chối đơn' });
                                 if (note == null) return;
                                 act(() => adminApi.rejectOrder(o.id, note), `Từ chối #${o.id}`);
                               }}
                             >
-                              ✕ Từ chối
+                              Từ chối
                             </button>
                           </>
                         )}
@@ -1218,23 +1208,20 @@ export default function Admin() {
                           <>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 transition-all shadow-xs cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 transition-colors shadow-xs cursor-pointer"
                               title="Cộng tiền hoàn vào số dư khả dụng ngay"
                               onClick={() =>
                                 act(() => adminApi.releaseOrder(o.id), `Đã nhả chờ #${o.id}`)
                               }
                             >
-                              ⚡ Cộng vào số dư
+                              Cộng vào số dư
                             </button>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/60 border border-purple-300 dark:border-purple-700 transition-all shadow-xs cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-300 dark:hover:bg-purple-900/60 border border-purple-300 dark:border-purple-700 transition-colors shadow-xs cursor-pointer"
                               title="Gia hạn thời gian đối soát"
-                              onClick={() => {
-                                const d = window.prompt(
-                                  'Gia hạn đối soát thêm bao nhiêu ngày?',
-                                  '7'
-                                );
+                              onClick={async () => {
+                                const d = await askText('Gia hạn đối soát thêm bao nhiêu ngày?', { value: '7', type: 'number', min: 1, yes: 'Gia hạn' });
                                 if (d == null) return;
                                 const holdDays = parseInt(d, 10);
                                 if (!holdDays || holdDays < 1) {
@@ -1251,17 +1238,14 @@ export default function Admin() {
                                 );
                               }}
                             >
-                              ⏱ Gia hạn
+                              Gia hạn
                             </button>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700 transition-all shadow-xs cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700 transition-colors shadow-xs cursor-pointer"
                               title="Từ chối đơn hàng và trừ số dư đang giữ"
-                              onClick={() => {
-                                const note = window.prompt(
-                                  'Lý do từ chối đơn hàng?',
-                                  'Không khớp đối soát Sộp Pe / Đơn bị huỷ'
-                                );
+                              onClick={async () => {
+                                const note = await askText('Lý do từ chối đơn hàng', { value: 'Không khớp đối soát, hoặc đơn đã bị hủy', yes: 'Từ chối đơn' });
                                 if (note == null) return;
                                 act(
                                   () => adminApi.rejectOrder(o.id, note),
@@ -1269,7 +1253,7 @@ export default function Admin() {
                                 );
                               }}
                             >
-                              ✕ Từ chối
+                              Từ chối
                             </button>
                           </>
                         )}
@@ -1277,26 +1261,22 @@ export default function Admin() {
                           <>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700 transition-all shadow-xs cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700 transition-colors shadow-xs cursor-pointer"
                               title="Đưa đơn trở lại đối soát và điều chỉnh số dư"
-                              onClick={() => {
-                                const d = window.prompt(
-                                  `Đưa đơn #${o.orderId} trở lại đối soát?\nNhập số ngày cần chờ.\nSố dư thành viên sẽ được điều chỉnh ${formatVnd(o.cashbackAmount)}.`,
-                                  '7'
-                                );
+                              onClick={async () => {
+                                const d = await askText(`Đưa đơn ${o.orderId} trở lại đối soát trong bao nhiêu ngày? Số dư của thành viên sẽ giảm ${formatVnd(o.cashbackAmount)}.`, {
+                                  value: '7',
+                                  type: 'number',
+                                  min: 1,
+                                  yes: 'Tiếp tục',
+                                });
                                 if (d == null) return;
                                 const holdDays = parseInt(d, 10);
                                 if (!holdDays || holdDays < 1) {
                                   setMsg('Số ngày không hợp lệ');
                                   return;
                                 }
-                                if (
-                                  !window.confirm(
-                                    `Xác nhận điều chỉnh ${formatVnd(o.cashbackAmount)} và đối soát lại trong ${holdDays} ngày?`
-                                  )
-                                ) {
-                                  return;
-                                }
+                                if (!(await ask(`Trừ ${formatVnd(o.cashbackAmount)} khỏi ví thành viên và đối soát lại trong ${holdDays} ngày?`, 'Đối soát lại', 'Thôi'))) return;
                                 act(
                                   () =>
                                     adminApi.setOrderHold(o.id, {
@@ -1307,17 +1287,14 @@ export default function Admin() {
                                 );
                               }}
                             >
-                              ↺ Đối soát lại
+                              Đối soát lại
                             </button>
                             <button
                               type="button"
-                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700 transition-all shadow-xs cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700 transition-colors shadow-xs cursor-pointer"
                               title="Thu hồi hoàn tiền nếu đơn bị trả hàng/huỷ sau khi đã duyệt"
-                              onClick={() => {
-                                const note = window.prompt(
-                                  `Thu hồi hoàn tiền đơn #${o.orderId} (${formatVnd(o.cashbackAmount)})?\nNhập lý do thu hồi:`,
-                                  'Đơn hàng bị Sộp Pe huỷ hoặc hoàn trả sau khi đã duyệt'
-                                );
+                              onClick={async () => {
+                                const note = await askText(`Lý do thu hồi ${formatVnd(o.cashbackAmount)} của đơn ${o.orderId}`, { value: 'Đơn bị sàn hủy hoặc trả hàng sau khi đã duyệt', yes: 'Thu hồi' });
                                 if (note == null) return;
                                 act(
                                   () => adminApi.clawbackOrder(o.id, note),
@@ -1325,7 +1302,7 @@ export default function Admin() {
                                 );
                               }}
                             >
-                              ✕ Thu hồi
+                              Thu hồi
                             </button>
                           </>
                         )}
@@ -1336,7 +1313,7 @@ export default function Admin() {
                 })}
                 {orders.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-400">
+                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
                       Không tìm thấy đơn hàng nào trong khoảng thời gian / bộ lọc đã chọn.
                       {(ordersStartDate || ordersEndDate || filter || ordersPlatform || ordersSearch) && (
                         <button
@@ -1394,9 +1371,10 @@ export default function Admin() {
                 }}
               >
                 <option value="">Tất cả Trạng thái</option>
-                <option value="pending">Chờ duyệt (pending)</option>
-                <option value="paid">Đã chuyển (paid)</option>
-                <option value="rejected">Từ chối (rejected)</option>
+                <option value="pending">Chờ chuyển</option>
+                <option value="paid">Đã chuyển</option>
+                <option value="rejected">Từ chối</option>
+                <option value="cancelled">Khách đã hủy</option>
               </select>
             </div>
             <DateRangePicker
@@ -1422,130 +1400,69 @@ export default function Admin() {
               Reset
             </button>
           </div>
-          {withdrawals.map((w) => (
-            <div key={w.id} className="card flex flex-wrap gap-4 items-start">
-              <div className="flex-1 min-w-[200px]">
-                <div className="font-bold flex flex-wrap items-center gap-2">
-                  <span className="text-slate-500 font-mono">#{w.id}</span>
-                  <span>{w.userName}</span>
-                  <span>—</span>
-                  <span className="text-slate-900 dark:text-white">{formatVnd(w.amount)}</span>
-                  {w.payoutMode === 'auto' ? (
-                    <span className="text-xs bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200 px-2 py-0.5 rounded-full font-semibold flex items-center gap-0.5">
-                      ⚡ Rút nhanh (Phí {formatVnd(w.fee)})
-                    </span>
-                  ) : (
-                    <span className="text-xs bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 px-2 py-0.5 rounded-full font-semibold">
-                      ⏳ Rút thường (Miễn phí)
-                    </span>
+          {withdrawals.map((w) => {
+            const net = Number(w.amount || 0) - Number(w.fee || 0);
+            const waiting = ['pending', 'approved'].includes(w.status);
+            return (
+              <div key={w.id} className="card flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="min-w-[14rem] flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-semibold">{w.userName}</span>
+                    <StatusPill
+                      status={w.status}
+                      label={w.status === 'pending' ? 'Chờ chuyển' : w.status === 'paid' ? 'Đã chuyển' : w.status === 'cancelled' ? 'Khách đã hủy' : undefined}
+                    />
+                  </div>
+                  <p className="mt-0.5 break-words text-sm soft">
+                    {w.method === 'bank' ? `${w.bankName}, ${w.bankAccount}, ${w.bankHolder}` : w.method === 'store' ? w.bankName : `MoMo ${w.momoPhone}`}
+                  </p>
+                  <p className="text-sm soft">
+                    Lệnh #{w.id}, gửi lúc {dayTime(w.createdAt)}
+                  </p>
+                  {w.cancelUntil && (
+                    <p className="mt-1 text-sm font-semibold text-amber-800 dark:text-amber-300">Khách còn tự hủy được tới {clock(w.cancelUntil)}</p>
                   )}
                 </div>
-                {w.fee > 0 && (
-                  <p className="text-[11px] text-rose-500 font-bold mt-1">
-                    Thực chuyển (đã trừ phí): {formatVnd(w.amount - w.fee)}
-                  </p>
-                )}
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                  {w.method === 'bank'
-                    ? `${w.bankName} · ${w.bankAccount} · ${w.bankHolder}`
-                    : w.method === 'store'
-                      ? w.bankName
-                      : `MoMo ${w.momoPhone}`}
-                  <StatusPill
-                    status={w.status}
-                    label={
-                      w.status === 'pending'
-                        ? 'Chờ chuyển'
-                        : w.status === 'paid'
-                          ? 'Đã chuyển'
-                          : undefined
-                    }
-                  />
+                <div className="text-right">
+                  <div className="money text-xl">{formatVnd(net)}</div>
+                  <div className="text-sm soft">{w.fee > 0 ? `Đã trừ phí ${formatVnd(w.fee)}` : w.payoutMode === 'auto' ? 'Rút nhanh' : 'Rút thường'}</div>
                 </div>
-                {w.method === 'bank' && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      className="btn-secondary !py-1.5 !px-2.5 text-xs flex items-center gap-1"
-                      onClick={() => {
-                        navigator.clipboard.writeText(w.bankAccount);
-                        toast.success('Đã copy STK');
-                      }}
-                    >
-                      <Icon name="copy" size={14} /> Copy STK
+                {waiting && (
+                  <div className="flex items-center gap-1">
+                    <button type="button" className="btn-primary" disabled={busy} onClick={() => startPayout(w)}>
+                      {w.method === 'store' ? 'Giao quà' : 'Chuyển tiền'}
                     </button>
-                    <button
-                      className="btn-secondary !py-1.5 !px-2.5 text-xs flex items-center gap-1"
-                      onClick={() => {
-                        navigator.clipboard.writeText(String(w.amount));
-                        toast.success('Đã copy Số tiền');
-                      }}
-                    >
-                      <Icon name="copy" size={14} /> Copy Tiền
-                    </button>
-                    <button
-                      className="btn-secondary !py-1.5 !px-2.5 text-xs flex items-center gap-1"
-                      onClick={() => {
-                        navigator.clipboard.writeText(w.memo || `CashZone CT ${w.id}`);
-                        toast.success('Đã copy Nội dung CK');
-                      }}
-                    >
-                      <Icon name="copy" size={14} /> Copy ND CK
-                    </button>
-                    <button
-                      className="btn-secondary !py-1.5 !px-2.5 text-xs flex items-center gap-1 !bg-emerald-50 !text-emerald-700 !border-emerald-200 dark:!bg-emerald-950/40 dark:!text-emerald-300 dark:!border-emerald-800 font-bold"
-                      onClick={() => {
-                        const cleanBank = String(w.bankName || 'BANK').split('-')[0].trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-                        const memoStr = w.memo || `RUT ${w.id} CASHZONE`;
-                        const aiCopyText = `${cleanBank} ${w.bankAccount} ${w.amount} ${memoStr}`;
-                        navigator.clipboard.writeText(aiCopyText);
-                        toast.success('Đã copy Chuỗi Dán AI App Bank! Mở app ngân hàng dán tự điền.');
-                      }}
-                    >
-                      <Icon name="zap" size={14} /> ⚡️ Copy Dán AI App Bank
-                    </button>
-                  </div>
-                )}
-                {w.status === 'pending' && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      className="btn-primary !py-2 !px-3 text-xs !bg-emerald-600 hover:!bg-emerald-700"
-                      onClick={() =>
-                        act(() => adminApi.processWithdraw(w.id, 'paid', '', 'payos'), 'Auto PayOS')
-                      }
-                    >
-                      ⚡ Auto PayOS
-                    </button>
-                    <button
-                      className="btn-primary !py-2 !px-3 text-xs"
-                      onClick={() => setActiveQrWithdrawal(w)}
-                    >
-                      Duyệt thủ công
-                    </button>
-                    <button
-                      className="btn-secondary !py-2 !px-3 text-xs"
-                      onClick={() =>
-                        act(
-                          () => adminApi.processWithdraw(w.id, 'rejected'),
-                          'Từ chối rút'
-                        )
-                      }
-                    >
-                      Từ chối
-                    </button>
+                    <Menu
+                      label={`Việc khác với lệnh #${w.id}`}
+                      items={[
+                        w.method === 'bank' && {
+                          label: 'Chuyển tự động qua PayOS',
+                          icon: 'zap',
+                          onClick: async () => {
+                            if (await ask(`Chuyển ${formatVnd(net)} tới ${w.bankHolder} (${w.bankAccount}) qua PayOS ngay bây giờ?`, 'Chuyển tiền', 'Chưa')) {
+                              act(() => adminApi.processWithdraw(w.id, 'paid', '', 'payos'), 'Đã gửi lệnh chuyển qua PayOS');
+                            }
+                          },
+                        },
+                        {
+                          label: 'Từ chối, trả tiền về ví',
+                          icon: 'x',
+                          danger: true,
+                          onClick: async () => {
+                            if (await ask(`Từ chối lệnh #${w.id}? ${formatVnd(w.amount)} sẽ trở lại ví của ${w.userName}.`, 'Từ chối', 'Giữ lại')) {
+                              act(() => adminApi.processWithdraw(w.id, 'rejected'), 'Đã từ chối, tiền trở lại ví khách');
+                            }
+                          },
+                        },
+                      ]}
+                    />
                   </div>
                 )}
               </div>
-              {w.vietqrUrl && w.method === 'bank' && (
-                <img
-                  src={w.vietqrUrl}
-                  alt="VietQR"
-                  className="h-36 w-36 rounded-xl border border-slate-100 dark:border-slate-700"
-                />
-              )}
-            </div>
-          ))}
+            );
+          })}
           {!withdrawals.length && (
-            <div className="text-slate-400 text-sm">Chưa có yêu cầu rút</div>
+            <div className="text-slate-500 dark:text-slate-400 text-sm">Chưa có yêu cầu rút</div>
           )}
           <Pagination
             page={withdrawalsPage}
@@ -1577,7 +1494,7 @@ export default function Admin() {
                     Sộp Pe tự động qua AddLiveTag
                   </h3>
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-black ${
+                    className={`rounded-full px-2.5 py-1 text-xs font-black ${
                       shopeeSync?.running
                         ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
                         : shopeeSync?.enabled
@@ -1586,15 +1503,15 @@ export default function Admin() {
                     }`}
                   >
                     {shopeeSync?.running
-                      ? 'ĐANG CHẠY'
+                      ? 'Đang chạy'
                       : shopeeSync?.enabled
-                        ? 'MỖI 10 PHÚT'
+                        ? 'Mỗi 10 phút'
                         : shopeeSync?.configured
-                          ? 'ĐANG TẮT'
-                          : 'CHƯA CẤU HÌNH'}
+                          ? 'Đang tắt'
+                          : 'Chưa cấu hình'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                <p className="mt-1 text-xs leading-5 soft">
                   UNPAID là số dư tạm tính; PENDING bắt đầu hold. Tiền chỉ được nhả
                   sau COMPLETED và CANCELLED sẽ được thu hồi tự động.
                 </p>
@@ -1638,7 +1555,7 @@ export default function Admin() {
                       key={label}
                       className="rounded-xl border border-white/80 bg-white px-2 py-1.5 sm:px-3 sm:py-2 dark:border-slate-800 dark:bg-slate-900"
                     >
-                      <div className="text-slate-400">{label}</div>
+                      <div className="text-slate-500 dark:text-slate-400">{label}</div>
                       <div className="mt-0.5 text-lg font-black text-slate-800 dark:text-white">
                         {value ?? 0}
                       </div>
@@ -1667,7 +1584,7 @@ export default function Admin() {
                 <summary className="cursor-pointer font-bold text-amber-800 dark:text-amber-200">
                   Xem đơn chưa map/xung đột gần đây ({shopeeSync.recentIssues.length})
                 </summary>
-                <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-xl bg-white p-2 font-mono dark:bg-slate-900">
+                <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-xl bg-white p-2 tabular-nums dark:bg-slate-900">
                   {shopeeSync.recentIssues.slice(0, 10).map((issue) => (
                     <li key={`${issue.orderId}-${issue.lastSeenAt}`}>
                       #{issue.orderId} · sub={issue.subId || '—'} · {issue.error}
@@ -1688,7 +1605,7 @@ export default function Admin() {
 
           <div>
             <label className="mb-1 block text-sm font-bold">Nguồn báo cáo</label>
-            <select
+            <select aria-label="Nguồn báo cáo"
               className="input max-w-sm"
               value={importPlatform}
               onChange={(e) => {
@@ -1707,7 +1624,7 @@ export default function Admin() {
             <label className="mb-2 block text-sm font-bold text-slate-800 dark:text-slate-100">
               1. Chọn file CSV trên máy
             </label>
-            <input
+            <input aria-label="1. Chọn file CSV trên máy"
               type="file"
               accept=".csv,text/csv,text/plain"
               className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-shopee file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:brightness-110 dark:text-slate-300"
@@ -1735,7 +1652,7 @@ export default function Admin() {
             />
             {importFileName && (
               <p className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-                ✓ File: {importFileName}
+                File: {importFileName}
                 {csv ? ` · ${csv.split('\n').length} dòng` : ''}
               </p>
             )}
@@ -1748,8 +1665,8 @@ export default function Admin() {
             <label className="mb-1 block text-sm font-medium">
               2. Nội dung CSV (tự điền sau khi chọn file — hoặc dán tay)
             </label>
-            <textarea
-              className="input font-mono text-xs min-h-[140px]"
+            <textarea aria-label="2. Nội dung CSV (tự điền sau khi chọn file — hoặc dán tay)"
+              className="input tabular-nums text-xs min-h-[140px]"
               value={csv}
               onChange={(e) => {
                 setCsv(e.target.value);
@@ -1797,7 +1714,7 @@ export default function Admin() {
                     : 'text-red-800 dark:text-red-200'
                 }`}
               >
-                {importResult.ok ? '✅ ' : '❌ '}
+                {importResult.ok ? '' : ''}
                 {importResult.title}
               </div>
               {importResult.detail && (
@@ -1823,7 +1740,7 @@ export default function Admin() {
                   <div className="mb-1 font-semibold text-red-700">Chi tiết lỗi:</div>
                   <ul className="space-y-1">
                     {importResult.fails.slice(0, 20).map((f, i) => (
-                      <li key={i} className="font-mono text-red-800 dark:text-red-300">
+                      <li key={i} className="tabular-nums text-red-800 dark:text-red-300">
                         {f.orderId || '—'} · {f.subId || ''} · {f.error || 'fail'}
                       </li>
                     ))}
@@ -1836,8 +1753,7 @@ export default function Admin() {
                   className="btn-secondary mt-3 !py-2 text-sm"
                   onClick={() => selectTab('orders')}
                 >
-                  Mở tab Đơn để kiểm tra →
-                </button>
+                  Mở tab Đơn để kiểm tra</button>
               )}
             </div>
           )}
@@ -1850,7 +1766,7 @@ export default function Admin() {
               </div>
               <div className="overflow-x-auto max-h-64">
                 <table className="w-full text-xs">
-                  <thead className="text-left text-slate-400">
+                  <thead className="text-left text-slate-500 dark:text-slate-400">
                     <tr>
                         <th className="px-2 py-1">Order</th>
                         <th className="px-2 py-1">Sàn</th>
@@ -1863,7 +1779,7 @@ export default function Admin() {
                   <tbody>
                     {(importPreview.sample || []).map((s) => (
                       <tr key={s.orderId} className="border-t border-slate-50 dark:border-slate-800">
-                        <td className="px-2 py-1 font-mono">{s.orderId}</td>
+                        <td className="px-2 py-1 tabular-nums">{s.orderId}</td>
                         <td className="px-2 py-1">
                           {s.platform === 'tiktok' ? 'Tóp Tóp' : 'Sộp Pe'}
                         </td>
@@ -1887,7 +1803,7 @@ export default function Admin() {
             </div>
           )}
 
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Sộp Pe: Sub_id1 phải trùng mã lúc tạo link (vd{' '}
             <code>U2_DEMO2026</code>). Tóp Tóp: ưu tiên email ở{' '}
             <code>utm_source</code>, fallback mã user ở <code>utm_content</code>.
@@ -1916,7 +1832,7 @@ export default function Admin() {
                 }}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:flex">
               <span className="text-xs text-slate-500 whitespace-nowrap">Từ:</span>
               <input
                 type="date"
@@ -1953,24 +1869,24 @@ export default function Admin() {
           </div>
 
           <div className="card !p-0 overflow-hidden">
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divided">
               {clicks.map((c) => (
               <li key={c.id} className="px-2 py-2 sm:px-4 sm:py-3 text-sm flex justify-between gap-2">
                 <div>
                   <div className="font-medium">
                     {c.userName} · {c.shortCode}
                   </div>
-                  <div className="text-xs text-slate-400 truncate">
+                  <div data-cut className="text-xs text-slate-500 dark:text-slate-400">
                     {c.productName} · sub {c.subId}
                   </div>
                 </div>
-                <div className="text-xs text-slate-400 whitespace-nowrap">
+                <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                   {c.createdAt}
                 </div>
               </li>
             ))}
             {!clicks.length && (
-              <li className="px-4 py-3 text-slate-400 text-sm text-center">Không tìm thấy lịch sử click</li>
+              <li className="px-4 py-3 text-slate-500 dark:text-slate-400 text-sm text-center">Không tìm thấy lịch sử click</li>
             )}
           </ul>
         </div>
@@ -2030,7 +1946,7 @@ export default function Admin() {
                 <option value="banned">Ban (banned)</option>
               </select>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:flex">
               <span className="text-xs text-slate-500 whitespace-nowrap">Từ:</span>
               <input
                 type="date"
@@ -2070,7 +1986,7 @@ export default function Admin() {
 
           <div className="card !p-0 overflow-x-auto">
             <table className="w-full min-w-[780px] text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-400 dark:bg-slate-800">
+              <thead className="bg-slate-50 text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
                 <tr>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2 text-left">ID / Mã</th>
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2 text-left">User</th>
@@ -2080,7 +1996,7 @@ export default function Admin() {
                   <th className="px-2 py-1.5 sm:px-3 sm:py-2 text-left">Đối soát</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divided">
                 {users.map((u) => (
                   <tr
                     key={u.id}
@@ -2091,17 +2007,17 @@ export default function Admin() {
                     }
                   >
                     <td className="px-2 py-1.5 sm:px-3 sm:py-2 align-top">
-                      <div className="font-mono text-xs font-bold text-shopee">
+                      <div className="tabular-nums text-xs font-bold text-shopee">
                         #{u.id}
                       </div>
                       <div
-                        className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-300"
+                        className="mt-0.5 tabular-nums text-xs soft"
                         title="Mã giới thiệu (ref)"
                       >
                         ref: <b>{u.referralCode || '—'}</b>
                       </div>
                       <div
-                        className="mt-0.5 break-all font-mono text-[11px] text-sky-700 dark:text-sky-300"
+                        className="mt-0.5 break-all tabular-nums text-xs text-sky-700 dark:text-sky-300"
                         title="sub_id trên short link / CSV Sộp Pe"
                       >
                         sub: <b>{u.affSubId || `U${u.id}`}</b>
@@ -2116,12 +2032,12 @@ export default function Admin() {
                           className="h-9 w-9 shrink-0 border border-slate-200 dark:border-slate-700"
                         />
                         <div className="min-w-0">
-                          <div className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                          <div data-cut className="font-bold text-slate-800 dark:text-slate-100">
                             {u.name}
                           </div>
-                          <div className="text-xs text-slate-400 truncate">{u.email}</div>
+                          <div data-cut className="text-xs text-slate-500 dark:text-slate-400">{u.email}</div>
                           {u.phone && (
-                            <div className="text-xs text-slate-400 font-mono">{u.phone}</div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{u.phone}</div>
                           )}
                         </div>
                       </div>
@@ -2157,7 +2073,7 @@ export default function Admin() {
                       </select>
                       <div className="mt-1">
                         <span
-                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          className={`inline-block rounded-full px-2 py-0.5 text-2xs font-bold  ${
                             u.status === 'banned'
                               ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
                               : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
@@ -2171,7 +2087,7 @@ export default function Admin() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
-                          className="rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 dark:bg-brand-950/40 dark:border-brand-800 px-2.5 py-1 text-xs font-extrabold text-brand-700 dark:text-brand-300 transition cursor-pointer"
+                          className="rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 dark:bg-brand-950/40 dark:border-brand-800 px-2.5 py-1 text-xs font-extrabold leaf transition cursor-pointer"
                           onClick={async () => {
                             setUserDetailLoading(true);
                             try {
@@ -2189,8 +2105,8 @@ export default function Admin() {
                           }}
                         >
                           {userDetailLoading && userDetail?.user?.id === u.id
-                            ? '⏳ Đang tải…'
-                            : '👁️ Hồ sơ & Đơn'}
+                            ? 'Đang tải…'
+                            : 'Hồ sơ & Đơn'}
                         </button>
                         {u.role !== 'super_admin' && (
                           <button
@@ -2211,7 +2127,7 @@ export default function Admin() {
                               )
                             }
                           >
-                            {u.status === 'banned' ? '🔓 Mở khóa' : '🔒 Khóa'}
+                            {u.status === 'banned' ? 'Mở khóa' : 'Khóa'}
                           </button>
                         )}
                       </div>
@@ -2241,7 +2157,7 @@ export default function Admin() {
                     {userDetail.user.email}
                     {userDetail.user.phone ? ` · ${userDetail.user.phone}` : ''}
                   </p>
-                  <p className="mt-1 font-mono text-xs text-sky-700 dark:text-sky-300">
+                  <p className="mt-1 tabular-nums text-xs text-sky-700 dark:text-sky-300">
                     sub: <b>{userDetail.user.affSubId}</b>
                     {' · '}ref: <b>{userDetail.user.referralCode || '—'}</b>
                   </p>
@@ -2260,37 +2176,37 @@ export default function Admin() {
                   <div className="font-bold text-lg">
                     {userDetail.stats?.ordersTotal ?? 0}
                   </div>
-                  <div className="text-slate-400">Tổng đơn</div>
+                  <div className="text-slate-500 dark:text-slate-400">Tổng đơn</div>
                 </div>
                 <div className="rounded-xl bg-purple-50 p-2 dark:bg-purple-950/30">
                   <div className="font-bold text-lg text-purple-700">
                     {userDetail.stats?.ordersHeld ?? 0}
                   </div>
-                  <div className="text-slate-400">Đang đối soát</div>
+                  <div className="text-slate-500 dark:text-slate-400">Đang đối soát</div>
                 </div>
                 <div className="rounded-xl bg-emerald-50 p-2 dark:bg-emerald-950/30">
                   <div className="font-bold text-lg text-emerald-700">
                     {userDetail.stats?.ordersPaid ?? 0}
                   </div>
-                  <div className="text-slate-400">Paid</div>
+                  <div className="text-slate-500 dark:text-slate-400">Paid</div>
                 </div>
                 <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
                   <div className="font-bold text-lg text-amber-700">
                     {userDetail.stats?.ordersPending ?? 0}
                   </div>
-                  <div className="text-slate-400">Pending</div>
+                  <div className="text-slate-500 dark:text-slate-400">Pending</div>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800">
                   <div className="font-bold text-sm">
                     {formatVnd(userDetail.stats?.cashbackSum)}
                   </div>
-                  <div className="text-slate-400">Σ hoàn</div>
+                  <div className="text-slate-500 dark:text-slate-400">Σ hoàn</div>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800">
                   <div className="font-bold text-lg">
                     {userDetail.stats?.clicksTotal ?? 0}
                   </div>
-                  <div className="text-slate-400">Clicks</div>
+                  <div className="text-slate-500 dark:text-slate-400">Clicks</div>
                 </div>
               </div>
 
@@ -2299,11 +2215,11 @@ export default function Admin() {
                   Đơn hàng ({userDetail.orders?.length || 0})
                 </h3>
                 {!userDetail.orders?.length ? (
-                  <p className="text-sm text-slate-400">Chưa có đơn</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">Chưa có đơn</p>
                 ) : (
                   <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
                     <table className="w-full min-w-[640px] text-xs">
-                      <thead className="bg-slate-50 text-slate-400 dark:bg-slate-800">
+                      <thead className="bg-slate-50 text-slate-500 dark:text-slate-400 dark:bg-slate-800">
                         <tr>
                           <th className="px-2 py-2 text-left">Mã đơn</th>
                           <th className="px-2 py-2 text-left">SP</th>
@@ -2315,19 +2231,19 @@ export default function Admin() {
                           <th className="px-2 py-2 text-left">Đối soát đến</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      <tbody className="divided">
                         {userDetail.orders.map((o) => (
                           <tr key={o.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                            <td className="px-2 py-1.5 font-mono font-semibold whitespace-nowrap">
+                            <td className="px-2 py-1.5 tabular-nums font-semibold whitespace-nowrap">
                               <div>#{o.orderId || o.id}</div>
                               {o.productUrl && (
                                 <a
                                   href={o.productUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="mt-0.5 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 font-sans text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+                                  className="mt-0.5 inline-block rounded bg-emerald-500/10 px-1.5 py-0.5 font-sans text-2xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
                                 >
-                                  🔗 Xem SP ↗
+                                  Xem SP ↗
                                 </a>
                               )}
                             </td>
@@ -2352,7 +2268,7 @@ export default function Admin() {
                                   href={o.productUrl || '#'}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="truncate font-semibold text-slate-800 dark:text-slate-100 hover:text-emerald-600"
+                                  data-cut className="font-semibold text-slate-800 dark:text-slate-100 hover:text-emerald-600"
                                   title={o.productName}
                                 >
                                   {o.productName || '—'}
@@ -2390,7 +2306,7 @@ export default function Admin() {
                   Short link đã tạo ({userDetail.links?.length || 0})
                 </h3>
                 {!userDetail.links?.length ? (
-                  <p className="text-sm text-slate-400">Chưa tạo link</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">Chưa tạo link</p>
                 ) : (
                   <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
                     {userDetail.links.map((l) => (
@@ -2398,13 +2314,13 @@ export default function Admin() {
                         key={l.id}
                         className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-2 py-1.5 dark:bg-slate-800"
                       >
-                        <span className="font-mono text-sky-700 dark:text-sky-300">
+                        <span className="tabular-nums text-sky-700 dark:text-sky-300">
                           {l.shortCode}
                         </span>
-                        <span className="truncate text-slate-500">
+                        <span data-cut className="text-slate-500">
                           {l.productName || '—'}
                         </span>
-                        <span className="text-slate-400">
+                        <span className="text-slate-500 dark:text-slate-400">
                           {l.clicks || 0} click
                         </span>
                         {l.shortUrl && (
@@ -2434,14 +2350,14 @@ export default function Admin() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h2 className="text-base font-black text-slate-900 dark:text-white">
-                  🛡️ Quản Lý Nhân Sự &amp; Phân Quyền Vận Hành (RBAC)
+                  Quản Lý Nhân Sự &amp; Phân Quyền Vận Hành (RBAC)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Nhập Email, Số điện thoại hoặc ID thành viên để cấp quyền quản trị viên, kế toán đối soát hoặc CSKH.
                 </p>
               </div>
               <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 shrink-0">
-                Quyền của bạn: <span className="font-mono uppercase font-black">{user.role}</span>
+                Quyền của bạn: <span className="tabular-nums font-black">{user.role}</span>
               </div>
             </div>
 
@@ -2463,10 +2379,10 @@ export default function Admin() {
               }}
             >
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="field-label">
                   Email / Số điện thoại / ID tài khoản
                 </label>
-                <input
+                <input aria-label="Email / Số điện thoại / ID tài khoản"
                   type="text"
                   required
                   value={staffIdentifier}
@@ -2477,19 +2393,19 @@ export default function Admin() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="field-label">
                   Vai trò (Role) cần cấp
                 </label>
-                <select
+                <select aria-label="Vai trò (Role) cần cấp"
                   value={staffNewRole}
                   onChange={(e) => setStaffNewRole(e.target.value)}
                   className="input text-sm font-bold"
                 >
-                  <option value="support">🎧 Support (CSKH &amp; Đơn hàng)</option>
-                  <option value="finance">💳 Finance (Kế toán &amp; Rút tiền)</option>
-                  <option value="admin">⚙️ Admin (Quản trị vận hành)</option>
+                  <option value="support">Support (CSKH &amp; Đơn hàng)</option>
+                  <option value="finance">Finance (Kế toán &amp; Rút tiền)</option>
+                  <option value="admin">Admin (Quản trị vận hành)</option>
                   {user?.role === 'super_admin' && (
-                    <option value="super_admin">👑 Super Admin (Toàn quyền)</option>
+                    <option value="super_admin">Super Admin (Toàn quyền)</option>
                   )}
                 </select>
               </div>
@@ -2508,7 +2424,7 @@ export default function Admin() {
           <div className="card space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                <h3 className="text-base font-bold">
                   Danh Sách Nhân Sự Hiện Tại ({staff.length})
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -2520,14 +2436,14 @@ export default function Admin() {
                 onClick={() => adminApi.staff().then((d) => setStaff(d.staff || []))}
                 className="btn-secondary !py-1.5 !px-3 text-xs font-bold cursor-pointer"
               >
-                🔄 Làm mới
+                Làm mới
               </button>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 font-bold uppercase">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-bold">
                     <th className="pb-2.5">ID / Nhân sự</th>
                     <th className="pb-2.5">Liên hệ</th>
                     <th className="pb-2.5">Vai trò hiện tại</th>
@@ -2535,7 +2451,7 @@ export default function Admin() {
                     <th className="pb-2.5 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divided">
                   {staff.map((s) => {
                     const isSelf = Number(s.id) === Number(user?.id);
                     const isTargetSuper = s.role === 'super_admin' && user?.role !== 'super_admin';
@@ -2543,10 +2459,10 @@ export default function Admin() {
                       <tr key={s.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                         <td className="py-3 pr-3">
                           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <span className="font-mono text-xs text-slate-400">#{s.id}</span>
+                            <span className="tabular-nums text-xs text-slate-500 dark:text-slate-400">#{s.id}</span>
                             <span>{s.name || 'Nhân sự'}</span>
                             {isSelf && (
-                              <span className="rounded bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                              <span className="rounded bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 text-2xs font-black text-emerald-700 dark:text-emerald-300">
                                 Bạn
                               </span>
                             )}
@@ -2554,11 +2470,11 @@ export default function Admin() {
                         </td>
                         <td className="py-3 pr-3">
                           <div className="text-xs font-medium text-slate-700 dark:text-slate-300">{s.email}</div>
-                          {s.phone && <div className="text-[11px] font-mono text-slate-400">{s.phone}</div>}
+                          {s.phone && <div className="text-xs tabular-nums text-slate-500 dark:text-slate-400">{s.phone}</div>}
                         </td>
                         <td className="py-3 pr-3">
                           <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-black uppercase ${
+                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-black  ${
                               s.role === 'super_admin'
                                 ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                                 : s.role === 'admin'
@@ -2569,12 +2485,12 @@ export default function Admin() {
                             }`}
                           >
                             {s.role === 'super_admin'
-                              ? '👑 super_admin'
+                              ? 'super_admin'
                               : s.role === 'admin'
-                              ? '⚙️ admin'
+                              ? 'admin'
                               : s.role === 'finance'
-                              ? '💳 finance'
-                              : '🎧 support'}
+                              ? 'finance'
+                              : 'support'}
                           </span>
                         </td>
                         <td className="py-3 pr-3">
@@ -2594,18 +2510,18 @@ export default function Admin() {
                             }}
                             className="input !py-1.5 !px-2.5 text-xs font-bold max-w-[180px] disabled:opacity-50"
                           >
-                            {user?.role === 'super_admin' && <option value="super_admin">👑 super_admin</option>}
-                            <option value="admin">⚙️ admin</option>
-                            <option value="finance">💳 finance</option>
-                            <option value="support">🎧 support</option>
+                            {user?.role === 'super_admin' && <option value="super_admin">super_admin</option>}
+                            <option value="admin">admin</option>
+                            <option value="finance">finance</option>
+                            <option value="support">support</option>
                           </select>
                         </td>
                         <td className="py-3 text-right">
                           {!isSelf && !isTargetSuper ? (
                             <button
                               type="button"
-                              onClick={() => {
-                                if (!window.confirm(`Thu hồi quyền nhân sự của "${s.name || s.email}" và chuyển về tài khoản thành viên thường (user)?`)) return;
+                              onClick={async () => {
+                                if (!(await ask(`Gỡ quyền nhân sự của ${s.name || s.email}? Người này trở lại là thành viên thường.`, 'Gỡ quyền', 'Giữ lại'))) return;
                                 act(
                                   async () => {
                                     await adminApi.setUserRole(s.id, 'user');
@@ -2620,7 +2536,7 @@ export default function Admin() {
                               Gỡ quyền Staff
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400">Mặc định</span>
+                            <span className="text-xs text-slate-500 dark:text-slate-400">Mặc định</span>
                           )}
                         </td>
                       </tr>
@@ -2628,7 +2544,7 @@ export default function Admin() {
                   })}
                   {!staff.length && (
                     <tr>
-                      <td colSpan="5" className="py-6 text-center text-slate-400 text-sm">
+                      <td colSpan="5" className="py-6 text-center text-slate-500 dark:text-slate-400 text-sm">
                         Chưa có nhân sự nào trong danh sách.
                       </td>
                     </tr>
@@ -2641,25 +2557,25 @@ export default function Admin() {
           {/* Card 3: Ma trận quyền hạn chi tiết */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="card !p-4 border-t-4 border-t-amber-500 space-y-1.5">
-              <div className="font-black text-sm text-slate-900 dark:text-white">👑 super_admin</div>
+              <div className="text-sm font-bold">super_admin</div>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Toàn quyền hệ thống (<code>*</code>): Quản lý mọi cấu hình, duyệt rút tiền, phân quyền Admin và sao lưu dữ liệu.
               </p>
             </div>
             <div className="card !p-4 border-t-4 border-t-purple-500 space-y-1.5">
-              <div className="font-black text-sm text-slate-900 dark:text-white">⚙️ admin</div>
+              <div className="text-sm font-bold">admin</div>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Quản lý đơn hàng, duyệt rút tiền, import đối soát, quản lý thành viên, cài đặt nhiệm vụ, marketing &amp; blog.
               </p>
             </div>
             <div className="card !p-4 border-t-4 border-t-emerald-500 space-y-1.5">
-              <div className="font-black text-sm text-slate-900 dark:text-white">💳 finance</div>
+              <div className="text-sm font-bold">finance</div>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Chuyên trách tài chính: Duyệt đơn hoàn tiền, giải phóng tiền chờ, xử lý lệnh rút tiền &amp; nhập file đối soát CSV.
               </p>
             </div>
             <div className="card !p-4 border-t-4 border-t-sky-500 space-y-1.5">
-              <div className="font-black text-sm text-slate-900 dark:text-white">🎧 support</div>
+              <div className="text-sm font-bold">support</div>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Chăm sóc khách hàng: Tra cứu đơn hàng, kiểm tra khiếu nại, khóa tài khoản gian lận &amp; hỗ trợ qua Telegram/Zalo.
               </p>
@@ -2671,16 +2587,16 @@ export default function Admin() {
       {tab === 'marketing' && (
         <div className="space-y-5">
           {/* Chiến dịch Win-back Tặng Gói Sộp Pe VIP 3 Tháng Miễn Phí */}
-          <div className="rounded-2xl border-2 border-orange-200 bg-gradient-to-br from-orange-50 via-amber-50 to-emerald-50 p-5 shadow-sm dark:border-orange-900/50 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30">
+          <div className="rounded-2xl border-2 border-orange-200 bg-orange-50 p-5 shadow-sm dark:border-orange-900/50 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">
-                  🎁 Chiến Dịch Win-Back &amp; SEO Thu Hút User Ngủ Quên
+                <div className="inline-flex items-center gap-2 rounded-full bg-orange-600 px-3 py-1 text-xs font-extrabold text-white">
+                  Chiến Dịch Win-Back &amp; SEO Thu Hút User Ngủ Quên
                 </div>
                 <h2 className="text-lg font-black text-slate-900 dark:text-white">
                   Tặng Gói Sộp Pe VIP 3 Tháng Miễn Phí (0Đ) + Kéo Thành Viên Quay Lại Dán Link CashZone
                 </h2>
-                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="text-xs leading-relaxed soft">
                   Link quà tặng mục tiêu:{' '}
                   <a
                     href="https://u.shopee.vn/shopeevip?code=YOUR_VIP_CODE"
@@ -2717,12 +2633,12 @@ export default function Admin() {
                     }
                   }}
                 >
-                  📋 Nạp Mẫu Email Sộp Pe VIP 3 Tháng
+                  Nạp Mẫu Email Sộp Pe VIP 3 Tháng
                 </button>
                 <button
                   type="button"
                   disabled={busy}
-                  className="rounded-xl bg-gradient-to-r from-orange-600 to-red-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer disabled:opacity-50"
+                  className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:opacity-95 cursor-pointer disabled:opacity-50"
                   onClick={() =>
                     act(async () => {
                       const r = await adminApi.shopeeVipBlast({
@@ -2730,11 +2646,11 @@ export default function Admin() {
                         sendTelegramBroadcast: true,
                         sendEmailSegment: '',
                       });
-                      return `🔔 Đã bắn Chuông thông báo Web (${r.webNotifiedCount} user) & Telegram Bot (${r.telegramSentCount} user)!`;
+                      return `Đã bắn Chuông thông báo Web (${r.webNotifiedCount} user) & Telegram Bot (${r.telegramSentCount} user)!`;
                     })
                   }
                 >
-                  🔔 Bắn Chuông Web + Telegram Bot Ngay
+                  Bắn Chuông Web + Telegram Bot Ngay
                 </button>
               </div>
             </div>
@@ -2742,50 +2658,50 @@ export default function Admin() {
             {/* Thống kê phân khúc Email thật (Đã lọc sạch email ảo phone_@cashzone.vn & tg_@telegram) */}
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-orange-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-800/80">
-                <div className="text-[11px] font-bold uppercase text-orange-600">
-                  😴 Tệp Ngủ Quên (0 Đơn)
+                <div className="text-xs font-bold text-orange-600">
+                  Tệp Ngủ Quên (0 Đơn)
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+                <div className="mt-1 text-2xl font-bold tabular-nums">
                   {audienceStats.dormant || 0}{' '}
                   <span className="text-xs font-semibold text-slate-500">email thật</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-500">
                   Đã đăng ký nhưng quên dán link mua hàng
                 </div>
               </div>
               <div className="rounded-xl border border-emerald-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-800/80">
-                <div className="text-[11px] font-bold uppercase text-emerald-600">
-                  📬 Tất Cả Email Thật Opt-in
+                <div className="text-xs font-bold text-emerald-600">
+                  Tất Cả Email Thật Opt-in
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+                <div className="mt-1 text-2xl font-bold tabular-nums">
                   {audienceStats.optedIn || optedInCount}{' '}
                   <span className="text-xs font-semibold text-slate-500">user</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-500">
                   Đã tự động lọc bỏ email SĐT/Telegram ảo
                 </div>
               </div>
               <div className="rounded-xl border border-blue-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-800/80">
-                <div className="text-[11px] font-bold uppercase text-blue-600">
-                  🛍️ Tệp Đã Có Đơn Hàng
+                <div className="text-xs font-bold text-blue-600">
+                  Tệp Đã Có Đơn Hàng
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+                <div className="mt-1 text-2xl font-bold tabular-nums">
                   {audienceStats.activeOrders || 0}{' '}
                   <span className="text-xs font-semibold text-slate-500">email thật</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-500">
                   Khách trung thành săn thêm Sộp Pe VIP
                 </div>
               </div>
               <div className="rounded-xl border border-purple-200/80 bg-white/90 p-3 dark:border-slate-800 dark:bg-slate-800/80">
-                <div className="text-[11px] font-bold uppercase text-purple-600">
-                  ✈️ Đã Liên Kết Telegram Bot
+                <div className="text-xs font-bold text-purple-600">
+                  Đã Liên Kết Telegram Bot
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+                <div className="mt-1 text-2xl font-bold tabular-nums">
                   {audienceStats.tgLinked || 0}{' '}
                   <span className="text-xs font-semibold text-slate-500">user</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-500">
                   Nhận tin nhắn trực tiếp qua @YourCashback_bot
                 </div>
               </div>
@@ -2797,8 +2713,8 @@ export default function Admin() {
             <div className="card space-y-4 border-2 border-emerald-200/80 dark:border-emerald-900/40">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                    📈 Multi-Signal Attribution Engine (Pixel + Redirect + IP/Session Match)
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                    Multi-Signal Attribution Engine (Pixel + Redirect + IP/Session Match)
                   </div>
                   <h3 className="mt-1 text-base font-black text-slate-900 dark:text-white">
                     Đo Lường Hiệu Quả Chiến Dịch Email &amp; Kích Hoạt Gói Sộp Pe VIP 3 Tháng
@@ -2815,26 +2731,26 @@ export default function Admin() {
                   onClick={() => load()}
                   className="btn-secondary !py-1.5 !px-3 text-xs font-bold cursor-pointer"
                 >
-                  🔄 Làm mới dữ liệu Real-time
+                  Làm mới dữ liệu Real-time
                 </button>
               </div>
 
               {/* 5-Stage Conversion Funnel */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/60">
-                  <div className="text-[11px] font-bold uppercase text-slate-500">
+                  <div className="text-xs font-bold text-slate-500">
                     1. Đã Gửi Email
                   </div>
-                  <div className="mt-1 text-2xl font-black text-slate-900 dark:text-white">
+                  <div className="mt-1 text-2xl font-bold tabular-nums">
                     {campAttribution.funnel?.sentCount || 0}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-emerald-600">
+                  <div className="mt-0.5 text-xs font-semibold text-emerald-600">
                     100% Delivery (0 lỗi)
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
-                  <div className="text-[11px] font-bold uppercase text-blue-700 dark:text-blue-300">
+                  <div className="text-xs font-bold text-blue-700 dark:text-blue-300">
                     2. Đã Mở / Đọc Tin
                   </div>
                   <div className="mt-1 text-2xl font-black text-blue-900 dark:text-white">
@@ -2843,26 +2759,26 @@ export default function Admin() {
                       ({campAttribution.funnel?.openRatePct || 0}%)
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500">
+                  <div className="mt-0.5 text-xs text-slate-500">
                     Mở Email hoặc đọc Chuông báo
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 dark:border-orange-900/40 dark:bg-orange-950/30">
-                  <div className="text-[11px] font-bold uppercase text-orange-700 dark:text-orange-300">
+                  <div className="text-xs font-bold text-orange-700 dark:text-orange-300">
                     3. Kích Hoạt Sộp Pe VIP
                   </div>
                   <div className="mt-1 text-2xl font-black text-orange-900 dark:text-white">
                     {campAttribution.funnel?.totalVipClicksAll || 0}{' '}
                     <span className="text-xs font-bold text-orange-600">lượt bấm</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                  <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                     <b>{campAttribution.funnel?.activatedVipUsersCount || 0}</b> thành viên định danh ({campAttribution.funnel?.vipActivationRatePct || 0}%)
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-3 dark:border-purple-900/40 dark:bg-purple-950/30">
-                  <div className="text-[11px] font-bold uppercase text-purple-700 dark:text-purple-300">
+                  <div className="text-xs font-bold text-purple-700 dark:text-purple-300">
                     4. Quay Lại Hoạt Động
                   </div>
                   <div className="mt-1 text-2xl font-black text-purple-900 dark:text-white">
@@ -2871,20 +2787,20 @@ export default function Admin() {
                       ({campAttribution.funnel?.returnRatePct || 0}%)
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-500">
+                  <div className="mt-0.5 text-xs text-slate-500">
                     Vào Web / Điểm danh / Mở App
                   </div>
                 </div>
 
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-                  <div className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                     5. Tạo Link &amp; Đơn Mới
                   </div>
                   <div className="mt-1 text-2xl font-black text-emerald-900 dark:text-white">
                     {campAttribution.funnel?.convertedLinkOrOrderUsersCount || 0}{' '}
                     <span className="text-xs font-bold text-emerald-600">user</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                  <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                     <b>{campAttribution.funnel?.postSendLinksTotal || 0}</b> link ·{' '}
                     <b>{campAttribution.funnel?.postSendOrdersTotal || 0}</b> đơn mới
                   </div>
@@ -2898,15 +2814,15 @@ export default function Admin() {
                     { id: 'all', label: `Tất cả người nhận (${(campAttribution.users || []).length})` },
                     {
                       id: 'vip',
-                      label: `🎁 Đã kích hoạt Sộp Pe VIP (${(campAttribution.users || []).filter((u) => u.hasVipClick).length})`,
+                      label: `Đã kích hoạt Sộp Pe VIP (${(campAttribution.users || []).filter((u) => u.hasVipClick).length})`,
                     },
                     {
                       id: 'active',
-                      label: `👋 Đã mở mail / Quay lại Web (${(campAttribution.users || []).filter((u) => u.hasOpened || u.hasReturnedWeb).length})`,
+                      label: `Đã mở mail / Quay lại Web (${(campAttribution.users || []).filter((u) => u.hasOpened || u.hasReturnedWeb).length})`,
                     },
                     {
                       id: 'converted',
-                      label: `⚡ Đã dán link / Có đơn mới (${(campAttribution.users || []).filter((u) => u.hasLinkOrOrder).length})`,
+                      label: `Đã dán link / Có đơn mới (${(campAttribution.users || []).filter((u) => u.hasLinkOrOrder).length})`,
                     },
                   ].map((tabItem) => (
                     <button
@@ -2923,15 +2839,15 @@ export default function Admin() {
                     </button>
                   ))}
                 </div>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   Tự động nhận diện qua Token Email + Khớp địa chỉ IP phiên đăng nhập
                 </span>
               </div>
 
               {/* Bảng chi tiết từng User trong chiến dịch */}
-              <div className="max-h-[340px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="max-h-[340px] overflow-auto rounded-xl border hair">
                 <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-slate-100 text-[11px] font-extrabold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <thead className="sticky top-0 bg-slate-100 text-xs font-extrabold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     <tr>
                       <th className="px-3 py-2.5">Thành viên</th>
                       <th className="px-3 py-2.5">Số dư / Đang giữ</th>
@@ -2940,7 +2856,7 @@ export default function Admin() {
                       <th className="px-3 py-2.5 text-right">Điểm tương tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divided">
                     {(campAttribution.users || [])
                       .filter((u) => {
                         if (campFilterStage === 'vip') return u.hasVipClick;
@@ -2951,24 +2867,24 @@ export default function Admin() {
                       .map((u) => (
                         <tr key={u.userId} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                           <td className="px-3 py-2.5">
-                            <div className="font-bold text-slate-900 dark:text-white">
+                            <div className="font-bold text-ink">
                               #{u.userId} · {u.name}
                             </div>
-                            <div className="text-[11px] text-slate-500">{u.email}</div>
+                            <div className="text-xs text-slate-500">{u.email}</div>
                           </td>
                           <td className="px-3 py-2.5">
                             <div className="font-bold text-emerald-600">
                               {Number(u.balance || 0).toLocaleString('vi-VN')}đ
                             </div>
                             {u.heldBalance > 0 && (
-                              <div className="text-[11px] text-amber-600">
+                              <div className="text-xs text-amber-600">
                                 Giữ: {Number(u.heldBalance).toLocaleString('vi-VN')}đ
                               </div>
                             )}
                           </td>
                           <td className="px-3 py-2.5">
                             <span
-                              className={`inline-block rounded-lg px-2 py-1 text-[11px] font-bold ${
+                              className={`inline-block rounded-lg px-2 py-1 text-xs font-bold ${
                                 u.stageTone === 'emerald'
                                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                                   : u.stageTone === 'orange'
@@ -2981,10 +2897,10 @@ export default function Admin() {
                               {u.stageLabel}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                          <td className="px-3 py-2.5 soft">
                             <div>{u.actionsSummary}</div>
                             {u.lastActivityAt && (
-                              <div className="text-[10px] text-slate-400">
+                              <div className="text-2xs text-slate-500 dark:text-slate-400">
                                 Tương tác gần nhất: {u.lastActivityAt}
                                 {u.matchedBy ? ` (${u.matchedBy})` : ''}
                               </div>
@@ -3014,7 +2930,7 @@ export default function Admin() {
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
             {/* Cột trái: Trình soạn thảo Campaign */}
             <div className="card space-y-3 xl:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="spread">
                 <h2 className="font-bold">Soạn Chiến Dịch Email Marketing (Resend)</h2>
                 <button
                   type="button"
@@ -3027,10 +2943,10 @@ export default function Admin() {
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
+                  <label className="field-label">
                     Tệp người nhận (Audience Segment)
                   </label>
-                  <select
+                  <select aria-label="Tệp người nhận (Audience Segment)"
                     className="input text-xs font-semibold"
                     value={campForm.audience}
                     onChange={(e) =>
@@ -3038,34 +2954,34 @@ export default function Admin() {
                     }
                   >
                     <option value="dormant">
-                      😴 Tệp Ngủ Quên Chưa Có Đơn ({audienceStats.dormant || 0} email thật) — Khuyên dùng
+                      Tệp Ngủ Quên Chưa Có Đơn ({audienceStats.dormant || 0} email thật) — Khuyên dùng
                     </option>
                     <option value="opted_in">
-                      📬 Tất Cả Email Thật Opt-in ({audienceStats.optedIn || optedInCount} user)
+                      Tất Cả Email Thật Opt-in ({audienceStats.optedIn || optedInCount} user)
                     </option>
                     <option value="active_orders">
-                      🛍️ Tệp Đã Có Đơn Hàng ({audienceStats.activeOrders || 0} user)
+                      Tệp Đã Có Đơn Hàng ({audienceStats.activeOrders || 0} user)
                     </option>
                     <option value="all">
-                      🌐 Toàn Bộ Email Thật ({audienceStats.allReal || optedInCount} user)
+                      Toàn Bộ Email Thật ({audienceStats.allReal || optedInCount} user)
                     </option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
+                  <label className="field-label">
                     Biến cá nhân hóa tự động
                   </label>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-mono text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs tabular-nums text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {'{{name}}'} · {'{{balance}}'} · {'{{held_balance}}'} · {'{{referral_code}}'}
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label className="field-label">
                   Tiêu đề Email (Subject)
                 </label>
-                <input
+                <input aria-label="Tiêu đề Email (Subject)"
                   className="input font-semibold"
                   placeholder="Tiêu đề email thu hút mở thư..."
                   value={campForm.subject}
@@ -3076,11 +2992,11 @@ export default function Admin() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-600 dark:text-slate-300">
+                <label className="field-label">
                   Nội dung HTML
                 </label>
-                <textarea
-                  className="input min-h-[210px] font-mono text-xs"
+                <textarea aria-label="Nội dung HTML"
+                  className="input min-h-[210px] tabular-nums text-xs"
                   value={campForm.bodyHtml}
                   onChange={(e) =>
                     setCampForm({ ...campForm, bodyHtml: e.target.value })
@@ -3099,7 +3015,7 @@ export default function Admin() {
                     }, 'Đã lưu bản nháp chiến dịch (Draft Campaign) thành công!')
                   }
                 >
-                  💾 Lưu Bản Nháp (Draft)
+                  Lưu Bản Nháp (Draft)
                 </button>
                 <button
                   type="button"
@@ -3110,11 +3026,11 @@ export default function Admin() {
                       const created = await adminApi.createCampaign(campForm);
                       const res = await adminApi.sendCampaign(created.campaign.id);
                       await load();
-                      return `🚀 Đã tạo & gửi chiến dịch thành công: ${res.sent} gửi OK / ${res.fail} lỗi!`;
+                      return `Đã tạo & gửi chiến dịch thành công: ${res.sent} gửi OK / ${res.fail} lỗi!`;
                     })
                   }
                 >
-                  🚀 Tạo &amp; Gửi Chiến Dịch Ngay
+                  Tạo &amp; Gửi Chiến Dịch Ngay
                 </button>
               </div>
             </div>
@@ -3124,9 +3040,9 @@ export default function Admin() {
               <div className="card space-y-2 xl:col-span-6">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-800 dark:text-white">
-                    👁️ Xem Trước Giao Diện Email Thực Tế (Cá nhân hóa mẫu)
+                    Xem Trước Giao Diện Email Thực Tế (Cá nhân hóa mẫu)
                   </h3>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-2xs font-bold text-emerald-700">
                     Responsive HTML
                   </span>
                 </div>
@@ -3164,7 +3080,7 @@ export default function Admin() {
                 />
               </div>
             </div>
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divided">
               {campaigns.map((c) => (
                 <li
                   key={c.id}
@@ -3175,7 +3091,7 @@ export default function Admin() {
                       {c.subject}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                      <span className="tabular-nums font-bold text-slate-700 dark:text-slate-300">
                         #{c.id}
                       </span>
                       <span>·</span>
@@ -3190,7 +3106,7 @@ export default function Admin() {
                             : 'bg-amber-100 text-amber-700'
                         }`}
                       >
-                        {c.status === 'sent' ? 'ĐÃ GỬI' : c.status.toUpperCase()}
+                        {c.status === 'sent' ? 'Đã gửi' : c.status.toUpperCase()}
                       </span>
                       <span>·</span>
                       <span>
@@ -3213,7 +3129,7 @@ export default function Admin() {
                         toast.success(`Đã nạp nội dung chiến dịch #${c.id} lên khung soạn thảo`);
                       }}
                     >
-                      ✏️ Xem / Sửa
+                      Xem / Sửa
                     </button>
                     <button
                       type="button"
@@ -3227,11 +3143,11 @@ export default function Admin() {
                         }
                         act(async () => {
                           const r = await adminApi.sendCampaign(c.id, target);
-                          return `✉️ Đã gửi email TEST của chiến dịch #${c.id} tới ${r.to} (${r.provider})!`;
+                          return `Đã gửi email TEST của chiến dịch #${c.id} tới ${r.to} (${r.provider})!`;
                         });
                       }}
                     >
-                      ✉️ Gửi Test
+                      Gửi Test
                     </button>
                     {c.status !== 'sent' && (
                       <button
@@ -3241,18 +3157,18 @@ export default function Admin() {
                         onClick={() =>
                           act(async () => {
                             const r = await adminApi.sendCampaign(c.id);
-                            return `🚀 Đã gửi chiến dịch #${c.id} hoàn tất: ${r.sent}/${r.total} email thành công (${r.fail} lỗi)!`;
+                            return `Đã gửi chiến dịch #${c.id} hoàn tất: ${r.sent}/${r.total} email thành công (${r.fail} lỗi)!`;
                           })
                         }
                       >
-                        🚀 Gửi Chiến Dịch Ngay
+                        Gửi Chiến Dịch Ngay
                       </button>
                     )}
                   </div>
                 </li>
               ))}
               {!campaigns.length && (
-                <li className="p-6 text-center text-slate-400 text-sm">
+                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
                   Chưa có campaign
                 </li>
               )}
@@ -3267,7 +3183,7 @@ export default function Admin() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-bold">Nguồn voucher Sộp Pe tự động</h2>
-                <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${voucherFeedStatus?.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                <span className={`rounded-full px-2 py-1 text-2xs font-bold ${voucherFeedStatus?.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                   {voucherFeedStatus?.enabled ? 'Đang bật' : 'Đang tắt'}
                 </span>
               </div>
@@ -3304,7 +3220,7 @@ export default function Admin() {
                 setVoucherForm({
                   code: '',
                   title: '',
-                  discountLabel: 'ƯU ĐÃI',
+                  discountLabel: 'Ưu đãi',
                   minOrder: 0,
                   maxDiscount: 0,
                 });
@@ -3314,8 +3230,8 @@ export default function Admin() {
           >
             <h2 className="font-bold">Thêm mã Sộp Pe</h2>
             <input
-              className="input font-mono"
-              placeholder="MÃ CODE"
+              className="input tabular-nums"
+              placeholder="Mã code"
               value={voucherForm.code}
               onChange={(e) =>
                 setVoucherForm({ ...voucherForm, code: e.target.value })
@@ -3342,7 +3258,7 @@ export default function Admin() {
             <button className="btn-primary">Thêm</button>
           </form>
           <div className="card !p-0 overflow-hidden">
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divided">
               {vouchers.map((v) => (
                 <li
                   key={v.id}
@@ -3364,7 +3280,7 @@ export default function Admin() {
                 </li>
               ))}
               {!vouchers.length && (
-                <li className="p-6 text-center text-slate-400 text-sm">
+                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
                   Chưa có voucher — seed mẫu hoặc thêm tay
                 </li>
               )}
@@ -3385,13 +3301,13 @@ export default function Admin() {
 
       {tab === 'blog-categories' && (
         <div className="space-y-4">
-          <div className="card rounded-2xl border border-slate-200 dark:border-slate-800 p-5 bg-white dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="card rounded-2xl border hair p-5 bg-white dark:bg-slate-900">
+            <div className="spread">
               <div>
                 <h3 className="text-base font-black text-slate-900 dark:text-white">
                   Danh Mục Chuyên Đề SEO &amp; Cẩm Nang Săn Sale
                 </h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs soft">
                   Cấu trúc chuyên mục chuẩn Topical Authority giúp bài viết dễ lên Top Google và được AI Search trích dẫn.
                 </p>
               </div>
@@ -3400,8 +3316,7 @@ export default function Admin() {
                 onClick={() => selectTab('blog')}
                 className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition cursor-pointer"
               >
-                Mở Quản lý Bài viết &amp; AutoBlog →
-              </button>
+                Mở Quản lý Bài viết &amp; AutoBlog</button>
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -3426,8 +3341,7 @@ export default function Admin() {
                     onClick={() => selectTab('blog')}
                     className="mt-3 self-start text-xs font-extrabold text-emerald-600 hover:underline dark:text-emerald-400 cursor-pointer"
                   >
-                    Xem bài viết trong mục này →
-                  </button>
+                    Xem bài viết trong mục này</button>
                 </div>
               ))}
             </div>
@@ -3438,7 +3352,7 @@ export default function Admin() {
       {tab === 'telegram' && (
         <div className="space-y-4">
           <div className="card space-y-2">
-            <h2 className="font-bold text-lg">✈️ Telegram Bot (không cần Zalo OA)</h2>
+            <h2 className="font-bold text-lg">Telegram Bot (không cần Zalo OA)</h2>
             {tgStatus?.bot && (
               <p className="text-sm">
                 Bot:{' '}
@@ -3453,7 +3367,7 @@ export default function Admin() {
                 · mode: {tgStatus.mode}
               </p>
             )}
-            <ol className="text-sm text-slate-600 dark:text-slate-300 list-decimal pl-5 space-y-1">
+            <ol className="text-sm soft list-decimal pl-5 space-y-1">
               <li>
                 Mở{' '}
                 <a
@@ -3481,7 +3395,7 @@ export default function Admin() {
             </ol>
             <div className="flex flex-wrap gap-2 pt-2">
               <input
-                className="input max-w-xs font-mono text-sm"
+                className="input max-w-xs tabular-nums text-sm"
                 placeholder="chat_id test (admin)"
                 value={tgTestId}
                 onChange={(e) => setTgTestId(e.target.value)}
@@ -3504,22 +3418,22 @@ export default function Admin() {
             <div className="px-2 py-2 sm:px-4 sm:py-3 font-bold border-b border-slate-100 dark:border-slate-800">
               User đã gắn Telegram ({tgUsers.length})
             </div>
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto">
+            <ul className="divided max-h-80 overflow-y-auto">
               {tgUsers.map((u) => (
                 <li key={u.id} className="px-4 py-2 text-sm flex justify-between gap-2">
                   <div>
                     <div className="font-medium">{u.name}</div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       {u.email} · sub {u.affSubId}
                     </div>
                   </div>
-                  <div className="text-xs font-mono text-slate-500">
+                  <div className="text-xs tabular-nums text-slate-500">
                     {u.telegramId}
                   </div>
                 </li>
               ))}
               {!tgUsers.length && (
-                <li className="p-6 text-center text-slate-400 text-sm">
+                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
                   Chưa có user liên kết
                 </li>
               )}
@@ -3545,30 +3459,30 @@ export default function Admin() {
                     : 'bg-slate-100 text-slate-600 dark:bg-slate-800'
                 }`}
               >
-                {zaloStatus?.online ? '● ONLINE' : '○ OFFLINE'}
+                {zaloStatus?.online ? 'ONLINE' : '○ OFFLINE'}
               </div>
             </div>
 
             <dl className="grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="well">
                 <dt className="text-xs text-slate-500">Bật (setting)</dt>
                 <dd className="font-semibold">
                   {zaloStatus?.enabled ? 'BẬT' : 'TẮT'}
                 </dd>
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="well">
                 <dt className="text-xs text-slate-500">Group listen</dt>
                 <dd className="font-semibold">
                   {zaloStatus?.allowGroup ? 'BẬT' : 'TẮT'}
                 </dd>
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="well">
                 <dt className="text-xs text-slate-500">UID bot</dt>
-                <dd className="font-mono text-xs break-all">
+                <dd className="tabular-nums text-xs break-all">
                   {zaloStatus?.ownUid || '—'}
                 </dd>
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="well">
                 <dt className="text-xs text-slate-500">Session</dt>
                 <dd className="font-semibold">
                   {zaloStatus?.hasCredentials ? 'Có credentials' : 'Thiếu session'}
@@ -3576,7 +3490,7 @@ export default function Admin() {
               </div>
               <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 col-span-2">
                 <dt className="text-xs text-slate-500">Thống kê</dt>
-                <dd className="text-xs font-mono mt-1">
+                <dd className="text-xs tabular-nums mt-1">
                   msg={zaloStatus?.stats?.msgCount ?? 0} · sendOk=
                   {zaloStatus?.stats?.sendOk ?? 0} · fail=
                   {zaloStatus?.stats?.sendFail ?? 0}
@@ -3680,7 +3594,7 @@ export default function Admin() {
               <label className="mb-1 block text-sm font-medium">
                 Tin chào (menu / start)
               </label>
-              <textarea
+              <textarea aria-label="Tin chào (menu / start)"
                 className="input min-h-[80px] text-sm"
                 value={zaloWelcome}
                 onChange={(e) => setZaloWelcome(e.target.value)}
@@ -3721,7 +3635,7 @@ export default function Admin() {
             <div className="px-2 py-2 sm:px-4 sm:py-3 font-bold border-b border-slate-100 dark:border-slate-800">
               User đã gắn Zalo ({zaloUsers.length})
             </div>
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto">
+            <ul className="divided max-h-80 overflow-y-auto">
               {zaloUsers.map((u) => (
                 <li
                   key={u.id}
@@ -3729,17 +3643,17 @@ export default function Admin() {
                 >
                   <div>
                     <div className="font-medium">{u.name}</div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       {u.email} · sub {u.affSubId}
                     </div>
                   </div>
-                  <div className="text-xs font-mono text-slate-500">
+                  <div className="text-xs tabular-nums text-slate-500">
                     {u.zaloId}
                   </div>
                 </li>
               ))}
               {!zaloUsers.length && (
-                <li className="p-6 text-center text-slate-400 text-sm">
+                <li className="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">
                   Chưa có user liên kết Zalo
                 </li>
               )}
@@ -3775,10 +3689,10 @@ export default function Admin() {
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                <h3 className="text-base font-bold">
                   Cấu Hình Tiền Thưởng Chuỗi 7 Ngày
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs soft mt-0.5">
                   Thiết lập số tiền thưởng (VNĐ) cộng trực tiếp vào ví khi thành viên điểm danh liên tục từ Ngày 1 đến Ngày 7.
                 </p>
               </div>
@@ -3804,8 +3718,8 @@ export default function Admin() {
                       Ngày {idx + 1}
                     </span>
                     {idx === 6 && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                        ĐẠI THƯỞNG
+                      <span className="px-1.5 py-0.5 rounded text-2xs font-black bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        Đại thưởng
                       </span>
                     )}
                   </div>
@@ -3823,7 +3737,7 @@ export default function Admin() {
                         setStreakRewardsForm(next);
                       }}
                     />
-                    <div className="text-[11px] text-slate-400 font-mono mt-1 text-right">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-1 text-right">
                       {formatVnd(amt)}
                     </div>
                   </div>
@@ -3845,10 +3759,10 @@ export default function Admin() {
           <div className="card space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                <h3 className="text-base font-bold">
                   Quản Lý Nhiệm Vụ Hệ Thống ({(gamificationData.missions || []).length} nhiệm vụ)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs soft mt-0.5">
                   Danh sách các nhiệm vụ đang chạy trên hệ thống. Bấm <b>Sửa</b> tại từng nhiệm vụ để chỉnh mức thưởng, số lượng mục tiêu (VD: 5 bạn bè = 50.000đ) và thể lệ mà không bị chồng chéo.
                 </p>
               </div>
@@ -3859,7 +3773,7 @@ export default function Admin() {
                   onClick={() => setShowRefNotifPanel((v) => !v)}
                   className="btn-secondary !py-2 !px-3.5 text-xs font-bold cursor-pointer"
                 >
-                  🔔 {showRefNotifPanel ? 'Ẩn Mẫu Thông Báo Chuông' : 'Mẫu Thông Báo Mời Bạn Bè'}
+                  {showRefNotifPanel ? 'Ẩn Mẫu Thông Báo Chuông' : 'Mẫu Thông Báo Mời Bạn Bè'}
                 </button>
                 <button
                   type="button"
@@ -3884,12 +3798,12 @@ export default function Admin() {
 
             {showRefNotifPanel && (
               <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="spread">
                   <div>
                     <div className="text-xs font-black text-slate-900 dark:text-white">
-                      🔔 Cấu Hình Mẫu Thông Báo Chuông Tự Động Cho Nhiệm Vụ Giới Thiệu Bạn Bè
+                      Cấu Hình Mẫu Thông Báo Chuông Tự Động Cho Nhiệm Vụ Giới Thiệu Bạn Bè
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-slate-500">
                       Biến tự động: <code className="text-emerald-600">{'{target}'}</code> (số bạn cần mời), <code className="text-emerald-600">{'{reward}'}</code> (mức thưởng), <code className="text-emerald-600">{'{per_friend}'}</code> (mức/1 người)
                     </div>
                   </div>
@@ -3915,13 +3829,13 @@ export default function Admin() {
                       }}
                       className="btn-primary !py-1.5 !px-3.5 text-xs font-bold cursor-pointer"
                     >
-                      {syncingRefCampaign ? 'Đang lưu...' : '💾 Lưu Mẫu Thông Báo'}
+                      {syncingRefCampaign ? 'Đang lưu...' : 'Lưu Mẫu Thông Báo'}
                     </button>
                     <button
                       type="button"
                       disabled={syncingRefCampaign}
                       onClick={async () => {
-                        if (!window.confirm('Lưu và phát thông báo chuông cập nhật thể lệ giới thiệu bạn bè tới toàn bộ thành viên?')) return;
+                        if (!(await ask('Lưu và gửi thông báo thể lệ giới thiệu mới tới tất cả thành viên?', 'Lưu và gửi', 'Chưa'))) return;
                         try {
                           setSyncingRefCampaign(true);
                           const res = await adminApi.syncReferralCampaign({
@@ -3939,14 +3853,14 @@ export default function Admin() {
                       }}
                       className="rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-1.5 px-3.5 shadow-2xs transition cursor-pointer"
                     >
-                      📢 Phát Chuông Tới Toàn Bộ User
+                      Phát Chuông Tới Toàn Bộ User
                     </button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-800/50 space-y-2">
-                    <div className="text-[11px] font-black text-amber-800 dark:text-amber-300 uppercase">1. Khi đủ mốc &amp; Chờ duyệt</div>
+                    <div className="text-xs font-black text-amber-800 dark:text-amber-300">1. Khi đủ mốc &amp; Chờ duyệt</div>
                     <input
                       type="text"
                       className="input !py-1.5 text-xs font-bold"
@@ -3961,7 +3875,7 @@ export default function Admin() {
                     />
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-800/50 space-y-2">
-                    <div className="text-[11px] font-black text-emerald-800 dark:text-emerald-300 uppercase">2. Khi Admin Duyệt (+Tiền)</div>
+                    <div className="text-xs font-black text-emerald-800 dark:text-emerald-300">2. Khi Admin Duyệt (+Tiền)</div>
                     <input
                       type="text"
                       className="input !py-1.5 text-xs font-bold"
@@ -3976,7 +3890,7 @@ export default function Admin() {
                     />
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-rose-200/70 dark:border-rose-800/50 space-y-2">
-                    <div className="text-[11px] font-black text-rose-800 dark:text-rose-300 uppercase">3. Khi Admin Từ Chối</div>
+                    <div className="text-xs font-black text-rose-800 dark:text-rose-300">3. Khi Admin Từ Chối</div>
                     <input
                       type="text"
                       className="input !py-1.5 text-xs font-bold"
@@ -3997,7 +3911,7 @@ export default function Admin() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-400 font-semibold">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-semibold">
                     <th className="pb-3">ID</th>
                     <th className="pb-3">Nhiệm Vụ</th>
                     <th className="pb-3">Loại &amp; Mục Tiêu</th>
@@ -4006,21 +3920,21 @@ export default function Admin() {
                     <th className="pb-3 text-right">Thao Tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divided">
                   {(gamificationData.missions || []).map((m) => (
                     <tr key={m.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <td className="py-3 pr-3 font-mono text-xs text-slate-400">#{m.id}</td>
+                      <td className="py-3 pr-3 tabular-nums text-xs text-slate-500 dark:text-slate-400">#{m.id}</td>
                       <td className="py-3 pr-4">
-                        <div className="font-bold text-slate-900 dark:text-white">{m.title}</div>
+                        <div className="font-bold text-ink">{m.title}</div>
                         <div className="text-xs text-slate-500 max-w-xl leading-relaxed">{m.description}</div>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs whitespace-nowrap">
-                        {m.target_type === 'order_count' && `🛍️ ${m.target_count} đơn hàng`}
-                        {m.target_type === 'referral_count' && `👥 ${m.target_count} bạn bè (Duyệt tay)`}
-                        {m.target_type === 'withdraw_count' && `💳 ${m.target_count} lệnh rút`}
-                        {m.target_type === 'bind_telegram' && `✈️ Liên kết Bot Telegram`}
-                        {m.target_type === 'pwa_install' && `📲 Cài đặt App CashZone`}
-                        {m.target_type === 'save_product' && `🔖 Lưu ${m.target_count} sản phẩm`}
+                      <td className="py-3 pr-4 tabular-nums text-xs whitespace-nowrap">
+                        {m.target_type === 'order_count' && `${m.target_count} đơn hàng`}
+                        {m.target_type === 'referral_count' && `${m.target_count} bạn bè (Duyệt tay)`}
+                        {m.target_type === 'withdraw_count' && `${m.target_count} lệnh rút`}
+                        {m.target_type === 'bind_telegram' && `Liên kết Bot Telegram`}
+                        {m.target_type === 'pwa_install' && `Cài đặt App CashZone`}
+                        {m.target_type === 'save_product' && `Lưu ${m.target_count} sản phẩm`}
                         {!['order_count', 'referral_count', 'withdraw_count', 'bind_telegram', 'pwa_install', 'save_product'].includes(m.target_type) &&
                           `${m.target_type} (${m.target_count})`}
                       </td>
@@ -4040,9 +3954,9 @@ export default function Admin() {
                         <button
                           type="button"
                           onClick={() => setMissionModal(m)}
-                          className="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/50 text-xs text-brand-700 dark:text-brand-300 font-bold hover:bg-brand-100 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/50 text-xs leaf font-bold hover:bg-brand-100 cursor-pointer"
                         >
-                          ✏️ Sửa
+                          Sửa
                         </button>
                         <button
                           type="button"
@@ -4059,7 +3973,7 @@ export default function Admin() {
                               adminApi.gamificationOverview().then(setGamificationData);
                             });
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-200 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs soft font-semibold hover:bg-slate-200 cursor-pointer"
                         >
                           {m.status === 'active' ? 'Tạm dừng' : 'Bật lại'}
                         </button>
@@ -4068,7 +3982,7 @@ export default function Admin() {
                   ))}
                   {(!gamificationData.missions || gamificationData.missions.length === 0) && (
                     <tr>
-                      <td colSpan="6" className="py-8 text-center text-slate-400 text-sm">
+                      <td colSpan="6" className="py-8 text-center text-slate-500 dark:text-slate-400 text-sm">
                         Chưa có nhiệm vụ nào được cấu hình.
                       </td>
                     </tr>
@@ -4082,13 +3996,13 @@ export default function Admin() {
           <div className="card space-y-4 border border-amber-300/70 dark:border-amber-700/60">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider mb-1">
-                  🛡️ Đối soát thủ công chống gian lận
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 px-2.5 py-0.5 text-2xs font-black mb-1">
+                  Đối soát thủ công chống gian lận
                 </div>
                 <h3 className="font-black text-slate-900 dark:text-white text-base">
                   Danh Sách Chờ Duyệt Thưởng Giới Thiệu Bạn Bè ({referralCampaignForm.targetFriends} người = +{formatVnd(referralCampaignForm.hookAmount)})
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs soft mt-0.5">
                   Kiểm tra số F1 đăng ký và số F1 đã phát sinh đơn hàng hợp lệ trước khi bấm Duyệt cộng thưởng.
                 </p>
               </div>
@@ -4097,14 +4011,14 @@ export default function Admin() {
                 onClick={() => adminApi.gamificationOverview().then(setGamificationData)}
                 className="btn-secondary !py-1.5 !px-3 text-xs font-bold shrink-0 cursor-pointer"
               >
-                🔄 Làm mới
+                Làm mới
               </button>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 font-bold uppercase">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-bold">
                     <th className="pb-2.5">Thành Viên</th>
                     <th className="pb-2.5">Nhiệm Vụ</th>
                     <th className="pb-2.5">Đối Soát F1 Thực Tế</th>
@@ -4113,22 +4027,22 @@ export default function Admin() {
                     <th className="pb-2.5 text-right">Thao Tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divided">
                   {(gamificationData.pendingMissions || []).map((pm) => (
                     <tr key={pm.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                       <td className="py-3 pr-3">
-                        <div className="font-bold text-slate-900 dark:text-white">{pm.user_name || 'Thành viên'}</div>
-                        <div className="text-[11px] text-slate-500">{pm.user_email || pm.user_phone}</div>
+                        <div className="font-bold text-ink">{pm.user_name || 'Thành viên'}</div>
+                        <div className="text-xs text-slate-500">{pm.user_email || pm.user_phone}</div>
                       </td>
                       <td className="py-3 pr-3">
                         <div className="font-bold text-slate-800 dark:text-slate-200">{pm.mission_title}</div>
-                        <div className="text-[11px] text-slate-400">Tiến độ: {pm.current_progress}/{pm.target_count}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">Tiến độ: {pm.current_progress}/{pm.target_count}</div>
                       </td>
                       <td className="py-3 pr-3">
                         <div className="text-xs font-bold text-slate-700 dark:text-slate-300">
                           Tổng F1 đăng ký: <span className="text-brand-600 font-black">{pm.total_f1 || 0}</span>
                         </div>
-                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
+                        <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                           F1 có đơn hợp lệ: {pm.qualified_f1_with_orders || 0} người
                         </div>
                       </td>
@@ -4137,7 +4051,7 @@ export default function Admin() {
                       </td>
                       <td className="py-3 pr-3">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-black ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-black ${
                             pm.is_claimed
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                               : pm.approval_status === 'rejected'
@@ -4146,10 +4060,10 @@ export default function Admin() {
                           }`}
                         >
                           {pm.is_claimed
-                            ? '✓ Đã duyệt & cộng ví'
+                            ? 'Đã duyệt & cộng ví'
                             : pm.approval_status === 'rejected'
-                            ? '✕ Đã từ chối'
-                            : '⏳ Chờ Admin đối soát'}
+                            ? 'Đã từ chối'
+                            : 'Chờ Admin đối soát'}
                         </span>
                       </td>
                       <td className="py-3 text-right space-x-1.5 whitespace-nowrap">
@@ -4165,7 +4079,7 @@ export default function Admin() {
                               }
                               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-2xs cursor-pointer"
                             >
-                              ✓ Duyệt &amp; Cộng Ví
+                              Duyệt &amp; Cộng Ví
                             </button>
                             <button
                               type="button"
@@ -4186,7 +4100,7 @@ export default function Admin() {
                   ))}
                   {(!gamificationData.pendingMissions || gamificationData.pendingMissions.length === 0) && (
                     <tr>
-                      <td colSpan="6" className="py-6 text-center text-slate-400 text-xs">
+                      <td colSpan="6" className="py-6 text-center text-slate-500 dark:text-slate-400 text-xs">
                         Hiện chưa có yêu cầu nhận thưởng giới thiệu bạn bè nào đang chờ đối soát.
                       </td>
                     </tr>
@@ -4198,18 +4112,18 @@ export default function Admin() {
 
           {/* Modal Thêm / Sửa Nhiệm Vụ */}
           {missionModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
               <div className="card w-full max-w-lg space-y-4 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                  <h3 className="text-base font-bold">
                     {missionModal.id ? `Chỉnh Sửa Nhiệm Vụ #${missionModal.id}` : 'Thêm Nhiệm Vụ Mới'}
                   </h3>
                   <button
                     type="button"
                     onClick={() => setMissionModal(null)}
-                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
+                    className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
                   >
-                    ✕
+                    <Icon name="x" size={18} />
                   </button>
                 </div>
 
@@ -4227,10 +4141,10 @@ export default function Admin() {
                   }}
                 >
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="field-label">
                       Tên Nhiệm Vụ
                     </label>
-                    <input
+                    <input aria-label="Tên Nhiệm Vụ"
                       type="text"
                       required
                       className="input text-sm font-medium"
@@ -4241,10 +4155,10 @@ export default function Admin() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="field-label">
                       Mô Tả Thể Lệ Chi Tiết
                     </label>
-                    <textarea
+                    <textarea aria-label="Mô Tả Thể Lệ Chi Tiết"
                       rows={2}
                       required
                       className="input text-sm font-medium"
@@ -4256,28 +4170,28 @@ export default function Admin() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="field-label">
                         Loại Mục Tiêu
                       </label>
-                      <select
+                      <select aria-label="Loại Mục Tiêu"
                         className="input text-sm font-semibold"
                         value={missionModal.target_type}
                         onChange={(e) => setMissionModal({ ...missionModal, target_type: e.target.value })}
                       >
-                        <option value="order_count">🛍️ Số đơn hàng hoàn tất</option>
-                        <option value="referral_count">👥 Số bạn bè giới thiệu (Duyệt tay)</option>
-                        <option value="withdraw_count">💳 Số lần rút tiền thành công</option>
-                        <option value="bind_telegram">✈️ Liên kết Bot Telegram</option>
-                        <option value="pwa_install">📲 Cài đặt App CashZone</option>
-                        <option value="save_product">🔖 Lưu sản phẩm yêu thích</option>
+                        <option value="order_count">Số đơn hàng hoàn tất</option>
+                        <option value="referral_count">Số bạn bè giới thiệu (Duyệt tay)</option>
+                        <option value="withdraw_count">Số lần rút tiền thành công</option>
+                        <option value="bind_telegram">Liên kết Bot Telegram</option>
+                        <option value="pwa_install">Cài đặt App CashZone</option>
+                        <option value="save_product">Lưu sản phẩm yêu thích</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="field-label">
                         Số Lượng Đạt Cột Mốc
                       </label>
-                      <input
+                      <input aria-label="Số Lượng Đạt Cột Mốc"
                         type="number"
                         min="1"
                         required
@@ -4290,10 +4204,10 @@ export default function Admin() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="field-label">
                         Tiền Thưởng (VNĐ)
                       </label>
-                      <input
+                      <input aria-label="Tiền Thưởng (VNĐ)"
                         type="number"
                         min="0"
                         step="1000"
@@ -4305,10 +4219,10 @@ export default function Admin() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="field-label">
                         Trạng Thái
                       </label>
-                      <select
+                      <select aria-label="Trạng Thái"
                         className="input text-sm"
                         value={missionModal.status}
                         onChange={(e) => setMissionModal({ ...missionModal, status: e.target.value })}
@@ -4377,8 +4291,8 @@ export default function Admin() {
       <WithdrawalQrModal 
         withdrawal={activeQrWithdrawal}
         onClose={() => setActiveQrWithdrawal(null)}
-        onConfirm={(w) => {
-          act(() => adminApi.processWithdraw(w.id, 'paid', w.note), 'Đã chuyển');
+        onConfirm={async (w) => {
+          await act(() => adminApi.processWithdraw(w.id, 'paid', w.note), 'Đã ghi nhận chuyển tiền');
           setActiveQrWithdrawal(null);
         }}
       />
@@ -4407,33 +4321,18 @@ export default function Admin() {
 function Mini({ label, v, accent }) {
   return (
     <div className="metric-card !py-4">
-      <div className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-slate-400">{label}</div>
-      <div className={`mt-1 text-xl font-black tracking-[-0.03em] ${accent || ''}`}>{v}</div>
+      <div className="text-2xs font-extrabold text-slate-500 dark:text-slate-400">{label}</div>
+      <div className={`mt-1 text-xl font-black  ${accent || ''}`}>{v}</div>
     </div>
   );
 }
 
-const pulseTones = {
-  amber: 'bg-amber-400',
-  purple: 'bg-violet-400',
-  green: 'bg-brand-400',
-};
 
-function AdminPulse({ label, value, tone, onClick }) {
+function AdminPulse({ label, value, urgent, onClick }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-2xl border border-white/10 bg-white/[0.07] hover:bg-white/[0.14] p-3 text-left transition cursor-pointer"
-    >
-      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-slate-300">
-        <span className={`h-2 w-2 rounded-full ${pulseTones[tone]}`} />
-        {label}
-      </div>
-      <div className="mt-1 text-xl font-black text-white sm:text-2xl">{value}</div>
+    <button type="button" onClick={onClick} className="flex flex-col justify-between rounded-xl border border-slate-200 px-3 py-3 text-left transition-colors sm:px-4 hover:border-brand-500 dark:border-slate-800 dark:hover:border-brand-400">
+      <span className="block text-sm soft">{label}</span>
+      <span className={`mt-0.5 block text-2xl font-bold tabular-nums ${urgent ? 'text-accent-700 dark:text-accent-300' : ''}`}>{value}</span>
     </button>
   );
 }
-
-
-

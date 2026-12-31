@@ -11,7 +11,7 @@ const DATE_RANGES = [
   { id: 'last7', label: '7 ngày qua' },
   { id: 'thisMonth', label: 'Tháng này' },
   { id: 'all', label: 'Toàn thời gian' },
-  { id: 'custom', label: '📅 Tùy chỉnh' }
+  { id: 'custom', label: 'Tùy chỉnh' }
 ];
 
 const BLOG_TIME_RANGES = [
@@ -20,28 +20,28 @@ const BLOG_TIME_RANGES = [
   { id: 'last7', label: '7 ngày (Tuần)' },
   { id: 'thisMonth', label: 'Tháng này' },
   { id: 'all', label: 'Toàn thời gian' },
-  { id: 'custom', label: '📅 Tùy chỉnh' }
+  { id: 'custom', label: 'Tùy chỉnh' }
 ];
 
 function StatCard({ title, value, subtext, icon, colorClass, bgClass, iconColorClass, trend, trendUp }) {
   return (
-    <div className={`relative overflow-hidden rounded-xl bg-white p-3.5 sm:p-4 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] transition-all hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] dark:bg-[#111c18] dark:shadow-none dark:border dark:border-slate-800 w-full min-w-0 max-w-full ${bgClass || ''}`}>
+    <div className={`relative overflow-hidden rounded-xl border hair bg-white p-3.5 sm:p-4 dark:bg-slate-900 w-full min-w-0 max-w-full ${bgClass || ''}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider dark:text-slate-400 mb-1.5 truncate">{title}</p>
+          <p data-cut="2" className="mb-1.5 text-xs font-semibold soft">{title}</p>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 className={`text-base sm:text-xl lg:text-2xl font-black truncate ${colorClass || 'text-ink dark:text-white'}`}>
+            <h3 data-whole className={`text-lg sm:text-xl lg:text-2xl font-bold tabular-nums ${colorClass || 'text-ink dark:text-white'}`}>
               {value}
             </h3>
             {trend && (
-              <span className={`text-[10px] sm:text-[11px] font-bold flex items-center px-1.5 py-0.5 rounded-full shrink-0 ${trendUp ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : (trendUp === false ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400')}`}>
+              <span className={`text-2xs sm:text-xs font-bold flex items-center px-1.5 py-0.5 rounded-full shrink-0 ${trendUp ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : (trendUp === false ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400')}`}>
                 {trendUp ? <Icon name="arrowUp" size={10} className="mr-0.5" /> : (trendUp === false ? <Icon name="arrowDown" size={10} className="mr-0.5" /> : null)}
                 {trend}
               </span>
             )}
           </div>
           {subtext && (
-            <p className="mt-1 text-[11px] sm:text-xs font-medium text-slate-400 truncate">
+            <p data-cut className="mt-1 text-xs sm:text-xs font-medium text-slate-500 dark:text-slate-400">
               {subtext}
             </p>
           )}
@@ -299,9 +299,9 @@ export default function AdminDashboard({
           </div>
 
           {dateRange === 'custom' && (
-            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs">
+            <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-800 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm text-xs">
               <div className="flex items-center gap-1">
-                <span className="text-slate-400 font-medium">Từ:</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Từ:</span>
                 <input
                   type="date"
                   value={customStartDate || ''}
@@ -310,7 +310,7 @@ export default function AdminDashboard({
                 />
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-slate-400 font-medium">Đến:</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Đến:</span>
                 <input
                   type="date"
                   value={customEndDate || ''}
@@ -418,21 +418,21 @@ export default function AdminDashboard({
 
       {/* Top Traffic Sources Pills */}
       {stats.topTrafficSources && stats.topTrafficSources.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap bg-white dark:bg-[#111c18] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
-          <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+        <div className="flex items-center gap-2 flex-wrap bg-white dark:bg-[#111c18] px-4 py-2.5 rounded-xl border hair text-xs">
+          <span className="font-bold soft flex items-center gap-1">
             <Icon name="activity" size={14} className="text-emerald-500" />
             Nguồn truy cập hàng đầu:
           </span>
           {stats.topTrafficSources.map((src, idx) => (
             <span key={idx} className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg font-semibold text-slate-700 dark:text-slate-300">
-              <span className="font-mono text-indigo-600 dark:text-indigo-400">{src.source || 'organic'}</span>:
+              <span className="tabular-nums text-indigo-600 dark:text-indigo-400">{src.source || 'organic'}</span>:
               <span className="text-emerald-600 dark:text-emerald-400">{src.clicks} lượt</span>
             </span>
           ))}
         </div>
       )}
 
-      <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] dark:bg-[#111c18] dark:border dark:border-slate-800">
+      <div className="card">
         <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Icon name="chart" size={24} className="text-orange-500" />
@@ -441,10 +441,10 @@ export default function AdminDashboard({
             </h3>
           </div>
           <div className="flex bg-slate-50 dark:bg-slate-800 rounded-lg p-1 text-sm border border-slate-200 dark:border-slate-700">
-            <button onClick={() => onChartRangeChange?.('today')} className={`px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'today' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>Hôm nay</button>
-            <button onClick={() => onChartRangeChange?.('last7')} className={`px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last7' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>7 ngày</button>
-            <button onClick={() => onChartRangeChange?.('last30')} className={`px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last30' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>30 ngày</button>
-            <button onClick={() => onChartRangeChange?.('thisYear')} className={`px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'thisYear' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>1 năm</button>
+            <button onClick={() => onChartRangeChange?.('today')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'today' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>Hôm nay</button>
+            <button onClick={() => onChartRangeChange?.('last7')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last7' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>7 ngày</button>
+            <button onClick={() => onChartRangeChange?.('last30')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'last30' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>30 ngày</button>
+            <button onClick={() => onChartRangeChange?.('thisYear')} className={`whitespace-nowrap px-4 py-1.5 font-medium rounded-md transition-colors ${chartRange === 'thisYear' ? 'bg-white dark:bg-slate-700 text-orange-600 font-bold shadow-sm border border-slate-200 dark:border-slate-600' : 'text-slate-600 dark:text-slate-400 hover:text-ink'}`}>1 năm</button>
           </div>
         </div>
         <div className="h-[400px] w-full">
@@ -480,7 +480,7 @@ export default function AdminDashboard({
                 content={(props) => {
                   const { payload } = props;
                   return (
-                    <ul className="flex flex-wrap justify-center gap-4 text-[13px] text-slate-500 mb-8">
+                    <ul className="flex flex-wrap justify-center gap-4 text-xs text-slate-500 mb-8">
                       {payload.map((entry, index) => (
                         <li key={`item-${index}`} className="flex items-center gap-1.5">
                           <span className="block w-4 h-4 rounded-full border-[2.5px] bg-white dark:bg-[#111c18]" style={{ borderColor: entry.color }}></span>
@@ -503,7 +503,7 @@ export default function AdminDashboard({
       </div>
 
       {/* Blog & SEO Traffic Analytics Widget */}
-      <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] dark:bg-[#111c18] dark:border dark:border-slate-800">
+      <div className="card">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
@@ -516,19 +516,19 @@ export default function AdminDashboard({
                   {activeBlogData.totalPosts || 136} bài
                 </span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs soft">
                 Thống kê lượt đọc, tương tác bài viết và lượt click link tiếp thị (Sộp Pe, Agoda, Xe khách...)
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {autoblogStatus?.online ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800" title="Bot AutoBlog đang chạy ngầm trên cổng 3000">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800" title="Bot AutoBlog đang chạy ngầm trên cổng 3000">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                 AutoBlog: Online ({autoblogStatus.data?.stats?.totalPosts || 0} bài MySQL)
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400">
                 <span className="w-2 h-2 rounded-full bg-slate-400"></span>
                 AutoBlog: Offline (Port 3000)
               </span>
@@ -540,7 +540,7 @@ export default function AdminDashboard({
               title="Đồng bộ bài viết từ AutoBlog MySQL sang CashZone Blog"
             >
               <Icon name="refresh" size={13} className={autoblogSyncing ? 'animate-spin' : ''} />
-              <span>🤖 Đồng Bộ AutoBlog</span>
+              <span>Đồng Bộ AutoBlog</span>
             </button>
 
             <button
@@ -549,7 +549,7 @@ export default function AdminDashboard({
               title="Gửi từ khóa hoặc URL cào cho AutoBlog AI cào ngầm"
             >
               <Icon name="plus" size={13} />
-              <span>➕ Cào Từ Khóa Mới</span>
+              <span>Cào Từ Khóa Mới</span>
             </button>
 
             <button
@@ -565,7 +565,7 @@ export default function AdminDashboard({
         {/* Dedicated Blog Time Filter */}
         <div className="my-4 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/60 p-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
           <div className="flex items-center gap-1 overflow-x-auto py-0.5 max-w-full">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 shrink-0 flex items-center gap-1">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 px-2 shrink-0 flex items-center gap-1">
               <Icon name="activity" size={13} className="text-emerald-500" />
               Lọc theo:
             </span>
@@ -573,7 +573,7 @@ export default function AdminDashboard({
               <button
                 key={r.id}
                 onClick={() => setBlogRange(r.id)}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ${
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0 ${
                   blogRange === r.id
                     ? 'bg-emerald-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-white hover:text-ink dark:text-slate-300 dark:hover:bg-slate-800'
@@ -585,9 +585,9 @@ export default function AdminDashboard({
           </div>
 
           {blogRange === 'custom' && (
-            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs shadow-sm">
               <div className="flex items-center gap-1">
-                <span className="text-slate-400 font-medium">Từ:</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Từ:</span>
                 <input
                   type="date"
                   value={blogCustomStart}
@@ -596,7 +596,7 @@ export default function AdminDashboard({
                 />
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-slate-400 font-medium">Đến:</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Đến:</span>
                 <input
                   type="date"
                   value={blogCustomEnd}
@@ -618,12 +618,12 @@ export default function AdminDashboard({
         {/* Merchant Click Breakdown Badges (if any in period) */}
         {activeBlogData.merchantClicks && activeBlogData.merchantClicks.length > 0 && (
           <div className="mb-4 flex items-center gap-2 flex-wrap bg-slate-50 dark:bg-slate-900/60 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs">
-            <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <span>🛒</span> Sàn được click ({activeBlogRangeLabel}):
+            <span className="font-bold soft flex items-center gap-1">
+              <span><Icon name="cart" size={16} /></span> Sàn được click ({activeBlogRangeLabel}):
             </span>
             {activeBlogData.merchantClicks.map((m, idx) => (
               <span key={idx} className="inline-flex items-center gap-1 bg-white dark:bg-slate-800 px-2.5 py-0.5 rounded-md font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm">
-                <span className="uppercase text-[11px] text-amber-600 font-black">{m.merchant}</span>:
+                <span className="text-xs text-amber-600 font-black">{m.merchant}</span>:
                 <span className="text-emerald-600 font-bold">{m.clicks} lượt</span>
               </span>
             ))}
@@ -632,61 +632,61 @@ export default function AdminDashboard({
 
         {/* 5 Quick Stat Cards */}
         <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-5 mb-6">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tổng Bài Viết SEO</p>
+          <div className="well">
+            <p className="text-xs font-bold text-slate-500">Tổng Bài Viết SEO</p>
             <h4 className="mt-1 text-xl font-black text-emerald-600 dark:text-emerald-400">
               {activeBlogData.totalPosts || 136}
             </h4>
-            <span className="text-[10px] text-slate-400">Đã tối ưu chuẩn SEO Mega</span>
+            <span className="text-2xs text-slate-500 dark:text-slate-400">Đã tối ưu chuẩn SEO Mega</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="well">
+            <p className="text-xs font-bold text-slate-500">
               Lượt Đọc ({activeBlogRangeLabel})
             </p>
             <h4 className="mt-1 text-xl font-black text-blue-600 dark:text-blue-400">
               {(activeBlogData.periodViews || 0).toLocaleString('vi-VN')}
             </h4>
-            <span className="text-[10px] text-slate-400">
+            <span className="text-2xs text-slate-500 dark:text-slate-400">
               {activeBlogData.uniqueVisitors ? `${activeBlogData.uniqueVisitors.toLocaleString('vi-VN')} độc giả riêng` : 'Lượt xem theo bộ lọc'}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="well">
+            <p className="text-xs font-bold text-slate-500">
               Click Tiếp Thị ({activeBlogRangeLabel})
             </p>
             <h4 className="mt-1 text-xl font-black text-amber-600 dark:text-amber-400">
               {(activeBlogData.periodClicks || 0).toLocaleString('vi-VN')}
             </h4>
-            <span className="text-[10px] text-slate-400">Từ box sản phẩm trong bài</span>
+            <span className="text-2xs text-slate-500 dark:text-slate-400">Từ box sản phẩm trong bài</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tỷ Lệ CTR Chuyển Đổi</p>
+          <div className="well">
+            <p className="text-xs font-bold text-slate-500">Tỷ Lệ CTR Chuyển Đổi</p>
             <h4 className="mt-1 text-xl font-black text-purple-600 dark:text-purple-400 flex items-center gap-1">
-              <span>🎯</span>
+              <span><Icon name="target" size={16} /></span>
               <span>{activeBlogData.ctr || 0}%</span>
             </h4>
-            <span className="text-[10px] text-slate-400">
-              {activeBlogData.ctr >= 3 ? '🔥 Hiệu quả chuyển đổi cao' : 'Tỷ lệ bấm link mua hàng'}
+            <span className="text-2xs text-slate-500 dark:text-slate-400">
+              {activeBlogData.ctr >= 3 ? 'Hiệu quả chuyển đổi cao' : 'Tỷ lệ bấm link mua hàng'}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tổng Lượt Đọc All-time</p>
+          <div className="well">
+            <p className="text-xs font-bold text-slate-500">Tổng Lượt Đọc All-time</p>
             <h4 className="mt-1 text-xl font-black text-ink dark:text-white">
               {(activeBlogData.totalViewsAllTime || 0).toLocaleString('vi-VN')}
             </h4>
-            <span className="text-[10px] text-slate-400">Lượt xem tích lũy toàn bộ bài</span>
+            <span className="text-2xs text-slate-500 dark:text-slate-400">Lượt xem tích lũy toàn bộ bài</span>
           </div>
         </div>
 
         {/* Mini Timeline Trend Chart */}
         {activeBlogData.timeline && activeBlogData.timeline.length > 0 && (
-          <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/50 dark:bg-slate-900/40">
+          <div className="mb-6 rounded-xl border hair p-4 bg-slate-50/50 dark:bg-slate-900/40">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <h4 className="text-xs font-bold soft flex items-center gap-1.5">
                 <Icon name="chart" size={14} className="text-emerald-500" />
                 Biểu Đồ Xu Hướng Lượt Đọc &amp; Click Tiếp Thị ({activeBlogRangeLabel})
               </h4>
@@ -730,12 +730,12 @@ export default function AdminDashboard({
         {/* 3 Detailed Columns: Top Posts + Top Products + Categories & Traffic Sources */}
         <div className="grid gap-4 xl:grid-cols-3">
           {/* Cột 1: Top 5 Bài Viết Đọc Nhiều Nhất */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-[#111c18]">
+          <div className="rounded-xl border hair p-4 bg-white dark:bg-[#111c18]">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span>🔥</span> Top Bài Đọc Nhiều Nhất
+                <span><Icon name="flame" size={16} /></span> Top Bài Đọc Nhiều Nhất
               </span>
-              <span className="text-[11px] text-slate-400 font-normal">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
                 {activeBlogData.periodViews > 0 ? activeBlogRangeLabel : 'Sắp xếp theo view'}
               </span>
             </h4>
@@ -747,7 +747,7 @@ export default function AdminDashboard({
                     className="flex items-center justify-between gap-2.5 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition group"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-black ${
                         idx === 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40' :
                         idx === 1 ? 'bg-slate-200 text-slate-700 dark:bg-slate-700' :
                         idx === 2 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/40' :
@@ -760,12 +760,12 @@ export default function AdminDashboard({
                           href={`/blog/${post.slug}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 truncate block transition"
+                          data-cut className="text-xs font-semibold text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 block transition"
                           title={post.title}
                         >
                           {post.title}
                         </a>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-2xs text-slate-500 dark:text-slate-400">
                           {post.category || 'Tin tức'}
                         </span>
                       </div>
@@ -778,18 +778,18 @@ export default function AdminDashboard({
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-400 py-4 text-center">Chưa có dữ liệu bài viết</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Chưa có dữ liệu bài viết</p>
               )}
             </div>
           </div>
 
           {/* Cột 2: Top Sản Phẩm / Dịch Vụ Tiếp Thị Được Click */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-[#111c18]">
+          <div className="rounded-xl border hair p-4 bg-white dark:bg-[#111c18]">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span>🛒</span> Top Sản Phẩm Được Click
+                <span><Icon name="cart" size={16} /></span> Top Sản Phẩm Được Click
               </span>
-              <span className="text-[11px] text-slate-400 font-normal">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">
                 {activeBlogRangeLabel}
               </span>
             </h4>
@@ -801,14 +801,14 @@ export default function AdminDashboard({
                     className="flex items-center justify-between gap-2.5 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60 transition group"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-black bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300">
                         #{idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate" title={prod.product_name}>
+                        <p data-cut className="text-xs font-semibold text-slate-800 dark:text-slate-200" title={prod.product_name}>
                           {prod.product_name}
                         </p>
-                        <span className="inline-block uppercase text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30">
+                        <span className="inline-block text-2xs font-extrabold px-1.5 py-0.2 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30">
                           {prod.merchant || 'Sộp Pe'}
                         </span>
                       </div>
@@ -821,31 +821,31 @@ export default function AdminDashboard({
                   </div>
                 ))
               ) : (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                   <p>Chưa có lượt click sản phẩm trong kỳ này</p>
-                  <span className="text-[10px] text-slate-400 block mt-1">Khi khách bấm vào box sản phẩm Sộp Pe/Agoda, deal sẽ hiện tại đây</span>
+                  <span className="text-2xs text-slate-500 dark:text-slate-400 block mt-1">Khi khách bấm vào box sản phẩm Sộp Pe/Agoda, deal sẽ hiện tại đây</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Cột 3: Nguồn Độc Giả & Phân Bổ Chuyên Mục */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-white dark:bg-[#111c18] space-y-4">
+          <div className="rounded-xl border hair p-4 bg-white dark:bg-[#111c18] space-y-4">
             {/* Nguồn Độc Giả (Traffic Sources) */}
             <div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-1.5">
-                <span>🌐</span> Nguồn Độc Giả Truy Cập
+                <span><Icon name="globe" size={16} /></span> Nguồn Độc Giả Truy Cập
               </h4>
               <div className="space-y-1.5">
                 {(activeBlogData.trafficSources || []).length > 0 ? (
                   activeBlogData.trafficSources.map((src, idx) => (
                     <div key={idx} className="flex items-center justify-between text-xs py-1 border-b border-slate-100 dark:border-slate-800 last:border-0">
-                      <span className="text-slate-600 dark:text-slate-300 font-medium">{src.source}</span>
+                      <span className="soft font-medium">{src.source}</span>
                       <span className="font-bold text-emerald-600 dark:text-emerald-400">{src.count} lượt ({src.percent}%)</span>
                     </div>
                   ))
                 ) : (
-                  <p className="text-[11px] text-slate-400 py-1">Chưa có dữ liệu nguồn truy cập trong kỳ</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-1">Chưa có dữ liệu nguồn truy cập trong kỳ</p>
                 )}
               </div>
             </div>
@@ -854,9 +854,9 @@ export default function AdminDashboard({
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
               <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-2.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <span>📁</span> Chuyên Mục Nổi Bật
+                  <span></span> Chuyên Mục Nổi Bật
                 </span>
-                <span className="text-[10px] text-slate-400 font-normal">Tỷ lệ quan tâm</span>
+                <span className="text-2xs text-slate-500 dark:text-slate-400 font-normal">Tỷ lệ quan tâm</span>
               </h4>
               <div className="space-y-2">
                 {(activeBlogData.categories || []).length > 0 ? (
@@ -865,13 +865,13 @@ export default function AdminDashboard({
                     const pct = Math.round(((cat.post_count || 0) / maxPosts) * 100);
                     return (
                       <div key={idx} className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[140px]">{cat.category}</span>
-                          <span className="text-slate-400 text-[10px]">{cat.post_count} bài ({(cat.total_views || 0).toLocaleString()} views)</span>
+                        <div className="flex items-center justify-between text-xs">
+                          <span data-cut className="text-slate-700 dark:text-slate-300 font-semibold max-w-[140px]">{cat.category}</span>
+                          <span className="text-slate-500 dark:text-slate-400 text-2xs">{cat.post_count} bài ({(cat.total_views || 0).toLocaleString()} views)</span>
                         </div>
                         <div className="h-1 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"
+                            className="h-full rounded-full bg-emerald-500"
                             style={{ width: `${Math.max(5, Math.min(100, pct))}%` }}
                           />
                         </div>
@@ -879,7 +879,7 @@ export default function AdminDashboard({
                     );
                   })
                 ) : (
-                  <p className="text-xs text-slate-400 text-center">Chưa có dữ liệu</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 text-center">Chưa có dữ liệu</p>
                 )}
               </div>
             </div>
@@ -889,7 +889,7 @@ export default function AdminDashboard({
 
       <div className="grid gap-6 xl:grid-cols-2">
         {/* Recent Orders */}
-        <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] dark:bg-[#111c18] dark:border dark:border-slate-800">
+        <div className="card">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-black text-ink dark:text-white">Đơn Chờ Xử Lý</h3>
             <button 
@@ -900,24 +900,24 @@ export default function AdminDashboard({
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400 dark:bg-slate-800">
+            <table className="w-full min-w-[34rem] text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
                 <tr>
-                  <th className="px-3 py-2 rounded-l-lg">User</th>
-                  <th className="px-3 py-2">Mã Đơn</th>
-                  <th className="px-3 py-2">Tiền Hoàn</th>
-                  <th className="px-3 py-2 rounded-r-lg text-right">Trạng thái</th>
+                  <th className="whitespace-nowrap px-3 py-2 rounded-l-lg">User</th>
+                  <th className="whitespace-nowrap px-3 py-2">Mã Đơn</th>
+                  <th className="whitespace-nowrap px-3 py-2">Tiền Hoàn</th>
+                  <th className="whitespace-nowrap px-3 py-2 rounded-r-lg text-right">Trạng thái</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divided">
                 {recentOrders.length > 0 ? (
                   recentOrders.map((o) => (
                     <tr key={o.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
                       <td className="px-3 py-2">
                         <div className="font-medium text-ink dark:text-white">{o.userName}</div>
-                        <div className="text-[10px] text-slate-400">{o.userEmail}</div>
+                        <div className="text-2xs text-slate-500 dark:text-slate-400">{o.userEmail}</div>
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-500">{o.orderId}</td>
+                      <td className="px-3 py-2 tabular-nums text-xs text-slate-500">{o.orderId}</td>
                       <td className="px-3 py-2 font-bold text-emerald-600">{formatVnd(o.cashbackAmount)}</td>
                       <td className="px-3 py-2 text-right">
                         <StatusPill status={o.status} />
@@ -926,7 +926,7 @@ export default function AdminDashboard({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="4" className="px-3 py-6 text-center text-slate-400">Không có đơn chờ duyệt/đối soát</td>
+                    <td colSpan="4" className="px-3 py-6 text-center text-slate-500 dark:text-slate-400">Không có đơn chờ duyệt/đối soát</td>
                   </tr>
                 )}
               </tbody>
@@ -935,7 +935,7 @@ export default function AdminDashboard({
         </div>
 
         {/* Recent Withdrawals */}
-        <div className="rounded-2xl bg-white p-5 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] dark:bg-[#111c18] dark:border dark:border-slate-800">
+        <div className="card">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-black text-ink dark:text-white">Lệnh Rút Tiền Mới</h3>
             <button 
@@ -946,16 +946,16 @@ export default function AdminDashboard({
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400 dark:bg-slate-800">
+            <table className="w-full min-w-[34rem] text-sm">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500 dark:text-slate-400 dark:bg-slate-800">
                 <tr>
-                  <th className="px-3 py-2 rounded-l-lg">User</th>
-                  <th className="px-3 py-2">Số Tiền</th>
-                  <th className="px-3 py-2">Phương thức</th>
-                  <th className="px-3 py-2 rounded-r-lg text-right">Trạng thái</th>
+                  <th className="whitespace-nowrap px-3 py-2 rounded-l-lg">User</th>
+                  <th className="whitespace-nowrap px-3 py-2">Số Tiền</th>
+                  <th className="whitespace-nowrap px-3 py-2">Phương thức</th>
+                  <th className="whitespace-nowrap px-3 py-2 rounded-r-lg text-right">Trạng thái</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divided">
                 {recentWithdrawals.length > 0 ? (
                   recentWithdrawals.map((w) => (
                     <tr key={w.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors">
@@ -963,7 +963,7 @@ export default function AdminDashboard({
                          <div className="font-medium text-ink dark:text-white">{w.userName}</div>
                       </td>
                       <td className="px-3 py-2 font-bold text-amber-600">{formatVnd(w.amount)}</td>
-                      <td className="px-3 py-2 text-xs text-slate-500 uppercase font-semibold">
+                      <td className="px-3 py-2 text-xs text-slate-500 font-semibold">
                         {w.method === 'bank' ? w.bankName : (w.method === 'store' ? 'Store' : 'MoMo')}
                       </td>
                       <td className="px-3 py-2 text-right">
@@ -973,7 +973,7 @@ export default function AdminDashboard({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="4" className="px-3 py-6 text-center text-slate-400">Không có lệnh rút tiền nào đang chờ</td>
+                    <td colSpan="4" className="px-3 py-6 text-center text-slate-500 dark:text-slate-400">Không có lệnh rút tiền nào đang chờ</td>
                   </tr>
                 )}
               </tbody>
@@ -984,7 +984,7 @@ export default function AdminDashboard({
 
       {/* Modal: Đồng Bộ AutoBlog */}
       {autoblogSyncModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="overlay">
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#111c18] dark:border dark:border-slate-800">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
@@ -993,14 +993,14 @@ export default function AdminDashboard({
                 </div>
                 <div>
                   <h4 className="font-black text-ink dark:text-white text-base">Đồng Bộ AutoBlog → CashZone</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Kéo bài viết từ MySQL AutoBlog sang SQLite Blog SEO</p>
+                  <p className="text-xs soft">Kéo bài viết từ MySQL AutoBlog sang SQLite Blog SEO</p>
                 </div>
               </div>
               <button
                 onClick={() => setAutoblogSyncModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
               >
-                ✕
+                <Icon name="x" size={18} />
               </button>
             </div>
 
@@ -1014,7 +1014,7 @@ export default function AdminDashboard({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="field-label">
                   Số lượng bài viết cần kéo:
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -1026,7 +1026,7 @@ export default function AdminDashboard({
                       className={`py-2 rounded-xl text-xs font-bold transition border ${
                         autoblogSyncLimit === num
                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-300'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hair hover:border-indigo-300'
                       }`}
                     >
                       {num} bài
@@ -1047,8 +1047,8 @@ export default function AdminDashboard({
                 </span>
               </label>
 
-              <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 text-[11px] text-indigo-900 dark:text-indigo-200 leading-relaxed">
-                ✨ <strong>Tự động tối ưu:</strong> Tự sinh URL SEO chuẩn tiếng Việt không dấu, sao chép ảnh bìa vào <code className="px-1 py-0.5 bg-indigo-100 dark:bg-indigo-900 rounded font-mono">public/blog_covers</code> và tự động gắn Box Sộp Pe Mall / Du Lịch Agoda chuyển đổi cao.
+              <div className="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                <strong>Tự động tối ưu:</strong> Tự sinh URL SEO chuẩn tiếng Việt không dấu, sao chép ảnh bìa vào <code className="px-1 py-0.5 bg-indigo-100 dark:bg-indigo-900 rounded tabular-nums">public/blog_covers</code> và tự động gắn Box Sộp Pe Mall / Du Lịch Agoda chuyển đổi cao.
               </div>
 
               {autoblogSyncMsg && (
@@ -1083,7 +1083,7 @@ export default function AdminDashboard({
 
       {/* Modal: Cào Từ Khóa Mới */}
       {autoblogEnqueueModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+        <div className="overlay">
           <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#111c18] dark:border dark:border-slate-800">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
@@ -1092,38 +1092,38 @@ export default function AdminDashboard({
                 </div>
                 <div>
                   <h4 className="font-black text-ink dark:text-white text-base">Cào Bài Viết Chuẩn SEO Mới</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Gửi từ khóa cho Worker AutoBlog tự động cào và viết lại bằng AI</p>
+                  <p className="text-xs soft">Gửi từ khóa cho Worker AutoBlog tự động cào và viết lại bằng AI</p>
                 </div>
               </div>
               <button
                 onClick={() => setAutoblogEnqueueModal(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
               >
-                ✕
+                <Icon name="x" size={18} />
               </button>
             </div>
 
             <form onSubmit={handleAutoBlogEnqueue} className="py-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label className="field-label">
                   Từ khóa SEO hoặc Link bài viết gốc:
                 </label>
-                <input
+                <input aria-label="Từ khóa SEO hoặc Link bài viết gốc"
                   type="text"
                   required
                   value={crawlKeyword}
                   onChange={(e) => setCrawlKeyword(e.target.value)}
                   placeholder="VD: cách săn voucher shopee live, mua sắm đồ đông, phụ kiện gaming..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-ink dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border hair bg-slate-50 dark:bg-slate-900 text-ink dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                    🔑 Thêm / Kích hoạt lại Gemini API Key (Tùy chọn):
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Thêm / Kích hoạt lại Gemini API Key (Tùy chọn):
                   </label>
-                  <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="text-2xs font-semibold text-emerald-600 dark:text-emerald-400">
                     Có sẵn AI Proxy dự phòng 24/7
                   </span>
                 </div>
@@ -1139,16 +1139,16 @@ export default function AdminDashboard({
                     type="button"
                     onClick={handleAutoBlogAddKey}
                     disabled={addingKey || !autoblogApiKey.trim()}
-                    className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap transition"
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap transition"
                   >
                     {addingKey ? 'Đang lưu...' : 'Lưu Key'}
                   </button>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
-                <p>🤖 <strong>Quy trình xử lý tự động (Hybrid AI):</strong></p>
-                <p>1. Bot <code className="px-1 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-mono">autoblog-worker</code> nhận từ khóa trực tiếp hoặc cào nguồn bài viết.</p>
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                <p><strong>Quy trình xử lý tự động (Hybrid AI):</strong></p>
+                <p>1. Bot <code className="px-1 py-0.5 bg-slate-200 dark:bg-slate-800 rounded tabular-nums">autoblog-worker</code> nhận từ khóa trực tiếp hoặc cào nguồn bài viết.</p>
                 <p>2. Gemini 2.5 Flash (+ Proxy dự phòng tự động khi hết hạn mức) viết bài SEO &gt; 7.000 ký tự.</p>
                 <p>3. Lưu vào kho bài viết để bạn bấm &quot;Đồng bộ&quot; lên CashZone bất kỳ lúc nào.</p>
               </div>

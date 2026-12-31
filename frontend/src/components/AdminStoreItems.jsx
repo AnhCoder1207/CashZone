@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { adminApi, formatVnd } from '../lib/api';
 import Icon from './Icon';
+import { ask, say } from './ui';
 
 export default function AdminStoreItems() {
   const [items, setItems] = useState([]);
@@ -41,19 +42,19 @@ export default function AdminStoreItems() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Bạn có chắc chắn muốn xoá món quà này khỏi cửa hàng đổi thưởng?')) return;
+    if (!(await ask('Xóa món quà này khỏi danh sách đổi thưởng?', 'Xóa', 'Giữ lại'))) return;
     try {
       await adminApi.deleteStoreItem(id);
       fetchItems();
     } catch (e) {
-      alert(e.message);
+      say(e.message);
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Form Thêm Quà Tặng ProMax */}
-      <div className="card border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
+      <div className="card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
           <div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
@@ -67,16 +68,16 @@ export default function AdminStoreItems() {
             </p>
           </div>
           <span className="px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-extrabold text-xs shrink-0">
-            🎁 {items.length} Quà tặng
+            {items.length} Quà tặng
           </span>
         </div>
 
         <form onSubmit={handleAdd} className="space-y-4">
           <div>
-            <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="field-label">
               Tên Quà Tặng *
             </label>
-            <input
+            <input aria-label="Tên Quà Tặng"
               required
               type="text"
               className="input text-sm font-medium"
@@ -88,26 +89,26 @@ export default function AdminStoreItems() {
 
           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="field-label">
                 Loại Phần Thưởng
               </label>
-              <select
+              <select aria-label="Loại Phần Thưởng"
                 className="input text-sm font-semibold"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value })}
               >
-                <option value="card">📱 Thẻ Cào Điện Thoại</option>
-                <option value="voucher">🏷️ Voucher Mua Sắm</option>
-                <option value="game">🎮 Thẻ Game Online</option>
-                <option value="cash">💸 Tiền Mặt Chuyển Khoản</option>
+                <option value="card">Thẻ Cào Điện Thoại</option>
+                <option value="voucher">Voucher Mua Sắm</option>
+                <option value="game">Thẻ Game Online</option>
+                <option value="cash">Tiền Mặt Chuyển Khoản</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="field-label">
                 Giá Trị Quy Đổi (VNĐ) *
               </label>
-              <input
+              <input aria-label="Giá Trị Quy Đổi (VNĐ)"
                 required
                 type="number"
                 min="1000"
@@ -120,10 +121,10 @@ export default function AdminStoreItems() {
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label className="field-label">
                 Đường Dẫn Ảnh Mô Tả (Image URL)
               </label>
-              <input
+              <input aria-label="Đường Dẫn Ảnh Mô Tả (Image URL)"
                 type="text"
                 className="input text-sm font-medium"
                 placeholder="https://..."
@@ -142,7 +143,7 @@ export default function AdminStoreItems() {
                 onChange={(e) => setForm({ ...form, active: e.target.checked ? 1 : 0 })}
               />
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {form.active === 1 ? '🟢 Đang mở bán cho đổi thưởng' : '⚪ Tạm ngưng bán'}
+                {form.active === 1 ? 'Đang mở bán cho đổi thưởng' : 'Tạm ngưng bán'}
               </span>
             </label>
 
@@ -151,7 +152,7 @@ export default function AdminStoreItems() {
               disabled={submitting}
               className="btn-primary !py-2.5 !px-6 text-sm font-bold shadow-md"
             >
-              {submitting ? '⏳ Đang thêm...' : '➕ Thêm Quà Tặng Mới'}
+              {submitting ? 'Đang thêm...' : 'Thêm Quà Tặng Mới'}
             </button>
           </div>
 
@@ -170,17 +171,17 @@ export default function AdminStoreItems() {
       </div>
 
       {/* Grid Danh Sách Quà Tặng ProMax */}
-      <div className="card border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
-        <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+      <div className="card space-y-4">
+        <h3 className="panel-title">
           <span>Danh Sách Quà Tặng Cửa Hàng</span>
         </h3>
 
         {loading ? (
-          <div className="py-12 text-center text-slate-400 font-semibold">
-            ⏳ Đang tải quà tặng...
+          <div className="py-12 text-center text-slate-500 dark:text-slate-400 font-semibold">
+            Đang tải quà tặng...
           </div>
         ) : items.length === 0 ? (
-          <div className="py-12 text-center text-slate-400">
+          <div className="py-12 text-center text-slate-500 dark:text-slate-400">
             Chưa có phần thưởng nào trong Cửa hàng Đổi Quà.
           </div>
         ) : (
@@ -188,20 +189,20 @@ export default function AdminStoreItems() {
             {items.map((b) => (
               <div
                 key={b.id}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/40 p-4 transition-all hover:shadow-md"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/40 p-4 transition-colors hover:shadow-md"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span
-                      className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                      className={`inline-block px-2.5 py-1 rounded-full text-2xs font-black  ${
                         b.active
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                           : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                       }`}
                     >
-                      {b.active ? '🟢 Mở bán' : '⚪ Ngừng bán'}
+                      {b.active ? 'Mở bán' : 'Ngừng bán'}
                     </span>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <span className="text-2xs font-extrabold text-slate-500 dark:text-slate-400">
                       {b.type}
                     </span>
                   </div>
@@ -218,9 +219,7 @@ export default function AdminStoreItems() {
                         }}
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center font-black text-xl shrink-0">
-                        🎁
-                      </div>
+                      <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center font-black text-xl shrink-0"><Icon name="gift" size={22} /></div>
                     )}
                     <div className="min-w-0">
                       <div className="font-extrabold text-slate-900 dark:text-white text-sm line-clamp-2">
@@ -234,13 +233,13 @@ export default function AdminStoreItems() {
                 </div>
 
                 <div className="mt-4 flex items-center justify-between border-t border-slate-200/60 dark:border-slate-700/60 pt-3">
-                  <span className="text-[11px] font-mono text-slate-400">ID: #{b.id}</span>
+                  <span className="text-xs tabular-nums text-slate-500 dark:text-slate-400">ID: #{b.id}</span>
                   <button
                     type="button"
                     onClick={() => handleDelete(b.id)}
                     className="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/30 dark:hover:bg-rose-900/40 text-xs font-extrabold transition"
                   >
-                    🗑️ Xóa Quà
+                    Xóa Quà
                   </button>
                 </div>
               </div>

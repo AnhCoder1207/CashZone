@@ -144,7 +144,7 @@ router.get('/rss.xml', async (_req, res) => {
     rss += `  <channel>\n`;
     rss += `    <title>CashZone.vn - Mẹo Săn Sale &amp; Hoàn Tiền Mua Sắm Đa Sàn</title>\n`;
     rss += `    <link>${BASE_URL}/blog</link>\n`;
-    rss += `    <description>Kinh nghiệm săn mã giảm giá, voucher độc quyền và nhận hoàn tiền cashback lên đến 25.8% đơn hàng tại CashZone.vn.</description>\n`;
+    rss += `    <description>Kinh nghiệm săn mã giảm giá, voucher độc quyền và nhận hoàn tiền khi mua hàng tại CashZone.vn.</description>\n`;
     rss += `    <language>vi-vn</language>\n`;
     rss += `    <atom:link href="${BASE_URL}/rss.xml" rel="self" type="application/rss+xml" />\n`;
 
@@ -175,7 +175,7 @@ const STATIC_ROUTE_META = {
   '/': {
     title: 'CashZone.vn | Nền Tảng Hoàn Tiền Mua Sắm Đa Sàn & Tiết Kiệm Thông Minh',
     description:
-      'CashZone.vn là nền tảng hoàn tiền mua sắm tiếp thị liên kết độc lập tại Việt Nam. Tự động nhận hoàn tiền khi mua sắm trực tuyến, đặt phòng du lịch và săn ưu đãi đến 25.8%. Rút tiền về Ngân hàng hoặc MoMo miễn phí.',
+      'CashZone.vn là nền tảng hoàn tiền mua sắm tiếp thị liên kết độc lập tại Việt Nam. Dán link món hàng, mua như bình thường và nhận lại một phần tiền. Rút về ngân hàng hoặc MoMo.',
   },
   '/vouchers': {
     title: 'Kho Mã Giảm Giá & Voucher Mua Sắm Đa Sàn Mới Nhất | CashZone.vn',
@@ -201,7 +201,7 @@ const STATIC_ROUTE_META = {
   '/blog': {
     title: 'Blog Kinh Nghiệm Săn Sale, Review Sản Phẩm & Mẹo Hoàn Tiền Mua Sắm | CashZone.vn',
     description:
-      'Chia sẻ cẩm nang săn mã giảm giá, review đồ gia dụng, công nghệ và bí quyết nhận hoàn tiền cashback lên đến 25.8%.',
+      'Chia sẻ cẩm nang săn mã giảm giá, review đồ gia dụng, công nghệ và cách nhận hoàn tiền khi mua hàng.',
   },
   '/guide': {
     title: 'Hướng Dẫn Mua Hàng Nhận Hoàn Tiền Đa Sàn Từ A-Z | CashZone.vn',
@@ -209,14 +209,14 @@ const STATIC_ROUTE_META = {
       'Quy trình 3 bước nhận hoàn tiền siêu tốc trên CashZone.vn: Dán link ➔ Đặt hàng trên sàn ➔ Rút tiền về tài khoản ngân hàng hoặc MoMo từ 20.000đ miễn phí.',
   },
   '/tai-app': {
-    title: 'Tải App CashZone Android & iOS — Tặng Ngay 5.000đ & Hoàn Tiền Đến 25.8% | CashZone.vn',
+    title: 'CashZone Trên Điện Thoại — Thêm Vào Màn Hình Chính | CashZone.vn',
     description:
-      'Tải ứng dụng CashZone chính thức cho Android (APK) và iOS (1-Click WebClip/IPA). Nhận ngay thưởng cài App 5.000đ, tham gia chuỗi điểm danh 21 ngày nhận 20.000đ và rút tiền từ 20K miễn phí.',
+      'Thêm CashZone vào màn hình chính trên Android và iPhone để mở bằng một chạm, dán link và theo dõi tiền hoàn.',
   },
   '/app': {
-    title: 'Tải App CashZone Android & iOS — Tặng Ngay 5.000đ & Hoàn Tiền Đến 25.8% | CashZone.vn',
+    title: 'CashZone Trên Điện Thoại — Thêm Vào Màn Hình Chính | CashZone.vn',
     description:
-      'Tải ứng dụng CashZone chính thức cho Android (APK) và iOS (1-Click WebClip/IPA). Nhận ngay thưởng cài App 5.000đ, tham gia chuỗi điểm danh 21 ngày nhận 20.000đ và rút tiền từ 20K miễn phí.',
+      'Thêm CashZone vào màn hình chính trên Android và iPhone để mở bằng một chạm, dán link và theo dõi tiền hoàn.',
     canonicalPath: '/tai-app',
   },
   '/terms': {
@@ -445,7 +445,7 @@ export function createSpaSeoHandler(distDir) {
               mainEntity: [
                 {
                   '@type': 'Question',
-                  name: `Làm sao để nhận hoàn tiền thêm đến 25.8% khi xem bài "${post.title}"?`,
+                  name: `Làm sao để nhận thêm tiền hoàn khi xem bài "${post.title}"?`,
                   acceptedAnswer: {
                     '@type': 'Answer',
                     text: 'Bạn chỉ cần sao chép đường link sản phẩm từ các sàn TMĐT đối tác, dán vào thanh tìm kiếm tại CashZone.vn để tạo link hoàn tiền rồi đặt mua như bình thường. Tiền hoàn sẽ tự động cộng vào ví CashZone và rút về Ngân hàng/MoMo miễn phí từ 20.000đ.',
@@ -484,7 +484,7 @@ export function createSpaSeoHandler(distDir) {
                   '@type': 'HowToStep',
                   position: 2,
                   name: 'Kiểm tra vùng giá & Tạo link hoàn tiền tại CashZone.vn',
-                  text: 'Dán link vào CashZone.vn để xem Thước Đo Vùng Giá (Đáy/Đỉnh) và nhận link hoàn tiền đến 25.8%.',
+                  text: 'Dán link vào CashZone.vn để xem tiền hoàn dự kiến và nhận link hoàn tiền.',
                 },
                 {
                   '@type': 'HowToStep',

@@ -119,19 +119,21 @@ export default function Logo({ size = 'md', dark = false, className = '' }) {
 
   const sizeClasses = {
     sm: 'text-lg',
+    fit: 'text-lg sm:text-2xl',
     md: 'text-2xl',
     lg: 'text-3xl sm:text-4xl',
   };
 
   const badgeSizeClasses = {
     sm: 'text-[9px] px-1.5 py-0.5',
+    fit: 'text-[9px] px-1.5 py-0.5 sm:text-[11px] sm:px-2',
     md: 'text-[11px] px-2 py-0.5',
     lg: 'text-xs px-2.5 py-1',
   };
 
   return (
     <span
-      className={`relative inline-flex items-center gap-1.5 font-black tracking-tight select-none ${
+      className={`relative inline-flex items-center gap-1.5 font-[900] tracking-tight select-none ${
         sizeClasses[size] || sizeClasses.md
       } ${className}`}
     >

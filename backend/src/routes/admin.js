@@ -44,6 +44,8 @@ import {
   releaseHeldOrders,
   adminSetOrderHold,
   processWithdrawRequest,
+  lockWithdrawForPayout,
+  withdrawCancelUntil,
 } from '../services/wallet.js';
 import { describeAffiliateSetup } from '../services/affiliate.js';
 import {
@@ -412,6 +414,7 @@ function validateSettingValue(key, value) {
 
   const nonNegativeNumbers = new Set([
     'min_withdraw',
+    'withdraw_cancel_minutes',
     'auto_payout_min',
     'auto_payout_fee',
     'growth_f1_referrer_bonus',
@@ -461,6 +464,7 @@ function validateSettingValue(key, value) {
 
   const booleanKeys = new Set([
     'auto_approve_claims',
+    'public_stats_real',
     'require_click_before_claim',
     'hard_block_no_click',
     'telegram_bot_enabled',
@@ -819,6 +823,8 @@ router.put('/settings', requirePermission('settings.write'), async (req, res) =>
     'f1_rate',
     'f2_rate',
     'min_withdraw',
+    'withdraw_cancel_minutes',
+    'public_stats_real',
     'site_name',
     'redirect_mode',
     'affiliate_wrapper',
@@ -1446,7 +1452,7 @@ router.post(
           `👉 ${SHOPEE_VIP_GIFT_URL}\n\n` +
           `💡 *Bí kíp Nhân Đôi Tiền Hoàn (Double-Dipping):*\n` +
           `1️⃣ Bấm link trên kích hoạt Sộp Pe VIP 0đ\n` +
-          `2️⃣ Copy link món đồ trên Sộp Pe -> Dán vào https://cashzone.vn/links để nhận thêm *Hoàn tiền mặt tới 25.8%* rút về Bank/MoMo từ 20.000đ!\n\n` +
+          `2️⃣ Copy link món đồ trên Sộp Pe -> Dán vào https://cashzone.vn/links để nhận thêm *tiền hoàn* rút về Bank/MoMo từ 20.000đ!\n\n` +
           `📖 Xem hướng dẫn chi tiết: https://cashzone.vn/blog/nhan-shopee-vip-3-thang-mien-phi-ket-hop-hoan-tien-cashzone`;
         for (const u of tgUsers) {
           try {
@@ -1969,9 +1975,20 @@ router.get('/withdrawals', requirePermission('withdraw.read'), async (req, res) 
       createdAt: w.created_at,
       payoutMode: w.payout_mode || 'manual',
       fee: w.fee || 0,
+      cancelUntil: withdrawCancelUntil(w),
     })),
     total, page, limit
   });
+});
+
+/** Giữ lệnh trước khi chuyển tiền: từ đây khách không tự hủy được nữa. */
+router.post('/withdrawals/:id/lock', requirePermission('withdraw.process'), async (req, res) => {
+  try {
+    await lockWithdrawForPayout(Number(req.params.id));
+    res.json({ success: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
 });
 
 router.post('/withdrawals/:id/process', requirePermission('withdraw.process'), async (req, res) => {
@@ -1993,6 +2010,7 @@ router.post('/withdrawals/:id/process', requirePermission('withdraw.process'), a
       const { createPayout } = await import('../services/payos.js');
       const transferAmount = wr.amount - (wr.fee || 0);
       if (transferAmount <= 0) throw new Error('Số tiền chuyển khoản sau khi trừ phí phải lớn hơn 0');
+      await lockWithdrawForPayout(wr.id);
 
       await createPayout({
         accountNumber: wr.bank_account,

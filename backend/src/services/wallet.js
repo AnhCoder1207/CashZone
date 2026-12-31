@@ -1015,6 +1015,106 @@ export async function clawbackOrder(orderId, adminReason = 'Thu hồi hoàn ti�
   });
 }
 
+/** Số phút khách được tự hủy lệnh rút sau khi tạo. 0 = tắt. */
+export function withdrawCancelMinutes() {
+  const minutes = Number(getSetting('withdraw_cancel_minutes', '15'));
+  return Number.isFinite(minutes) && minutes > 0 ? Math.min(minutes, 1440) : 0;
+}
+
+/**
+ * Thời điểm cuối cùng khách còn tự hủy được, hoặc null nếu không hủy được.
+ * Lệnh đã được Admin giữ để chuyển tiền (external_payout_ref) thì không hủy được nữa.
+ */
+export function withdrawCancelUntil(request) {
+  if (
+    request?.status !== 'pending' ||
+    request.external_payout_ref ||
+    !['bank', 'momo'].includes(request.method)
+  ) {
+    return null;
+  }
+  const minutes = withdrawCancelMinutes();
+  const raw = request.created_at;
+  const created =
+    raw instanceof Date
+      ? raw.getTime()
+      : Date.parse(/[TZ+]/.test(String(raw)) ? String(raw) : `${String(raw).replace(' ', 'T')}Z`);
+  if (!minutes || !Number.isFinite(created)) return null;
+  const until = created + minutes * 60_000;
+  return until > Date.now() ? new Date(until).toISOString() : null;
+}
+
+/**
+ * Admin giữ lệnh trước khi chuyển tiền. Sau bước này khách không tự hủy được,
+ * nên không thể xảy ra việc vừa hoàn vào ví vừa chuyển khoản.
+ */
+export async function lockWithdrawForPayout(withdrawId) {
+  const locked = await run(
+    `UPDATE withdraw_requests SET external_payout_ref = COALESCE(external_payout_ref, ?)
+     WHERE id = ? AND status IN ('pending', 'approved')`,
+    [`WD${withdrawId}`, withdrawId]
+  );
+  if (locked.changes !== 1) {
+    const current = await one('SELECT status FROM withdraw_requests WHERE id = ?', [withdrawId]);
+    throw new Error(
+      current?.status === 'cancelled'
+        ? 'Khách đã tự hủy lệnh này. Không chuyển khoản nữa.'
+        : 'Yêu cầu không hợp lệ hoặc đã được xử lý'
+    );
+  }
+}
+
+/** Khách tự hủy lệnh rút đang chờ: tiền về lại ví đúng một lần. */
+export async function cancelWithdrawByUser(withdrawId, userId) {
+  const result = await withTransaction(async (tx) => {
+    const request = await tx.one(
+      'SELECT * FROM withdraw_requests WHERE id = ? AND user_id = ?',
+      [withdrawId, userId]
+    );
+    if (!request) throw new Error('Không tìm thấy lệnh rút này');
+    if (request.status === 'cancelled') throw new Error('Lệnh này đã được hủy trước đó');
+    if (request.status !== 'pending') throw new Error('Lệnh này đã được xử lý nên không hủy được nữa');
+    if (!withdrawCancelUntil(request)) {
+      throw new Error('Lệnh này đã vào bước chuyển tiền nên không tự hủy được. Bạn nhắn hỗ trợ giúp nhé.');
+    }
+
+    const changed = await tx.run(
+      `UPDATE withdraw_requests
+       SET status = 'cancelled', admin_note = ?, processed_at = ${sqlNow()}
+       WHERE id = ? AND user_id = ? AND status = 'pending' AND external_payout_ref IS NULL`,
+      ['Khách tự hủy lệnh rút', request.id, userId]
+    );
+    if (changed.changes !== 1) {
+      throw new Error('Lệnh này vừa được xử lý nên không hủy được nữa');
+    }
+
+    await tx.run('UPDATE users SET balance = balance + ? WHERE id = ?', [request.amount, userId]);
+    const { balance } = await tx.one('SELECT balance FROM users WHERE id = ?', [userId]);
+    await tx.run(
+      `INSERT INTO wallet_transactions
+       (user_id, type, amount, balance_after, status, reference_type, reference_id, description)
+       VALUES (?, 'adjust', ?, ?, 'completed', 'withdraw', ?, ?)`,
+      [userId, request.amount, balance, request.id, 'Hoàn tiền do bạn hủy lệnh rút']
+    );
+    await tx.run(
+      `UPDATE wallet_transactions SET status = 'rejected'
+       WHERE reference_type = 'withdraw' AND reference_id = ? AND type = 'withdraw'`,
+      [request.id]
+    );
+    return { id: request.id, amount: Number(request.amount), balance: Number(balance) };
+  });
+
+  await createNotification({
+    roleTarget: 'admin',
+    type: 'withdraw',
+    title: 'Khách hủy lệnh rút',
+    body: `Lệnh #${result.id} (${result.amount.toLocaleString('vi-VN')}đ) đã được khách hủy. Không chuyển khoản lệnh này.`,
+    meta: { withdrawId: result.id },
+  }).catch(() => {});
+
+  return result;
+}
+
 export async function processWithdrawRequest(withdrawId, nextStatus, note = '') {
   if (!['approved', 'rejected', 'paid', 'pending'].includes(nextStatus)) {
     throw new Error('Trạng thái rút tiền không hợp lệ');
@@ -1027,6 +1127,9 @@ export async function processWithdrawRequest(withdrawId, nextStatus, note = '') 
     );
     if (!request) throw new Error('Không tìm thấy yêu cầu rút tiền');
     if (request.status === nextStatus) return request;
+    if (request.status === 'cancelled') {
+      throw new Error('Khách đã tự hủy lệnh này và tiền đã về lại ví. Không chuyển khoản nữa.');
+    }
     if (['paid', 'rejected'].includes(request.status)) {
       throw new Error(`Yêu cầu đã kết thúc ở trạng thái ${request.status}`);
     }

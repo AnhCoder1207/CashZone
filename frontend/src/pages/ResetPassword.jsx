@@ -1,100 +1,75 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import AuthShell, { authLink } from '../components/AuthShell';
+import PasswordField from '../components/PasswordField';
+import { Notice, Spinner } from '../components/ui';
 import { authApi } from '../lib/api';
 
 export default function ResetPassword() {
   const [params] = useSearchParams();
-  const token = useMemo(() => params.get('token') || '', [params]);
-  const navigate = useNavigate();
+  const token = params.get('token') || '';
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [again, setAgain] = useState('');
+  const [wrong, setWrong] = useState({});
   const [error, setError] = useState('');
-  const [msg, setMsg] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e) {
-    e.preventDefault();
+  async function submit(event) {
+    event.preventDefault();
+    const next = {};
+    if (password.length < 8) next.password = 'Mật khẩu cần ít nhất 8 ký tự.';
+    if (again !== password) next.again = 'Hai lần nhập chưa giống nhau.';
+    setWrong(next);
     setError('');
-    setMsg('');
-    if (password !== confirm) {
-      setError('Mật khẩu nhập lại không khớp');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Mật khẩu tối thiểu 6 ký tự');
-      return;
-    }
-    if (!token) {
-      setError('Thiếu token. Mở link từ email.');
-      return;
-    }
-    setLoading(true);
+    if (Object.keys(next).length) return;
+    setBusy(true);
     try {
-      const d = await authApi.resetPassword({ token, password });
-      setMsg(d.message || 'Đổi mật khẩu thành công');
-      setTimeout(() => navigate('/login'), 1500);
+      await authApi.resetPassword({ token, password });
+      setDone(true);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Chưa đổi được mật khẩu. Bạn thử lại nhé.');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
+  if (!token) {
+    return (
+      <AuthShell title="Link chưa đầy đủ" description="Hãy mở đúng link trong thư, hoặc gửi lại một thư mới.">
+        <Link to="/forgot-password" className="btn-primary btn-tall w-full no-underline">
+          Gửi thư mới
+        </Link>
+      </AuthShell>
+    );
+  }
+  if (done) {
+    return (
+      <AuthShell title="Đã đổi mật khẩu" description="Từ giờ đăng nhập bằng mật khẩu mới.">
+        <Link to="/login" replace className="btn-primary btn-tall w-full no-underline">
+          Đăng nhập
+        </Link>
+      </AuthShell>
+    );
+  }
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
-      <div className="card shadow-soft">
-        <h1 className="text-2xl font-extrabold">Đặt lại mật khẩu</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Nhập mật khẩu mới cho tài khoản của bạn.
-        </p>
-        {!token && (
-          <div className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Link thiếu token. Vui lòng dùng link trong email hoặc{' '}
-            <Link to="/forgot-password" className="font-semibold text-shopee">
-              yêu cầu lại
-            </Link>
-            .
-          </div>
-        )}
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium">Mật khẩu mới</label>
-            <input
-              className="input"
-              type="password"
-            minLength={8}
-            maxLength={72}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium">Nhập lại</label>
-            <input
-              className="input"
-              type="password"
-              minLength={6}
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-            />
-          </div>
-          {error && (
-            <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">
-              {error}
-            </div>
-          )}
-          {msg && (
-            <div className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-              {msg}
-            </div>
-          )}
-          <button className="btn-primary w-full" disabled={loading || !token}>
-            {loading ? 'Đang lưu...' : 'Đổi mật khẩu'}
-          </button>
-        </form>
-      </div>
-    </div>
+    <AuthShell
+      title="Đặt mật khẩu mới"
+      footer={
+        <Link to="/login" className={authLink}>
+          Quay lại đăng nhập
+        </Link>
+      }
+    >
+      <form onSubmit={submit} noValidate className="grid gap-4">
+        <PasswordField label="Mật khẩu mới" value={password} onChange={setPassword} error={wrong.password} hint="Ít nhất 8 ký tự." autoComplete="new-password" />
+        <PasswordField label="Nhập lại mật khẩu" value={again} onChange={setAgain} error={wrong.again} autoComplete="new-password" />
+        <Notice tone="bad">{error}</Notice>
+        <button type="submit" className="btn-primary btn-tall w-full" disabled={busy}>
+          {busy && <Spinner />}
+          {busy ? 'Đang lưu' : 'Lưu mật khẩu mới'}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
